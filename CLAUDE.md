@@ -1,0 +1,68 @@
+# Sahi Deal
+
+Finds the cheapest current offers on clothing, food and electronics from Kathmandu Valley stores.
+Next.js web app plus a FastAPI API that scrapes store websites into Postgres.
+
+Design: [docs/architecture.md](docs/architecture.md) · Plan and current phase: [docs/roadmap.md](docs/roadmap.md)
+
+## Layout
+
+- `apps/web`: Next.js 16 (App Router, TS strict, Tailwind), npm workspace `@sahi-deal/web`
+- `apps/api`: FastAPI, Python 3.12, uv project, package `sahi_deal` under `src/`
+- `infra/postgres`: init SQL for the Postgres container (`docker-compose.yml` at the root)
+- `docs/`: architecture and roadmap
+
+## Commands (run from the repo root)
+
+```sh
+npm install && uv sync --directory apps/api   # setup
+npm run db:up                                 # Postgres 16 on :5432 (dev + test DBs)
+npm run dev                                   # web :3000 + api :8000 together
+npm run dev:web                               # one app only (or dev:api)
+npm run typecheck                             # both apps; typecheck:web / typecheck:api for one
+npm run lint                                  # same pattern: lint:web, lint:api
+npm run test                                  # pytest (api)
+npm run format                                # auto-format both apps
+npm run <script> -w @sahi-deal/web            # any script of the web package
+uv run --directory apps/api python -m pytest tests/test_health.py            # one test file
+uv run --directory apps/api python -m pytest tests/test_health.py::test_name # one test
+uv add --directory apps/api <pkg>             # api dependency (--dev for dev-only)
+npm install <pkg> -w @sahi-deal/web           # web dependency
+```
+
+Migrations (Phase 2, not wired yet): `npm run migrate`, which will run
+`uv run --directory apps/api python -m alembic upgrade head`. Until it exists there is nothing to migrate.
+
+## Hard rules
+
+- **npm and uv only.** No pnpm, yarn, pip or poetry. pnpm is blocked on this machine (see Gotchas).
+- **Dependencies go in the app that uses them**, never the root `package.json`. The root holds
+  only repo-wide tools (`concurrently`, `pyright`).
+- **No relative imports across apps.** Web never imports from `apps/api` and the reverse.
+  The two talk only over HTTP.
+- **API types reach the web only through generated OpenAPI types** in `apps/web/lib/api/`
+  (`npm run gen-types`, Phase 3). There is no `packages/types`: the architecture has no
+  shared packages. Don't hand-write duplicates of API schemas in the web app.
+- **Never edit generated files by hand:** `package-lock.json`, `apps/api/uv.lock`,
+  `apps/web/lib/api/` (generated types), `next-env.d.ts`, `.next/`, and the
+  `nextjs-agent-*` blocks in `apps/web/AGENTS.md`. Regenerate them with their tool.
+- Run Python tools as `python -m <tool>` through `uv run`, never as bare executables.
+- A change is done when `lint`, `typecheck` and `test` pass and any UI change has been
+  checked in the browser.
+
+## Gotchas
+
+- Windows Application Control on the dev machine blocks `pnpm.exe`, uv's per-tool `.exe`
+  launchers (so `uv run ruff` fails; `uv run python -m ruff` works) and mypy's compiled module.
+  That is why the repo uses npm workspaces, npm scripts instead of `make`, and Pyright instead of mypy.
+- Pyright runs from the root via npm (`npm run typecheck:api`) and reads `apps/api/.venv`.
+  Run `uv sync --directory apps/api` first or every import shows as unresolved.
+- Next.js 16 differs from what you may know. Read `apps/web/AGENTS.md` and the docs in
+  `apps/web/node_modules/next/dist/docs/` before writing web code.
+- `next dev` re-adds the block in `apps/web/AGENTS.md`. Commit it; don't strip it from diffs.
+- `typecheck:web` runs `next typegen` before `tsc`, so route types exist; plain `tsc` may fail.
+- `lint:web` also runs `prettier --check`. Run `npm run format` before assuming lint is a code bug.
+- The `sahi_deal_test` database is made by `infra/postgres/init.sql` only on the container's
+  first start. If the volume already existed, run `docker compose down -v` then `npm run db:up`.
+- Only the API has tests so far; `npm run test` is pytest only.
+- CI runs Node 24; `engines` requires Node 22 or later.
