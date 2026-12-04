@@ -40,11 +40,11 @@ Migrations (Phase 2, not wired yet): `npm run migrate`, which will run
   only repo-wide tools (`concurrently`, `pyright`).
 - **No relative imports across apps.** Web never imports from `apps/api` and the reverse.
   The two talk only over HTTP.
-- **API types reach the web only through generated OpenAPI types** in `apps/web/lib/api/`
+- **API types reach the web only through generated OpenAPI types** in `apps/web/src/lib/api/`
   (`npm run gen-types`, Phase 3). There is no `packages/types`: the architecture has no
   shared packages. Don't hand-write duplicates of API schemas in the web app.
 - **Never edit generated files by hand:** `package-lock.json`, `apps/api/uv.lock`,
-  `apps/web/lib/api/` (generated types), `next-env.d.ts`, `.next/`, and the
+  `apps/web/src/lib/api/` (generated types), `next-env.d.ts`, `.next/`, and the
   `nextjs-agent-*` blocks in `apps/web/AGENTS.md`. Regenerate them with their tool.
 - Run Python tools as `python -m <tool>` through `uv run`, never as bare executables.
 - A change is done when `lint`, `typecheck` and `test` pass and any UI change has been
