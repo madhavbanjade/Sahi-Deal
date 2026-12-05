@@ -1,0 +1,85 @@
+"""Shared FastAPI dependencies.
+
+Settings are always read through `Depends(get_settings)` (never by calling it), so tests can
+override `get_settings` and `get_session`.
+
+Routes get the signed-in user through `CurrentUser` (401 when there is none) or
+`OptionalUser` (None when there is none).
+
+The request's session is taken with `Depends(get_session, scope="function")`. With the default
+("request") scope FastAPI closes yield dependencies only after the response has been sent, so the
+transaction would commit after the client already had the 201 and its session cookie: a failed
+commit would leave a cookie for a user that doesn't exist, and a quick follow-up request could race
+the commit. With `scope="function"` the dependency closes as soon as the route returns, before the
+response is sent: the transaction commits then, and an exception raised in the route (a
+`DomainError` included) rolls it back on its way to the exception handlers in `main.py`.
+"""
+
+from datetime import timedelta
+from typing import Annotated
+
+from fastapi import Depends
+from fastapi.security import APIKeyCookie
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from sahi_deal.config import SESSION_COOKIE_NAME, Settings, get_settings
+from sahi_deal.db.models import User
+from sahi_deal.db.session import get_session
+from sahi_deal.services.auth import AuthService
+from sahi_deal.services.errors import NotAuthenticatedError
+from sahi_deal.services.security import PasswordHasher, TokenCodec
+
+# Reads the session cookie and documents it in OpenAPI. `auto_error=False`: a missing cookie
+# yields None and the caller decides whether that is an error. `SESSION_COOKIE_NAME` is also the
+# only value `Settings.session_cookie_name` accepts, so reader and writer cannot disagree.
+session_cookie = APIKeyCookie(name=SESSION_COOKIE_NAME, auto_error=False)
+
+_password_hasher = PasswordHasher()
+
+
+def get_password_hasher() -> PasswordHasher:
+    """The process-wide argon2 hasher (stateless, so it is shared)."""
+    return _password_hasher
+
+
+def get_token_codec(settings: Annotated[Settings, Depends(get_settings)]) -> TokenCodec:
+    """A session token codec configured from the settings."""
+    return TokenCodec(
+        secret=settings.jwt_secret.get_secret_value(),
+        algorithm=settings.jwt_algorithm,
+        ttl=timedelta(days=settings.session_ttl_days),
+    )
+
+
+def get_auth_service(
+    # scope="function": commit (or roll back) before the response is sent; see the module docstring.
+    session: Annotated[AsyncSession, Depends(get_session, scope="function")],
+    hasher: Annotated[PasswordHasher, Depends(get_password_hasher)],
+    tokens: Annotated[TokenCodec, Depends(get_token_codec)],
+) -> AuthService:
+    """An `AuthService` bound to the request's session."""
+    return AuthService(session, hasher, tokens)
+
+
+async def current_user_optional(
+    token: Annotated[str | None, Depends(session_cookie)],
+    auth: Annotated[AuthService, Depends(get_auth_service)],
+) -> User | None:
+    """The signed-in user, or None for a missing, invalid or expired cookie or a deleted user.
+
+    Never raises 401.
+    """
+    return await auth.user_from_token(token)
+
+
+async def current_user(
+    user: Annotated[User | None, Depends(current_user_optional)],
+) -> User:
+    """The signed-in user. Raises `NotAuthenticatedError` (401) when there is none."""
+    if user is None:
+        raise NotAuthenticatedError()
+    return user
+
+
+CurrentUser = Annotated[User, Depends(current_user)]
+OptionalUser = Annotated[User | None, Depends(current_user_optional)]

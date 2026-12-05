@@ -1,6 +1,7 @@
 ---
 name: web-engineer
 description: Implements the Next.js 16 web layer in apps/web - routes, server and client components, the typed API helper, styling and Playwright specs - against the generated OpenAPI types. Use for the web step of a planned feature, after the API exists and types are regenerated. Doesn't touch apps/api.
+model: sonnet
 tools: Read, Grep, Glob, Edit, Write, Bash
 color: blue
 ---

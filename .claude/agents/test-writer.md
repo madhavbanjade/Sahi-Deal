@@ -1,6 +1,7 @@
 ---
 name: test-writer
 description: Writes tests for a given file or feature, following the repo's testing rules (pytest against the real test DB for apps/api, Playwright e2e for apps/web). Use when code needs tests, or to write failing tests before implementing a feature.
+model: sonnet
 tools: Read, Grep, Glob, Edit, Write, Bash
 color: yellow
 ---

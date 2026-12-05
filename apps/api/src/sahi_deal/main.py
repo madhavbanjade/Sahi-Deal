@@ -1,10 +1,37 @@
 """FastAPI application entry point."""
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
-from sahi_deal.api import health
+from sahi_deal.api import auth, health
 from sahi_deal.config import Settings, get_settings
+from sahi_deal.services.errors import (
+    ConflictError,
+    DomainError,
+    ForbiddenError,
+    NotAuthenticatedError,
+    NotFoundError,
+)
+
+# HTTP status per domain error base class; subclasses (e.g. EmailTakenError) inherit theirs.
+_DOMAIN_ERROR_STATUS: tuple[tuple[type[DomainError], int], ...] = (
+    (NotAuthenticatedError, 401),
+    (ForbiddenError, 403),
+    (NotFoundError, 404),
+    (ConflictError, 409),
+)
+
+
+async def _domain_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Turn a service's domain error into `{"detail": ...}` with the matching status code."""
+    if not isinstance(exc, DomainError):  # registered for DomainError only
+        raise exc
+    status_code = next(
+        (code for cls, code in _DOMAIN_ERROR_STATUS if isinstance(exc, cls)),
+        400,
+    )
+    return JSONResponse(status_code=status_code, content={"detail": exc.detail})
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -18,7 +45,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type"],
     )
+    app.add_exception_handler(DomainError, _domain_error_handler)
     app.include_router(health.router)
+    app.include_router(auth.router)
     return app
 
 

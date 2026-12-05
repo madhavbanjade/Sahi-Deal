@@ -1,6 +1,7 @@
 ---
 name: db-engineer
 description: Implements the database layer in apps/api - SQLAlchemy 2.0 models, repositories, Alembic revisions, seed data. Use for the db step of a planned feature. Doesn't touch routers, services or the web app.
+model: sonnet
 tools: Read, Grep, Glob, Edit, Write, Bash
 color: orange
 ---

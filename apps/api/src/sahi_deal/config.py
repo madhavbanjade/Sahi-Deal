@@ -1,9 +1,19 @@
 """Application settings, read from the environment and `apps/api/.env`."""
 
 from functools import lru_cache
+from typing import Final, Literal, Self
 
-from pydantic import field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Lets `create_app()` run with no environment (CI's type generation, `sahi_deal.openapi`).
+# Never valid when `cookie_secure` is on: a secure deployment must set its own `JWT_SECRET`.
+DEV_JWT_SECRET = "dev-only-insecure-secret-change-me-0123456789"
+MIN_JWT_SECRET_LENGTH = 32
+
+# The session cookie's name. Fixed, not configurable: the cookie reader in `api/deps.py` and
+# the set/clear helpers in `api/auth.py` must always agree on it.
+SESSION_COOKIE_NAME: Final = "sahi_session"
 
 
 class Settings(BaseSettings):
@@ -19,6 +29,35 @@ class Settings(BaseSettings):
     # request Origin with credentials allowed, so every website could make credentialed calls.
     # The validator below rejects "*" and normalises each origin for exact matching.
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+    # Session: a signed JWT in an httpOnly, SameSite=Lax cookie.
+    jwt_secret: SecretStr = SecretStr(DEV_JWT_SECRET)
+    jwt_algorithm: Literal["HS256"] = "HS256"
+    session_ttl_days: int = Field(default=7, ge=1)
+    # Pinned to `SESSION_COOKIE_NAME`: any other value fails validation.
+    session_cookie_name: Literal["sahi_session"] = SESSION_COOKIE_NAME
+    # True in production (HTTPS): the cookie is then only sent over TLS.
+    cookie_secure: bool = False
+
+    @field_validator("jwt_secret", mode="after")
+    @classmethod
+    def _validate_jwt_secret(cls, value: SecretStr) -> SecretStr:
+        """Require a secret long enough for HS256."""
+        if len(value.get_secret_value()) < MIN_JWT_SECRET_LENGTH:
+            raise ValueError(
+                f"JWT_SECRET must be at least {MIN_JWT_SECRET_LENGTH} characters long."
+            )
+        return value
+
+    @model_validator(mode="after")
+    def _reject_dev_secret_when_secure(self) -> Self:
+        """A secure (production) deployment must not run with the published dev secret."""
+        if self.cookie_secure and self.jwt_secret.get_secret_value() == DEV_JWT_SECRET:
+            raise ValueError(
+                "JWT_SECRET is the built-in development secret while COOKIE_SECURE is on. "
+                "Set JWT_SECRET to a long random value."
+            )
+        return self
 
     @field_validator("cors_origins", mode="after")
     @classmethod

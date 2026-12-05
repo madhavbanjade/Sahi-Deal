@@ -1,6 +1,7 @@
 ---
 name: api-engineer
 description: Implements the FastAPI layer in apps/api - Pydantic schemas, services, routers, dependencies, exception handlers - on top of existing repositories. Use for the api step of a planned feature, after db-engineer. Doesn't write migrations or web code.
+model: sonnet
 tools: Read, Grep, Glob, Edit, Write, Bash
 color: green
 ---
