@@ -26,6 +26,7 @@ from sahi_deal.config import SESSION_COOKIE_NAME, Settings, get_settings
 from sahi_deal.db.models import User
 from sahi_deal.db.session import get_session
 from sahi_deal.services.auth import AuthService
+from sahi_deal.services.deals import DealService
 from sahi_deal.services.errors import NotAuthenticatedError
 from sahi_deal.services.security import PasswordHasher, TokenCodec
 
@@ -59,6 +60,12 @@ def get_auth_service(
 ) -> AuthService:
     """An `AuthService` bound to the request's session."""
     return AuthService(session, hasher, tokens)
+
+
+def get_deal_service(
+    session: Annotated[AsyncSession, Depends(get_session, scope="function")],
+) -> DealService:
+    return DealService(session)
 
 
 async def current_user_optional(

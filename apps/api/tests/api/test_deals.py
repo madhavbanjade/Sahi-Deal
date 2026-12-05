@@ -1,0 +1,410 @@
+"""GET /deals, /deals/{id}, /categories and /stores against the rolled-back test DB."""
+
+from collections.abc import Awaitable, Callable
+from datetime import datetime, timedelta
+from decimal import Decimal
+from typing import Any
+
+import httpx2
+import pytest
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from sahi_deal.db.models import Category, Product, Store
+
+MakeDeal = Callable[..., Awaitable[Product]]
+
+
+@pytest.fixture
+async def categories(db: AsyncSession) -> dict[str, Category]:
+    rows = {
+        slug: Category(slug=slug, name=name)
+        for slug, name in [
+            ("clothing", "Clothing"),
+            ("food", "Food"),
+            ("electronics", "Electronics"),
+        ]
+    }
+    db.add_all(rows.values())
+    await db.flush()
+    return rows
+
+
+async def _store(db: AsyncSession, slug: str, *, is_active: bool = True) -> Store:
+    store = Store(
+        name=slug.title(),
+        slug=slug,
+        website_url=f"https://{slug}.example.com",
+        scraper_key=slug,
+        scrape_interval_min=60,
+        is_active=is_active,
+    )
+    db.add(store)
+    await db.flush()
+    return store
+
+
+@pytest.fixture
+async def store(db: AsyncSession) -> Store:
+    return await _store(db, "alpha")
+
+
+@pytest.fixture
+async def now(db: AsyncSession) -> datetime:
+    return (await db.execute(select(func.now()))).scalar_one()
+
+
+@pytest.fixture
+def make_deal(
+    db: AsyncSession, categories: dict[str, Category], store: Store, now: datetime
+) -> MakeDeal:
+    """A product that is a deal unless the arguments say otherwise. Prices are NPR strings."""
+    counter = iter(range(1, 1000))
+
+    async def make(
+        name: str = "Item",
+        *,
+        original: str = "1000",
+        discounted: str = "800",
+        category: str = "clothing",
+        in_store: Store | None = None,
+        is_active: bool = True,
+        seen_minutes_ago: int = 5,
+        first_seen_minutes_ago: int = 60,
+    ) -> Product:
+        n = next(counter)
+        product = Product(
+            store_id=(in_store or store).id,
+            category_id=categories[category].id,
+            external_id=f"ext-{n}",
+            product_url=f"https://shop.example.com/p/{n}",
+            name=name,
+            original_price=Decimal(original),
+            discounted_price=Decimal(discounted),
+            is_active=is_active,
+            first_seen_at=now - timedelta(minutes=first_seen_minutes_ago),
+            last_seen_at=now - timedelta(minutes=seen_minutes_ago),
+        )
+        db.add(product)
+        await db.flush()
+        await db.refresh(product)  # load prices as Postgres stores them, e.g. 2000.00
+        return product
+
+    return make
+
+
+async def _ids(client: httpx2.AsyncClient, **params: Any) -> list[int]:
+    response = await client.get("/deals", params=params)
+    assert response.status_code == 200, response.text
+    return [item["id"] for item in response.json()["items"]]
+
+
+# Deal predicate
+
+
+async def test_lists_only_active_discounted_fresh_deals_of_active_stores(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal
+) -> None:
+    deal = await make_deal("Deal")
+    await make_deal("Inactive", is_active=False)
+    await make_deal("Full price", discounted="1000")
+    # Interval 60 min: stale after 120 minutes without being seen.
+    await make_deal("Stale", seen_minutes_ago=121)
+    fresh_enough = await make_deal("Seen 119 min ago", seen_minutes_ago=119)
+    closed = await _store(db, "closed", is_active=False)
+    await make_deal("Closed store", in_store=closed)
+
+    assert sorted(await _ids(client)) == sorted([deal.id, fresh_enough.id])
+
+
+async def test_deal_shape_has_money_as_strings_and_nested_store_and_category(
+    client: httpx2.AsyncClient, make_deal: MakeDeal
+) -> None:
+    deal = await make_deal("Jacket", original="2000", discounted="1500.50")
+
+    body = (await client.get("/deals")).json()
+
+    assert body["total"] == 1 and body["page"] == 1 and body["page_size"] == 24
+    item = body["items"][0]
+    assert item["id"] == deal.id
+    assert item["original_price"] == "2000.00"
+    assert item["discounted_price"] == "1500.50"
+    assert item["discount_pct"] == "24.98"
+    assert item["currency"] == "NPR"
+    assert item["rating_avg"] is None and item["review_count"] == 0
+    assert item["category"] == {"slug": "clothing", "name": "Clothing"}
+    assert item["store"] == {
+        "slug": "alpha",
+        "name": "Alpha",
+        "website_url": "https://alpha.example.com",
+        "logo_url": None,
+        "area": None,
+    }
+
+
+# Search
+
+
+async def test_q_matches_substring_case_insensitively(
+    client: httpx2.AsyncClient, make_deal: MakeDeal
+) -> None:
+    phone = await make_deal("Samsung Galaxy A15 Phone")
+    await make_deal("Cotton Kurta")
+
+    assert await _ids(client, q="galaxy") == [phone.id]
+
+
+async def test_q_matches_a_typo_through_trigram_similarity(
+    client: httpx2.AsyncClient, make_deal: MakeDeal
+) -> None:
+    phone = await make_deal("Samsung Galaxy A15 Phone")
+    await make_deal("Cotton Kurta")
+
+    assert await _ids(client, q="samsng") == [phone.id]
+    assert await _ids(client, q="kurtta jaket") == []
+
+
+async def test_q_treats_like_wildcards_literally(
+    client: httpx2.AsyncClient, make_deal: MakeDeal
+) -> None:
+    await make_deal("Cotton Kurta")
+
+    assert await _ids(client, q="%") == []
+    assert await _ids(client, q="_") == []
+
+
+async def test_blank_q_is_ignored(client: httpx2.AsyncClient, make_deal: MakeDeal) -> None:
+    deal = await make_deal()
+
+    assert await _ids(client, q="   ") == [deal.id]
+
+
+# Filters
+
+
+async def test_filters_by_category(client: httpx2.AsyncClient, make_deal: MakeDeal) -> None:
+    food = await make_deal("Momo", category="food")
+    await make_deal("Shirt", category="clothing")
+
+    assert await _ids(client, category="food") == [food.id]
+
+
+async def test_unknown_category_is_422(client: httpx2.AsyncClient) -> None:
+    assert (await client.get("/deals", params={"category": "toys"})).status_code == 422
+
+
+async def test_filters_by_store_slug_and_unknown_store_is_empty(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal
+) -> None:
+    beta = await _store(db, "beta")
+    in_beta = await make_deal("Beta item", in_store=beta)
+    await make_deal("Alpha item")
+
+    assert await _ids(client, store="beta") == [in_beta.id]
+    assert await _ids(client, store="nope") == []
+
+
+async def test_filters_by_discounted_price_range_inclusive(
+    client: httpx2.AsyncClient, make_deal: MakeDeal
+) -> None:
+    cheap = await make_deal("Cheap", original="200", discounted="100")
+    mid = await make_deal("Mid", original="600", discounted="500")
+    dear = await make_deal("Dear", original="2000", discounted="1000")
+
+    assert sorted(await _ids(client, min_price="100", max_price="500")) == sorted(
+        [cheap.id, mid.id]
+    )
+    assert await _ids(client, min_price="500.01") == [dear.id]
+
+
+async def test_filters_by_min_discount(client: httpx2.AsyncClient, make_deal: MakeDeal) -> None:
+    half = await make_deal("Half", original="1000", discounted="500")
+    await make_deal("Tenth", original="1000", discounted="900")
+
+    assert await _ids(client, min_discount="50") == [half.id]
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"min_price": "-1"},
+        {"min_discount": "101"},
+        {"min_discount": "-1"},
+        {"sort": "cheapest"},
+        {"page": "0"},
+        {"page_size": "0"},
+        {"page_size": "101"},
+        {"q": "x" * 101},
+        {"page": "1001"},
+        {"page": str(2**64)},
+    ],
+)
+async def test_invalid_params_are_422(client: httpx2.AsyncClient, params: dict[str, str]) -> None:
+    assert (await client.get("/deals", params=params)).status_code == 422
+
+
+async def test_filters_combine(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal
+) -> None:
+    beta = await _store(db, "beta")
+    match = await make_deal(
+        "Wool Jacket", category="clothing", in_store=beta, original="4000", discounted="2000"
+    )
+    await make_deal("Wool Jacket", category="clothing", original="4000", discounted="2000")
+    await make_deal("Wool Jacket", category="clothing", in_store=beta, discounted="900")
+    await make_deal(
+        "Wool Socks", category="food", in_store=beta, original="4000", discounted="2000"
+    )
+
+    ids = await _ids(
+        client, q="wool", category="clothing", store="beta", min_discount="40", max_price="3000"
+    )
+
+    assert ids == [match.id]
+
+
+# Sorting
+
+
+async def test_default_sort_is_discount_desc_with_id_tiebreak(
+    client: httpx2.AsyncClient, make_deal: MakeDeal
+) -> None:
+    ten = await make_deal(original="1000", discounted="900")
+    half_a = await make_deal(original="1000", discounted="500")
+    half_b = await make_deal(original="200", discounted="100")
+
+    assert await _ids(client) == [half_a.id, half_b.id, ten.id]
+    assert await _ids(client, sort="discount_desc") == [half_a.id, half_b.id, ten.id]
+
+
+async def test_sorts_by_price(client: httpx2.AsyncClient, make_deal: MakeDeal) -> None:
+    mid = await make_deal(original="1000", discounted="500")
+    low = await make_deal(original="1000", discounted="100")
+    high = await make_deal(original="1000", discounted="900")
+    low_too = await make_deal(original="2000", discounted="100")
+
+    assert await _ids(client, sort="price_asc") == [low.id, low_too.id, mid.id, high.id]
+    assert await _ids(client, sort="price_desc") == [high.id, mid.id, low.id, low_too.id]
+
+
+async def test_sorts_newest_first(client: httpx2.AsyncClient, make_deal: MakeDeal) -> None:
+    old = await make_deal(first_seen_minutes_ago=600)
+    new = await make_deal(first_seen_minutes_ago=10)
+    mid = await make_deal(first_seen_minutes_ago=100)
+
+    assert await _ids(client, sort="newest") == [new.id, mid.id, old.id]
+
+
+# Pagination
+
+
+async def test_pages_through_results_with_total(
+    client: httpx2.AsyncClient, make_deal: MakeDeal
+) -> None:
+    deals = [await make_deal(original="1000", discounted=str(900 - i)) for i in range(5)]
+    by_discount = [d.id for d in reversed(deals)]
+
+    first = (await client.get("/deals", params={"page_size": 2})).json()
+    last = (await client.get("/deals", params={"page_size": 2, "page": 3})).json()
+    past_end = (await client.get("/deals", params={"page_size": 2, "page": 4})).json()
+
+    assert [i["id"] for i in first["items"]] == by_discount[:2]
+    assert first["total"] == 5 and first["page_size"] == 2
+    assert [i["id"] for i in last["items"]] == by_discount[4:]
+    assert last["page"] == 3
+    assert past_end["items"] == [] and past_end["total"] == 5
+
+
+async def test_total_counts_only_filtered_deals(
+    client: httpx2.AsyncClient, make_deal: MakeDeal
+) -> None:
+    await make_deal("Momo", category="food")
+    await make_deal("Shirt")
+    await make_deal("Stale", seen_minutes_ago=500)
+
+    assert (await client.get("/deals", params={"category": "food"})).json()["total"] == 1
+    assert (await client.get("/deals")).json()["total"] == 2
+
+
+async def test_empty_listing(client: httpx2.AsyncClient) -> None:
+    body = (await client.get("/deals")).json()
+
+    assert body == {"items": [], "total": 0, "page": 1, "page_size": 24}
+
+
+# Detail
+
+
+async def test_get_deal_returns_the_deal(client: httpx2.AsyncClient, make_deal: MakeDeal) -> None:
+    deal = await make_deal("Jacket")
+
+    response = await client.get(f"/deals/{deal.id}")
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "Jacket"
+    assert response.json()["store"]["slug"] == "alpha"
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [{"is_active": False}, {"discounted": "1000"}, {"seen_minutes_ago": 500}],
+    ids=["inactive", "not-discounted", "stale"],
+)
+async def test_get_deal_is_404_when_product_is_not_a_deal(
+    client: httpx2.AsyncClient, make_deal: MakeDeal, overrides: dict[str, Any]
+) -> None:
+    product = await make_deal(**overrides)
+
+    response = await client.get(f"/deals/{product.id}")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Deal not found"}
+
+
+@pytest.mark.parametrize("deal_id", ["0", str(2**63)])
+async def test_get_deal_out_of_range_id_is_422(client: httpx2.AsyncClient, deal_id: str) -> None:
+    assert (await client.get(f"/deals/{deal_id}")).status_code == 422
+
+
+async def test_get_deal_is_404_for_missing_id(client: httpx2.AsyncClient) -> None:
+    assert (await client.get("/deals/999999999")).status_code == 404
+
+
+# Categories and stores
+
+
+async def test_lists_categories_by_name(
+    client: httpx2.AsyncClient, categories: dict[str, Category]
+) -> None:
+    response = await client.get("/categories")
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {"slug": "clothing", "name": "Clothing"},
+        {"slug": "electronics", "name": "Electronics"},
+        {"slug": "food", "name": "Food"},
+    ]
+
+
+async def test_lists_only_active_stores_by_name(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    await _store(db, "zeta")
+    await _store(db, "beta")
+    await _store(db, "gone", is_active=False)
+
+    response = await client.get("/stores")
+
+    assert response.status_code == 200
+    assert [s["slug"] for s in response.json()] == ["beta", "zeta"]
+
+
+async def test_deal_routes_are_in_openapi(client: httpx2.AsyncClient) -> None:
+    spec = (await client.get("/openapi.json")).json()
+
+    assert spec["paths"]["/deals"]["get"]["operationId"] == "list_deals"
+    assert spec["paths"]["/deals/{deal_id}"]["get"]["operationId"] == "get_deal"
+    assert spec["paths"]["/categories"]["get"]["operationId"] == "list_categories"
+    assert spec["paths"]["/stores"]["get"]["operationId"] == "list_stores"
+    sort = next(p for p in spec["paths"]["/deals"]["get"]["parameters"] if p["name"] == "sort")
+    assert sort["schema"]["enum"] == ["discount_desc", "price_asc", "price_desc", "newest"]

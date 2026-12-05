@@ -71,9 +71,10 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 
 ### Phase 8: Deals API
 
-- [ ] `GET /deals`: deal predicate (active, discounted, not stale), `q` trigram search, filters, sorts, pagination, saved items
-- [ ] `GET /deals/{id}`, `GET /categories`, `GET /stores`
-- [ ] Tests for each filter and sort, combinations, staleness exclusion and pagination edges
+- [x] `GET /deals`: deal predicate (active, discounted, not stale), `q` trigram search, filters, sorts, pagination
+  (saved items deferred: not in the data model yet; needs its own design)
+- [x] `GET /deals/{id}`, `GET /categories`, `GET /stores`
+- [x] Tests for each filter and sort, combinations, staleness exclusion and pagination edges
 - [ ] Done gate
 
 ### Phase 9: Deals UI: browse
