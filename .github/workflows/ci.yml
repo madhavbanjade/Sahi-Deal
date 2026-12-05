@@ -56,3 +56,28 @@ jobs:
       - run: uv run --directory apps/api python -m alembic check
         env:
           DATABASE_URL: postgresql+asyncpg://sahi:sahi@localhost:5432/sahi_deal_test
+
+  types:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --directory apps/api --locked
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run gen-types
+      # Fails on modified, new (untracked) or deleted files under the generated directory.
+      - name: Check generated API types are up to date
+        run: |
+          changes="$(git status --porcelain --untracked-files=all -- apps/web/src/lib/api/generated)"
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            git --no-pager diff -- apps/web/src/lib/api/generated
+            echo "::error::Generated API types in apps/web/src/lib/api/generated are out of date. Run 'npm run gen-types' and commit the result."
+            exit 1
+          fi
