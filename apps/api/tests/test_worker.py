@@ -43,7 +43,10 @@ async def test_run_due_keeps_going_after_a_failing_store(db: AsyncSession) -> No
     )
     await db.flush()
     await seed(db)
-    await db.execute(update(Store).where(Store.slug == "demo-store").values(is_active=True))
+    # Only the demo store may run: the real stores would scrape live sites.
+    await db.execute(
+        update(Store).where(Store.slug != "broken").values(is_active=Store.slug == "demo-store")
+    )
 
     assert await run_due(_sessions(db)) == 2
 

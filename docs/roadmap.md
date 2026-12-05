@@ -63,9 +63,9 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 
 ### Phase 7: First real store adapter(s)
 
-- [ ] **Blocked on you:** 2–3 Kathmandu Valley store URLs (plain HTML), with ToS/robots.txt confirmed
-- [ ] Adapter per store + saved HTML fixtures + parse tests
-- [ ] robots.txt check, custom user agent, delay between requests, retry/backoff
+- [x] **Blocked on you:** 2–3 Kathmandu Valley store URLs (plain HTML), with ToS/robots.txt confirmed
+- [x] Adapter per store + saved HTML fixtures + parse tests
+- [x] robots.txt check, custom user agent, delay between requests, retry/backoff
 - [ ] Live run once by hand; products land in the DB
 - [ ] Done gate
 

@@ -1,4 +1,4 @@
-"""Seed reference data: the three categories and placeholder stores.
+"""Seed reference data: the three categories and the stores with a scraper adapter.
 
 Idempotent: running it again updates existing rows instead of duplicating them.
 Run with `npm run seed`.
@@ -19,8 +19,8 @@ CATEGORIES: list[dict[str, Any]] = [
     {"slug": "electronics", "name": "Electronics"},
 ]
 
-# Placeholder until real Kathmandu Valley stores are chosen (roadmap Phase 7).
-# Inactive, so the worker never scrapes it; the Phase 6 demo adapter uses its scraper_key.
+# Each scraper_key must be registered in `sahi_deal.ingest.registry`. The demo store is
+# inactive, so the worker never scrapes it; `npm run scrape -- demo-store` still can.
 STORES: list[dict[str, Any]] = [
     {
         "slug": "demo-store",
@@ -30,6 +30,24 @@ STORES: list[dict[str, Any]] = [
         "scraper_key": "demo",
         "scrape_interval_min": 360,
         "is_active": False,
+    },
+    {
+        "slug": "kapadaa",
+        "name": "Kapadaa",
+        "website_url": "https://kapadaa.com",
+        "area": None,
+        "scraper_key": "kapadaa",
+        "scrape_interval_min": 360,
+        "is_active": True,
+    },
+    {
+        "slug": "mudita",
+        "name": "Mudita",
+        "website_url": "https://mudita.com.np",
+        "area": None,
+        "scraper_key": "mudita",
+        "scrape_interval_min": 360,
+        "is_active": True,
     },
 ]
 
