@@ -81,7 +81,7 @@ The web types are generated from the API's OpenAPI spec, in one direction only. 
 
 - Abstract class `BaseScraper`: `listing_urls()`, `parse(html) -> list[ScrapedProduct]`. `ScrapedProduct` is a Pydantic model that validates prices and the category mapping. Adapters use httpx + selectolax and only target stores that serve plain HTML. Playwright is deferred.
 - Runs are polite: they respect robots.txt, use a custom user agent, wait between requests and retry with backoff.
-- `ingest`: a registry maps `scraper_key` to its adapter. Products are upserted by (store_id, external_id), and products missing from a run are marked inactive. A `scrape_runs` row is written each time. A run is flagged (logged warning) when it finds 0 items or fewer than 50% of the last run.
+- `ingest`: a registry maps `scraper_key` to its adapter. Products are upserted by (store_id, external_id), and products missing from a run are marked inactive, except after a run that finds nothing (more likely a broken page than an empty store; the staleness guard covers it). A `scrape_runs` row is written each time. A run is flagged (logged warning) when it finds 0 items or fewer than 50% of the last run.
 - `worker.py` is its own process, never inside the API, so scaling the API doesn't duplicate jobs. It loops over active stores whose interval has passed, runs them one at a time, then sleeps. `npm run scrape -- <slug>` runs one store on demand.
 - Each adapter is tested against saved HTML fixtures, with no live network calls in CI.
 

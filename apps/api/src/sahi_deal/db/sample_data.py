@@ -68,8 +68,13 @@ async def seed_sample(session: AsyncSession) -> None:
     await session.execute(
         stmt.on_conflict_do_update(
             index_elements=[Product.store_id, Product.external_id],
-            # Bump last_seen_at so a re-run keeps the samples from going stale.
-            set_={**{k: stmt.excluded[k] for k in updatable}, "last_seen_at": func.now()},
+            # Reactivate and bump last_seen_at, so a re-run undoes a demo-store scrape
+            # that deactivated them and keeps the samples from going stale.
+            set_={
+                **{k: stmt.excluded[k] for k in updatable},
+                "is_active": True,
+                "last_seen_at": func.now(),
+            },
         )
     )
 

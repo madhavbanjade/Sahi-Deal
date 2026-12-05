@@ -55,10 +55,10 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 
 ### Phase 6: Scraper framework (fake store)
 
-- [ ] `BaseScraper` + `ScrapedProduct` DTO (price/category validation)
-- [ ] `ingest`: registry, upsert by (store_id, external_id), mark missing inactive, `scrape_runs` row, low-count warning
-- [ ] `worker.py` loop (interval per store) + `npm run scrape -- <slug>`
-- [ ] Fixture-based "demo store" adapter + tests (parse, upsert, deactivate, staleness)
+- [x] `BaseScraper` + `ScrapedProduct` DTO (price/category validation)
+- [x] `ingest`: registry, upsert by (store_id, external_id), mark missing inactive, `scrape_runs` row, low-count warning
+- [x] `worker.py` loop (interval per store) + `npm run scrape -- <slug>`
+- [x] Fixture-based "demo store" adapter + tests (parse, upsert, deactivate, staleness)
 - [ ] Done gate
 
 ### Phase 7: First real store adapter(s)
@@ -71,7 +71,7 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 
 ### Phase 8: Deals API
 
-- [ ] `GET /deals`: deal predicate (active, discounted, not stale), `q` trigram search, filters, sorts, pagination
+- [ ] `GET /deals`: deal predicate (active, discounted, not stale), `q` trigram search, filters, sorts, pagination, saved items
 - [ ] `GET /deals/{id}`, `GET /categories`, `GET /stores`
 - [ ] Tests for each filter and sort, combinations, staleness exclusion and pagination edges
 - [ ] Done gate
@@ -80,7 +80,7 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 
 - [ ] Deal card (image via `next/image`, prices, discount badge, store, source site)
 - [ ] `/deals` grid with `revalidate: 60` and pagination
-- [ ] Home: search bar, category tiles, top discounts, hero section
+- [ ] Home: search bar, category tiles, top discounts, hero section, save items 
 - [ ] Loading skeletons + empty state
 - [ ] Done gate
 
