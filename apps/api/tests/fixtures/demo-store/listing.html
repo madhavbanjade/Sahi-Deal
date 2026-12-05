@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <body>
+    <article class="product" data-id="a-1" data-category="clothing">
+      <a class="product-link" href="/products/a-1"
+        ><h2 class="product-name">Wool Jacket</h2></a
+      >
+      <img src="https://cdn.example.com/a-1.jpg" alt="" />
+      <s class="price-original">Rs. 12,000</s>
+      <span class="price-sale">Rs. 7,800.50</span>
+    </article>
+    <article class="product" data-id="b-2" data-category="food">
+      <a class="product-link" href="/products/b-2"
+        ><h2 class="product-name">Veg Thali</h2></a
+      >
+      <span class="price-sale">NPR 450</span>
+    </article>
+    <!-- Invalid: sale price above the original. -->
+    <article class="product" data-id="c-3" data-category="electronics">
+      <a class="product-link" href="/products/c-3"
+        ><h2 class="product-name">Kettle</h2></a
+      >
+      <s class="price-original">Rs. 1,000</s>
+      <span class="price-sale">Rs. 1,200</span>
+    </article>
+    <!-- Invalid: unknown category. -->
+    <article class="product" data-id="d-4" data-category="furniture">
+      <a class="product-link" href="/products/d-4"
+        ><h2 class="product-name">Chair</h2></a
+      >
+      <span class="price-sale">Rs. 3,000</span>
+    </article>
+    <!-- Invalid: no id. -->
+    <article class="product" data-category="food">
+      <a class="product-link" href="/products/e"
+        ><h2 class="product-name">Momo</h2></a
+      >
+      <span class="price-sale">Rs. 200</span>
+    </article>
+  </body>
+</html>
