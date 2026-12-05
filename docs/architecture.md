@@ -1,9 +1,11 @@
 # Sahi Deal: Architecture (v1 MVP)
 
 ## Context
+
 The brief is in the Notion page "Sahi Deal" (Notes database). Sahi Deal collects the cheapest current offers on clothing, food/restaurants and electronics from registered stores in the Kathmandu Valley. A user looks for a product. If that product is on offer, they see its image, name, original price, discounted price, discount %, source website and store. v1 is English only and its data comes from store websites. Features: sign up / sign in, product fetching, sort / filter / search, and customer reviews.
 
 The repo (`C:\Users\Admin\Desktop\Sahi-Deal`) is empty apart from `sahi-deal.txt`, so everything here is new. Decisions made with the user:
+
 - **DB layer:** Postgres with **SQLAlchemy 2.0 + Alembic**. Prisma is dropped because its Python client is no longer maintained.
 - **Data source:** one **scraper adapter per store**, run on a schedule.
 - **Roles:** **shoppers only**. Developers add stores through a seed file. There is no admin UI.
@@ -13,6 +15,7 @@ The repo (`C:\Users\Admin\Desktop\Sahi-Deal`) is empty apart from `sahi-deal.txt
 Every feature must be typed, tested, linted and checked by hand in the browser before it counts as done.
 
 ## Monorepo layout (2 apps, 0 shared packages)
+
 npm workspaces run the web side and uv runs the Python side. Root `package.json` scripts give one command set: `dev`, `build`, `lint`, `typecheck`, `test`, `format`, `db:up` (later `migrate`, `seed`, `scrape`, `gen-types`), each with `:web` / `:api` variants. Python tools are invoked as `python -m <tool>`.
 
 > **Machine constraints (decided in Phase 1):** Windows Application Control on the dev machine blocks the native `pnpm.exe`, uv's per-tool `.exe` launchers, and mypy's compiled module. So the repo uses npm workspaces instead of pnpm, root npm scripts instead of a Makefile (`make` isn't available on Windows), `python -m` invocations, and **Pyright strict** instead of mypy.
@@ -21,7 +24,7 @@ npm workspaces run the web side and uv runs the Python side. Root `package.json`
 sahi-deal/
 ├─ apps/
 │  ├─ web/                 Next.js (App Router) + TS + Tailwind + shadcn/ui
-│  │  └─ lib/api/          generated OpenAPI types (openapi-typescript) + typed fetch
+│  │  └─ src/lib/api/      typed fetch helper; generated/ holds OpenAPI types (openapi-typescript)
 │  └─ api/                 one Python package `sahi_deal` (uv)
 │     ├─ src/sahi_deal/
 │     │  ├─ config.py      pydantic-settings
@@ -40,6 +43,7 @@ sahi-deal/
 ```
 
 **Dependency direction (no cycles):**
+
 - `api → services → db`
 - `worker → ingest → (scrapers, db)`
 - `scrapers` imports nothing from `db`, `services` or `api`.
@@ -47,6 +51,7 @@ sahi-deal/
 The web types are generated from the API's OpenAPI spec, in one direction only. CI regenerates them and fails if they have drifted.
 
 ## Data model (Postgres)
+
 - **users**: id, email (unique, citext), password_hash (argon2), display_name, created_at
 - **categories**: id, slug (`clothing`, `food`, `electronics`), name
 - **stores**: id, name, slug, website_url, logo_url, area, scraper_key, scrape_interval_min, is_active
@@ -60,6 +65,7 @@ The web types are generated from the API's OpenAPI spec, in one direction only. 
 **A product shows as a deal only when** it is `is_active`, has `discounted_price < original_price`, and has `last_seen_at > now() - 2 × store.scrape_interval_min`. The last check is the staleness guard, so outdated prices never show.
 
 ## Backend (FastAPI, OOP)
+
 - Layered design: routers → service classes → repository classes → SQLAlchemy async session (asyncpg). Pydantic v2 sits at the edges.
 - **Auth:** `/auth/signup`, `/auth/login`, `/auth/logout`, `/auth/me`. Passwords use argon2, and the session is one signed JWT (7-day expiry) in an httpOnly, SameSite=Lax cookie.
 - **Deals:** `GET /deals` takes:
@@ -72,6 +78,7 @@ The web types are generated from the API's OpenAPI spec, in one direction only. 
 - `GET /health`. CORS is limited to the web origin.
 
 ## Scrapers + worker
+
 - Abstract class `BaseScraper`: `listing_urls()`, `parse(html) -> list[ScrapedProduct]`. `ScrapedProduct` is a Pydantic model that validates prices and the category mapping. Adapters use httpx + selectolax and only target stores that serve plain HTML. Playwright is deferred.
 - Runs are polite: they respect robots.txt, use a custom user agent, wait between requests and retry with backoff.
 - `ingest`: a registry maps `scraper_key` to its adapter. Products are upserted by (store_id, external_id), and products missing from a run are marked inactive. A `scrape_runs` row is written each time. A run is flagged (logged warning) when it finds 0 items or fewer than 50% of the last run.
@@ -79,6 +86,7 @@ The web types are generated from the API's OpenAPI spec, in one direction only. 
 - Each adapter is tested against saved HTML fixtures, with no live network calls in CI.
 
 ## Frontend (apps/web)
+
 - Built with Next.js App Router, TypeScript strict, Tailwind and shadcn/ui. The frontend-design skill guides the look. Context7 (it needs authenticating first) supplies current docs.
 - **Pages:**
   - home: search bar, category tiles, top discounts
@@ -89,12 +97,14 @@ The web types are generated from the API's OpenAPI spec, in one direction only. 
 - Data loads in server components with `revalidate: 60` on deal fetches. Store images go through `next/image` (remote patterns per store). Only the review form needs sign-in, using `/auth/me`. There is no route middleware.
 
 ## Quality gates (every feature)
+
 - **Python:** ruff (lint + format), Pyright (strict), pytest + httpx AsyncClient against the real Postgres test DB.
 - **Web:** ESLint, Prettier, `tsc --noEmit`, Playwright e2e for the main flows.
 - **CI:** all of the above plus a check that the generated types match the API.
 - **Manual:** each finished feature is checked by hand in Chrome (Claude in Chrome), with screenshots in the report.
 
 ## Milestones (each ends with gates green + a browser check + your review)
+
 1. **Scaffold + DB:** repo tooling, docker Postgres, CI, models and first migration, seed of categories plus 2–3 stores, web ↔ API `/health`.
 2. **Auth:** API endpoints, web signup/login/logout, cookie session.
 3. **Scraper + Deals API:** first store adapter, ingest, worker, `/deals` search/filter/sort/paginate with tests.
@@ -102,9 +112,11 @@ The web types are generated from the API's OpenAPI spec, in one direction only. 
 5. **Reviews + polish:** reviews API + UI, rating on cards, empty/error/loading states, responsive layout, accessibility pass, Playwright e2e.
 
 ## Open item before Milestone 3
+
 I need the actual Kathmandu Valley store websites to target: 2–3 that serve plain HTML, ideally one per category. Please also confirm that scraping them is allowed (ToS / robots.txt).
 
 ## Verification
+
 - `npm run db:up && npm run migrate && npm run seed`, then `npm run dev`. Web runs at :3000 and the API at :8000 (`/docs`).
 - `npm run lint`, `npm run typecheck`, `npm run build` and `npm test` pass, and CI is green.
 - `npm run scrape -- <slug>` fills products, and the deals show up in the UI. Stopping the worker past 2 intervals hides them (staleness guard).
