@@ -13,8 +13,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
-  --font-heading: var(--font-poppins);
+  --font-sans: var(--font-jakarta);
+  --font-heading: var(--font-fraunces);
 
   /* Brand tokens (Figma color/*). Use these by name, never raw hex. */
   --color-brand: var(--brand);
@@ -63,16 +63,16 @@
 
 :root {
   /* Figma variables (v3/Home-Web-1440) */
-  --brand: #1f4d3f; /* color/brand */
+  --brand: #7a2232; /* color/brand */
   --brand-foreground: #ffffff;
-  --brand-light: #e6eee9; /* color/brand-light */
+  --brand-light: #f6e9eb; /* color/brand-light */
   --surface: #ffffff; /* color/surface */
   --discount: var(--brand-light);
   --discount-foreground: var(--brand);
 
   /* shadcn semantic tokens, mapped onto the Figma palette */
-  --background: #f7f6f2; /* color/background */
-  --foreground: #1c1c1a; /* color/text */
+  --background: #faf7f4; /* color/background */
+  --foreground: #1e1a1b; /* color/text */
   --card: var(--surface);
   --card-foreground: var(--foreground);
   --popover: var(--surface);
@@ -81,19 +81,19 @@
   --primary-foreground: var(--brand-foreground);
   --secondary: var(--brand-light);
   --secondary-foreground: var(--brand);
-  --muted: #efeee8;
-  --muted-foreground: #6b6a64; /* color/text-muted */
+  --muted: #f1ebe8;
+  --muted-foreground: #6e6668; /* color/text-muted */
   --accent: var(--brand-light);
   --accent-foreground: var(--brand);
   --destructive: #b42318;
-  --border: #e3e1d9; /* color/border */
+  --border: #e8e1df; /* color/border */
   --input: var(--border);
   --ring: var(--brand);
-  --chart-1: #1f4d3f;
-  --chart-2: #3f7a66;
-  --chart-3: #6fa08d;
-  --chart-4: #a3c4b6;
-  --chart-5: #d1e1d9;
+  --chart-1: #7a2232;
+  --chart-2: #a14a5a;
+  --chart-3: #c27f8b;
+  --chart-4: #dcb3ba;
+  --chart-5: #efd9dd;
   /* Buttons and inputs (rounded-lg) = 8px, cards (rounded-xl) = 12px. */
   --radius: 0.5rem;
   --sidebar: var(--surface);
@@ -109,16 +109,16 @@
 /* Figma type styles, spacing and layout width. Use text-h1, text-h2, text-body,
    text-caption, max-w-content and py-section / gap-section. */
 @theme {
-  --text-h1: 1.625rem; /* Heading/H1: Poppins 600, 26/32 */
+  --text-h1: 1.625rem; /* Heading/H1: Fraunces 600, 26/32 */
   --text-h1--line-height: 2rem;
   --text-h1--font-weight: 600;
-  --text-h2: 1.0625rem; /* Heading/H2: Poppins 500, 17/24 */
+  --text-h2: 1.0625rem; /* Heading/H2: Jakarta 600, 17/24 */
   --text-h2--line-height: 1.5rem;
-  --text-h2--font-weight: 500;
-  --text-body: 0.875rem; /* Body: Inter 400, 14/20 */
+  --text-h2--font-weight: 600;
+  --text-body: 0.875rem; /* Body: Jakarta 400, 14/20 */
   --text-body--line-height: 1.25rem;
   --text-body--font-weight: 400;
-  --text-caption: 0.75rem; /* Caption: Inter 500, 12/16 */
+  --text-caption: 0.75rem; /* Caption: Jakarta 500, 12/16 */
   --text-caption--line-height: 1rem;
   --text-caption--font-weight: 500;
 
@@ -144,5 +144,14 @@
   h2,
   h3 {
     @apply font-heading;
+  }
+  /* Fraunces display axes from the Figma text styles. */
+  h1,
+  h2,
+  h3,
+  .font-heading {
+    font-variation-settings:
+      "SOFT" 0,
+      "WONK" 1;
   }
 }

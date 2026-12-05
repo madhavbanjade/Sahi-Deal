@@ -1,6 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
 
-import { ApiError, api, unwrap } from "@/lib/api";
+import { ApiError, unwrap } from "@/lib/api";
+import { api } from "@/lib/api/server";
 import { cn } from "@/lib/utils";
 
 /** How long to wait for `/health` before reporting the API as unreachable. */

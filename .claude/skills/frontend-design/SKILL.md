@@ -14,7 +14,7 @@ The UI for Sahi Deal is designed in Figma. This skill loads that file and builds
 - **File URL:** https://www.figma.com/design/AkQKFEcZpCLELX8dcVbYrc/Sahi-Deal-%E2%80%93-UI-v2
 - **fileKey:** `AkQKFEcZpCLELX8dcVbYrc`
 
-### Screen index (checked 2026-12-05)
+### Screen index (checked 2026-12-05, auth screens added)
 
 Pages: **Components** `0:1` (OfferCard, TopBar, Chip/Tab, ...) and **Screens** `2:2`.
 Use these node ids directly instead of calling `get_metadata` to search. Prefer **v3** over **v2** where both
@@ -26,6 +26,12 @@ exist. If a node id fails or a screen is missing, call `get_metadata` on `2:2` o
 | v3/Home-Web-1024        | `12:301` | 1024 wide                 |
 | v3/Home-Web-768         | `12:475` | 768 wide                  |
 | v3/Home-Web-390         | `12:649` | 390 wide (mobile)         |
+| v3/Auth-SignIn-1440     | `22:504` | 1440 wide                 |
+| v3/Auth-SignUp-1440     | `22:583` | 1440 wide                 |
+| v3/Auth-SignIn-390      | `22:665` | 390 wide (mobile)         |
+| v3/Auth-SignUp-390      | `22:735` | 390 wide (mobile)         |
+| v4/Home-Concept-1440    | `25:538` | 1440 wide (concept)       |
+| v4/Home-Concept-390     | `26:543` | 390 wide (concept)        |
 | v2/Home                 | `3:221`  | mobile                    |
 | v2/Category-Clothing    | `2:127`  | mobile                    |
 | v2/Category-Food        | `2:187`  | mobile                    |

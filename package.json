@@ -21,6 +21,7 @@
     "typecheck:web": "npm run typecheck -w @sahi-deal/web",
     "typecheck:api": "pyright -p apps/api",
     "test": "npm run test:api",
+    "test:e2e": "npm run test:e2e -w @sahi-deal/web",
     "test:api": "uv run --directory apps/api python -m pytest",
     "format": "npm run format -w @sahi-deal/web && uv run --directory apps/api python -m ruff format . && uv run --directory apps/api python -m ruff check --fix .",
     "migrate": "uv run --directory apps/api python -m alembic upgrade head",

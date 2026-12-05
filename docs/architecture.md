@@ -94,7 +94,7 @@ The web types are generated from the API's OpenAPI spec, in one direction only. 
   - `/deals/[id]`: details, "Go to store" link, reviews
   - `/login` and `/signup`
 - **Deal card:** image, name, struck-through original price, discounted price, discount % badge, store name/logo, source website and star rating.
-- Data loads in server components with `revalidate: 60` on deal fetches. Store images go through `next/image` (remote patterns per store). Only the review form needs sign-in, using `/auth/me`. There is no route middleware.
+- Data loads in server components with `revalidate: 60` on deal fetches. Store images go through `next/image` (remote patterns per store). The header calls `/auth/me` on every page (uncached, behind Suspense) to show the signed-in user; only the review form requires sign-in. There is no route middleware. The browser calls the API directly with credentials, so the API host must be on the same hostname as the web app (`localhost` in dev), because the cookie has no Domain and is SameSite=Lax. Production needs a reverse proxy or rewrite putting both under one origin, or a `COOKIE_DOMAIN` setting in the API (deferred).
 
 ## Quality gates (every feature)
 

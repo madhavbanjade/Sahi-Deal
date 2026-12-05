@@ -1,25 +1,26 @@
 import type { Metadata } from "next";
-import { Inter, Poppins } from "next/font/google";
-import { AppShell } from "@/components/layout/app-shell";
+import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-// Body text. Inter is a variable font, so no weights are listed.
-const inter = Inter({
-  variable: "--font-inter",
+// Body text (Figma "Jakarta"). Variable font, so no weights are listed.
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
   display: "swap",
 });
 
-// Headings. Poppins is not variable: load only the Figma weights.
-const poppins = Poppins({
-  variable: "--font-poppins",
+// Headings (Figma "Fraunces" SemiBold + SemiBold Italic). The SOFT and WONK axes are
+// pinned in globals.css with font-variation-settings.
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
   subsets: ["latin"],
-  weight: ["500", "600"],
+  style: ["normal", "italic"],
+  axes: ["SOFT", "WONK"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Sahi Deal",
+  title: { default: "Sahi Deal", template: "%s · Sahi Deal" },
   description:
     "Find the best current offers from stores in the Kathmandu Valley.",
 };
@@ -28,10 +29,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${poppins.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${fraunces.variable} h-full antialiased`}
     >
       <body className="flex min-h-dvh flex-col bg-background font-sans text-body text-foreground">
-        <AppShell>{children}</AppShell>
+        {children}
       </body>
     </html>
   );
