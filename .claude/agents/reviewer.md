@@ -1,6 +1,7 @@
 ---
 name: reviewer
 description: Reviews the current git diff for bugs, security issues and broken CLAUDE.md conventions. Read-only; returns findings ordered by severity. Use after a change is written and before it is committed.
+model: opus
 tools: Read, Grep, Glob, Bash
 color: red
 ---

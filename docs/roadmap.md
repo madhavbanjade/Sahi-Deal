@@ -39,10 +39,10 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 
 ### Phase 4: Auth API
 
-- [ ] argon2 hashing; JWT session cookie (httpOnly, SameSite=Lax, 7d)
-- [ ] `POST /auth/signup`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`
-- [ ] `current_user` dependency (required and optional variants)
-- [ ] Tests: happy paths, duplicate email, bad password, missing/expired cookie
+- [x] argon2 hashing; JWT session cookie (httpOnly, SameSite=Lax, 7d)
+- [x] `POST /auth/signup`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`
+- [x] `current_user` dependency (required and optional variants)
+- [x] Tests: happy paths, duplicate email, bad password, missing/expired cookie
 - [ ] Done gate
 
 ### Phase 5: Auth UI

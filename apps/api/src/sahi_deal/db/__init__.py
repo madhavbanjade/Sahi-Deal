@@ -1,1 +1,1 @@
-"""Database layer: models, session and (later) repositories."""
+"""Database layer: models, session, repositories (`db.repositories`) and errors (`db.errors`)."""

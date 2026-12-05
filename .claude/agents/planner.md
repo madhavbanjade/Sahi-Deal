@@ -1,6 +1,7 @@
 ---
 name: planner
 description: Plans a roadmap phase or feature for Sahi Deal - reads docs/roadmap.md, docs/architecture.md and the code, then returns a layered plan (db, api, types, web), API contract, test list, build order and risks. Read-only. Use before any db-engineer, api-engineer or web-engineer work.
+model: opus
 tools: Read, Grep, Glob, Bash
 color: purple
 ---
