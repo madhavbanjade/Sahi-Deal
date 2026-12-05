@@ -11,7 +11,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 DEV_JWT_SECRET = "dev-only-insecure-secret-change-me-0123456789"
 MIN_JWT_SECRET_LENGTH = 32
 
-# The session cookie's name. Fixed, not configurable: the cookie reader in `api/deps.py` and
+# The session cookie's name. A constant, not a setting: the cookie reader in `api/deps.py` and
 # the set/clear helpers in `api/auth.py` must always agree on it.
 SESSION_COOKIE_NAME: Final = "sahi_session"
 
@@ -34,8 +34,6 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = SecretStr(DEV_JWT_SECRET)
     jwt_algorithm: Literal["HS256"] = "HS256"
     session_ttl_days: int = Field(default=7, ge=1)
-    # Pinned to `SESSION_COOKIE_NAME`: any other value fails validation.
-    session_cookie_name: Literal["sahi_session"] = SESSION_COOKIE_NAME
     # True in production (HTTPS): the cookie is then only sent over TLS.
     cookie_secure: bool = False
 

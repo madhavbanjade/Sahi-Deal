@@ -1,15 +1,20 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useRef } from "react";
 
 import { AuthCheckbox } from "@/components/auth/auth-checkbox";
 import { ComingSoon } from "@/components/auth/auth-coming-soon";
 import { AuthField } from "@/components/auth/auth-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { ApiError, browserApi, fieldErrors, unwrap } from "@/lib/api";
-import { validateLogin, type FieldErrors } from "@/lib/auth/validation";
+import { browserApi, unwrap } from "@/lib/api";
+import { validateLogin } from "@/lib/auth/validation";
+import {
+  submitError,
+  useFocusFirstInvalid,
+  type FieldErrors,
+} from "@/lib/forms";
 
 type State = {
   values: { email: string };
@@ -40,30 +45,7 @@ export function LoginForm() {
       try {
         await unwrap(browserApi.POST("/auth/login", { body: submitted }));
       } catch (err) {
-        if (err instanceof ApiError) {
-          if (err.status === 422) {
-            const fields = fieldErrors(err);
-            if (Object.keys(fields).length > 0)
-              return { values, errors: fields, attempt };
-          }
-          return {
-            values,
-            errors: {},
-            formError:
-              err.status === 422
-                ? "Please check the form and try again."
-                : err.detail,
-            attempt,
-          };
-        }
-        if (err instanceof TypeError)
-          return {
-            values,
-            errors: {},
-            formError: "Can't reach the server. Try again.",
-            attempt,
-          };
-        throw err;
+        return { values, ...submitError(err), attempt };
       }
       router.push("/");
       router.refresh();
@@ -72,14 +54,7 @@ export function LoginForm() {
     initialState,
   );
 
-  useEffect(() => {
-    if (state.attempt === 0) return;
-    const invalid = formRef.current?.querySelector<HTMLElement>(
-      '[aria-invalid="true"]',
-    );
-    // Form-level errors have no invalid field: focus the email input so keyboard users land in the form.
-    (invalid ?? formRef.current?.querySelector<HTMLElement>("input"))?.focus();
-  }, [state]);
+  useFocusFirstInvalid(formRef, state);
 
   return (
     <form ref={formRef} action={action} noValidate>

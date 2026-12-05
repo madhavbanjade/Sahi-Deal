@@ -102,7 +102,6 @@ def build_settings(**overrides: Any) -> Settings:
         "jwt_secret": TEST_JWT_SECRET,
         "jwt_algorithm": "HS256",
         "session_ttl_days": 7,
-        "session_cookie_name": "sahi_session",
         "cookie_secure": False,
         **overrides,
     }
