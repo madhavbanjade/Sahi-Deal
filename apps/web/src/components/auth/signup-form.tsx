@@ -2,14 +2,19 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useRef } from "react";
 
 import { AuthCheckbox } from "@/components/auth/auth-checkbox";
 import { AuthField } from "@/components/auth/auth-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { ApiError, browserApi, fieldErrors, unwrap } from "@/lib/api";
-import { validateSignup, type FieldErrors } from "@/lib/auth/validation";
+import { ApiError, browserApi, unwrap } from "@/lib/api";
+import { validateSignup } from "@/lib/auth/validation";
+import {
+  submitError,
+  useFocusFirstInvalid,
+  type FieldErrors,
+} from "@/lib/forms";
 
 type State = {
   values: { email: string; display_name: string; terms: boolean };
@@ -49,37 +54,14 @@ export function SignupForm() {
       try {
         await unwrap(browserApi.POST("/auth/signup", { body: submitted }));
       } catch (err) {
-        if (err instanceof ApiError) {
-          if (err.status === 409)
-            return {
-              values,
-              errors: { email: err.detail },
-              emailTaken: true,
-              attempt,
-            };
-          if (err.status === 422) {
-            const fields = fieldErrors(err);
-            if (Object.keys(fields).length > 0)
-              return { values, errors: fields, attempt };
-          }
+        if (err instanceof ApiError && err.status === 409)
           return {
             values,
-            errors: {},
-            formError:
-              err.status === 422
-                ? "Please check the form and try again."
-                : err.detail,
+            errors: { email: err.detail },
+            emailTaken: true,
             attempt,
           };
-        }
-        if (err instanceof TypeError)
-          return {
-            values,
-            errors: {},
-            formError: "Can't reach the server. Try again.",
-            attempt,
-          };
-        throw err;
+        return { values, ...submitError(err), attempt };
       }
       router.push("/");
       router.refresh();
@@ -88,14 +70,7 @@ export function SignupForm() {
     initialState,
   );
 
-  useEffect(() => {
-    if (state.attempt === 0) return;
-    const invalid = formRef.current?.querySelector<HTMLElement>(
-      '[aria-invalid="true"]',
-    );
-    // Form-level errors have no invalid field: focus the first input so keyboard users land in the form.
-    (invalid ?? formRef.current?.querySelector<HTMLElement>("input"))?.focus();
-  }, [state]);
+  useFocusFirstInvalid(formRef, state);
 
   return (
     <form ref={formRef} action={action} noValidate>

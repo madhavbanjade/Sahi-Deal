@@ -79,36 +79,24 @@ For the chosen node:
 Note the states the design shows (hover, empty, loading, error, signed in or out) and the breakpoints
 (mobile and desktop frames).
 
-## 4. Map it to this codebase
+## 4. Map and build
 
-Before writing, read `apps/web/CLAUDE.md`, `apps/web/AGENTS.md`, `src/app/globals.css`, `src/components/ui/`
-and `src/components/`. Then:
+Follow `apps/web/CLAUDE.md`. Specific to design work:
 
-- **Tokens:** map Figma variables to the Tailwind theme / CSS variables in `globals.css`. Add a missing token
-  there once, by name; never hard-code a hex value, font size or spacing in a component.
-- **Components:** reuse an existing component or shadcn/ui primitive (`src/components/ui/`) when one fits; restyle it
-  rather than writing a new one. Add new shadcn primitives with the shadcn CLI, not by hand.
-- **Data:** the design's sample text and prices are placeholders. Real data comes from the API through the
-  typed helper in `src/lib/api/` and the generated types. If the design needs data the API doesn't return, say so;
-  don't invent fields.
-- **Images and icons:** store product images through `next/image`. Export icons or illustrations from Figma
-  only if they're real assets; save them under `apps/web/public/`.
+- **Tokens:** map Figma variables to the CSS variables in `src/app/globals.css`; add a missing one there by
+  name. No hard-coded hex, font size or spacing in components.
+- **Components:** reuse `src/components/ui/` and `src/components/` first; add shadcn primitives with the CLI.
+- **Data:** design text and prices are placeholders. If the design needs a field the API doesn't return, say so.
+- Mobile first, match each breakpoint. Flag color pairs that fail contrast instead of changing them silently.
 
-## 5. Build
-
-Follow `apps/web/CLAUDE.md`: server components fetch, client components only for interactivity, URL search
-params for filters, `loading.tsx` / `error.tsx` / empty states. Build mobile first and match each breakpoint
-in the design. Keep it accessible: semantic elements, labels, keyboard use, alt text, enough contrast (flag any
-design color pair that fails contrast instead of silently changing it).
-
-## 6. Compare and check
+## 5. Compare and check
 
 - Run `npm run dev:web` (with `dev:api` if the page loads data), open the page in the browser (Claude in Chrome)
   at mobile and desktop widths, take screenshots and compare them with the Figma screenshot.
   List any differences you couldn't close and why.
 - Run `npm run typecheck:web` and `npm run lint:web` (run `npm run format` first if Prettier complains).
 
-## 7. Report
+## 6. Report
 
 - The Figma node(s) built, with links.
 - Files changed, and tokens or components added.

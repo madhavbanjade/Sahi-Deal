@@ -40,6 +40,17 @@ npm run seed                                  # categories + placeholder store (
 The Postgres host port is `${POSTGRES_PORT:-5432}`; set `POSTGRES_PORT` in a root `.env` if 5432 is taken
 and point `apps/api/.env` at the same port.
 
+## Working on a feature
+
+- Use `/feature <phase|description>` for anything spanning layers; `/next` to see what's left.
+  Do the work in the main session. The only agent is `reviewer`, run once before committing.
+- Read only what the change touches: grep first, open the few relevant files, and read
+  `docs/architecture.md` by section. App conventions load from `apps/*/CLAUDE.md` and `.claude/rules/`
+  automatically; don't re-read them.
+- Simplest working solution. No abstraction until there's a second use, no speculative options,
+  no comments that restate the code. Prefer extending an existing helper over adding a file.
+- Iterate with the single affected test file; run the full `lint`/`typecheck`/`test` once at the end.
+
 ## Hard rules
 
 - **npm and uv only.** No pnpm, yarn, pip or poetry. pnpm is blocked on this machine (see Gotchas).
@@ -48,7 +59,7 @@ and point `apps/api/.env` at the same port.
 - **No relative imports across apps.** Web never imports from `apps/api` and the reverse.
   The two talk only over HTTP.
 - **API types reach the web only through generated OpenAPI types** in `apps/web/src/lib/api/generated/`
-  (`npm run gen-types`, Phase 3). There is no `packages/types`: the architecture has no
+  (`npm run gen-types`). There is no `packages/types`: the architecture has no
   shared packages. Don't hand-write duplicates of API schemas in the web app.
 - **Never edit generated files by hand:** `package-lock.json`, `apps/api/uv.lock`,
   `apps/web/src/lib/api/generated/` (generated types), `next-env.d.ts`, `.next/`, and the

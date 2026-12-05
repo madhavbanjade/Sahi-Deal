@@ -1,14 +1,11 @@
-import { SiteFooter } from "@/components/layout/site-footer";
-import { SiteHeader } from "@/components/layout/site-header";
-
 type AppShellProps = {
+  header: React.ReactNode;
+  footer: React.ReactNode;
   children: React.ReactNode;
-  search?: React.ReactNode;
-  auth?: React.ReactNode;
 };
 
 /** Skip link, header, main area and footer. Pages render inside `<main>`. */
-export function AppShell({ children, search, auth }: AppShellProps) {
+export function AppShell({ header, footer, children }: AppShellProps) {
   return (
     <div className="flex min-h-dvh flex-1 flex-col">
       <a
@@ -17,7 +14,7 @@ export function AppShell({ children, search, auth }: AppShellProps) {
       >
         Skip to content
       </a>
-      <SiteHeader search={search} auth={auth} />
+      {header}
       <main
         id="main"
         tabIndex={-1}
@@ -25,7 +22,7 @@ export function AppShell({ children, search, auth }: AppShellProps) {
       >
         {children}
       </main>
-      <SiteFooter />
+      {footer}
     </div>
   );
 }

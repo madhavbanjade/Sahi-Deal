@@ -12,7 +12,8 @@ commit and push, so don't ask again unless one of the **stop** cases below happe
 
 ## 1. Look at the state
 
-Run `git branch --show-current`, `git status --short`, `git diff HEAD --stat` and `git log --oneline -5`.
+Run `git branch --show-current`, `git status --short`, `git diff HEAD --stat` and `git log --oneline -5`
+in one command.
 
 - **Nothing to commit and nothing unpushed:** say so and stop.
 - **Nothing to commit but unpushed commits:** skip to step 5 (push).
@@ -35,7 +36,8 @@ Deleted files are fine, but list them so I see them.
 
 ## 3. Run the checks
 
-From the repo root: `npm run lint`, `npm run typecheck`, `npm run test`.
+From the repo root: `npm run lint`, `npm run typecheck`, `npm run test`. If these already passed in this
+session and nothing changed since, say so and skip them.
 
 - All green: carry on.
 - `lint` fails only on formatting: run `npm run format`, then re-run `lint`.

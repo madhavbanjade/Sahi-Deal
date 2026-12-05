@@ -30,8 +30,8 @@ from sahi_deal.services.errors import NotAuthenticatedError
 from sahi_deal.services.security import PasswordHasher, TokenCodec
 
 # Reads the session cookie and documents it in OpenAPI. `auto_error=False`: a missing cookie
-# yields None and the caller decides whether that is an error. `SESSION_COOKIE_NAME` is also the
-# only value `Settings.session_cookie_name` accepts, so reader and writer cannot disagree.
+# yields None and the caller decides whether that is an error. `api/auth.py` sets and clears the
+# cookie under the same `SESSION_COOKIE_NAME`.
 session_cookie = APIKeyCookie(name=SESSION_COOKIE_NAME, auto_error=False)
 
 _password_hasher = PasswordHasher()

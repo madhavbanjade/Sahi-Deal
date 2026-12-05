@@ -1,4 +1,5 @@
 import type { Schemas } from "@/lib/api";
+import type { FieldErrors } from "@/lib/forms";
 
 // Limits mirror the request models in apps/api/src/sahi_deal/api/auth.py.
 // The API stays the authority (EmailStr); the email check here is deliberately loose.
@@ -6,8 +7,6 @@ const EMAIL_MAX = 254;
 const PASSWORD_MAX = 128;
 const SIGNUP_PASSWORD_MIN = 8;
 const DISPLAY_NAME_MAX = 80;
-
-export type FieldErrors = Record<string, string>;
 
 function text(fd: FormData, name: string): string {
   const value = fd.get(name);

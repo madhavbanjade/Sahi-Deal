@@ -30,9 +30,4 @@ Repo-wide commands and rules are in the root `CLAUDE.md`.
 - Routes get the user from the `current_user` dependency, with a required and an optional variant.
   Ownership checks (for example, only the author can edit a review) go in the service.
 
-## Tests (`apps/api/tests/`)
-- Test files mirror the package (`tests/services/test_reviews.py`). Shared fixtures go in `conftest.py`.
-- Tests that touch the database run against the real Postgres test DB (`TEST_DATABASE_URL`), with each
-  test rolled back afterwards. Don't mock the database.
-- Call endpoints through `httpx.AsyncClient`.
-- Scraper tests parse saved HTML in `tests/fixtures/<store-slug>/` and never make live network calls.
+Test conventions: `.claude/rules/testing.md` (loaded automatically for test files).

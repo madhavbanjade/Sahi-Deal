@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
 from sahi_deal.api.deps import CurrentUser, get_auth_service
-from sahi_deal.config import Settings, get_settings
+from sahi_deal.config import SESSION_COOKIE_NAME, Settings, get_settings
 from sahi_deal.services.auth import AuthService
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -58,7 +58,7 @@ def _error(description: str) -> dict[str, Any]:
 def _set_session_cookie(response: Response, token: str, settings: Settings) -> None:
     """`HttpOnly; SameSite=Lax; Path=/`, no Domain, `Secure` only when configured."""
     response.set_cookie(
-        key=settings.session_cookie_name,
+        key=SESSION_COOKIE_NAME,
         value=token,
         max_age=settings.session_ttl_days * _SECONDS_PER_DAY,
         path="/",
@@ -71,7 +71,7 @@ def _set_session_cookie(response: Response, token: str, settings: Settings) -> N
 def _clear_session_cookie(response: Response, settings: Settings) -> None:
     """Expire the session cookie (`Max-Age=0`) with the name, path and flags it was set with."""
     response.delete_cookie(
-        key=settings.session_cookie_name,
+        key=SESSION_COOKIE_NAME,
         path="/",
         secure=settings.cookie_secure,
         httponly=True,

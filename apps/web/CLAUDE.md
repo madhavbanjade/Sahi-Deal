@@ -25,6 +25,7 @@ Repo-wide commands and rules are in the root `CLAUDE.md`. Read `AGENTS.md` here 
 - The fetch helper throws a typed error on non-2xx responses. Call `notFound()` for 404s and let other errors reach `error.tsx`.
 - Empty results show an empty state, not an error.
 - Form errors (wrong password, email taken) appear inline under the form, using the API's error message.
+  Use `submitError` and `useFocusFirstInvalid` from `src/lib/forms.ts` in every form.
 
 ## Auth
 
@@ -33,8 +34,4 @@ Repo-wide commands and rules are in the root `CLAUDE.md`. Read `AGENTS.md` here 
 - Find out who is signed in with `GET /auth/me`. There is no route middleware. Only the review form needs sign-in;
   logged-out users see a sign-in prompt there.
 
-## Tests
-
-- No unit test runner yet. End-to-end tests are Playwright specs in `e2e/` (here, not in `src/`),
-  one spec per main flow: auth, browse/search/filter, reviews.
-- Every UI change is also checked by hand in the browser.
+Test conventions: `.claude/rules/testing.md` (loaded automatically for test files).
