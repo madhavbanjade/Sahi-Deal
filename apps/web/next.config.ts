@@ -4,6 +4,13 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    // One entry per scraped store (apps/api scrapers): product images come from the store's own site.
+    remotePatterns: [
+      new URL("https://kapadaa.com/wp-content/uploads/**"),
+      new URL("https://mudita.com.np/media/catalog/product/**"),
+    ],
+  },
   turbopack: {
     rules: {
       "*.css": {

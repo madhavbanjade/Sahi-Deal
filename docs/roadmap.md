@@ -79,10 +79,11 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 
 ### Phase 9: Deals UI: browse
 
-- [ ] Deal card (image via `next/image`, prices, discount badge, store, source site)
-- [ ] `/deals` grid with `revalidate: 60` and pagination
-- [ ] Home: search bar, category tiles, top discounts, hero section, save items 
-- [ ] Loading skeletons + empty state
+- [x] Deal card (image via `next/image`, prices, discount badge, store, source site)
+- [x] `/deals` grid with `revalidate: 60` and pagination
+- [ ] Home: search bar, category tiles, top discounts, hero section, save items button at nav
+  (all built except save items: not in the data model yet, same as Phase 8)
+- [x] Loading skeletons + empty state
 - [ ] Done gate
 
 ### Phase 10: Deals UI: search, filter, sort, detail
