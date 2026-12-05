@@ -30,7 +30,7 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 
 ### Phase 3: Web ↔ API wiring + UI foundation
 
-- [ ] CORS configured; `npm run gen-types` (openapi-typescript → `apps/web/lib/api/`) + typed fetch helper
+- [ ] CORS configured; `npm run gen-types` (openapi-typescript → `apps/web/src/lib/api/generated/`) + typed fetch helper
 - [ ] CI check that the generated types are up to date
 - [ ] shadcn/ui init; design direction via frontend-design skill (colors, type, spacing)
 - [ ] App shell: header (logo, search slot, auth slot), footer, responsive layout

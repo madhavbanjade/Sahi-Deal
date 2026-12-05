@@ -29,8 +29,11 @@
       "Read(**/.env.production)",
       "Read(**/.env.test)",
       "Bash(cat *.env*)",
-      "Bash(*prisma migrate reset*)",
-      "Bash(*prisma migrate deploy*)"
+      "Bash(*alembic downgrade base*)",
+      "Bash(*docker compose down -v*)",
+      "Bash(*docker compose down --volumes*)",
+      "Bash(*docker-compose down -v*)",
+      "Bash(*docker-compose down --volumes*)"
     ]
   },
   "hooks": {
