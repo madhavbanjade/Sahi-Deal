@@ -1,0 +1,131 @@
+"""Public deal listing and detail, categories and stores."""
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Path, Query
+from pydantic import BaseModel, ConfigDict
+
+from sahi_deal.api.auth import ErrorResponse
+from sahi_deal.api.deps import get_deal_service
+from sahi_deal.services.deals import DealService, DealSort
+
+router = APIRouter(tags=["deals"])
+
+CategorySlug = Literal["clothing", "food", "electronics"]
+# Bounds keep OFFSET and the BIGINT id inside int64, so huge values are a 422, not a 500.
+MAX_PAGE = 1000
+DealId = Annotated[int, Path(ge=1, le=2**63 - 1)]
+Price = Annotated[Decimal | None, Query(ge=0, max_digits=12, decimal_places=2)]
+
+
+class CategoryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    slug: str
+    name: str
+
+
+class StoreResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    slug: str
+    name: str
+    website_url: str
+    logo_url: str | None
+    area: str | None
+
+
+class DealResponse(BaseModel):
+    """A product currently on discount. Money is a decimal string in NPR."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    product_url: str
+    image_url: str | None
+    original_price: Decimal
+    discounted_price: Decimal
+    discount_pct: Decimal
+    currency: str
+    rating_avg: Decimal | None
+    review_count: int
+    first_seen_at: datetime
+    last_seen_at: datetime
+    category: CategoryResponse
+    store: StoreResponse
+
+
+class DealPage(BaseModel):
+    items: list[DealResponse]
+    total: int
+    page: int
+    page_size: int
+
+
+DealServiceDep = Annotated[DealService, Depends(get_deal_service)]
+
+
+@router.get("/deals", response_model=DealPage, status_code=200, operation_id="list_deals")
+async def list_deals(
+    deals: DealServiceDep,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    category: CategorySlug | None = None,
+    store: Annotated[str | None, Query(max_length=80)] = None,
+    min_price: Price = None,
+    max_price: Price = None,
+    min_discount: Annotated[Decimal | None, Query(ge=0, le=100)] = None,
+    sort: DealSort = "discount_desc",
+    page: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 24,
+) -> DealPage:
+    """Deals: active, discounted and seen recently. `q` matches names, typos included."""
+    items, total = await deals.list_deals(
+        q=(q or "").strip() or None,
+        category=category,
+        store=store,
+        min_price=min_price,
+        max_price=max_price,
+        min_discount=min_discount,
+        sort=sort,
+        page=page,
+        page_size=page_size,
+    )
+    return DealPage(
+        items=[DealResponse.model_validate(d) for d in items],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.get(
+    "/deals/{deal_id}",
+    response_model=DealResponse,
+    status_code=200,
+    operation_id="get_deal",
+    responses={404: {"model": ErrorResponse, "description": "Deal not found"}},
+)
+async def get_deal(deal_id: DealId, deals: DealServiceDep) -> DealResponse:
+    """One deal. 404 when the product is missing or no longer a deal."""
+    return DealResponse.model_validate(await deals.get_deal(deal_id))
+
+
+@router.get(
+    "/categories",
+    response_model=list[CategoryResponse],
+    status_code=200,
+    operation_id="list_categories",
+)
+async def list_categories(deals: DealServiceDep) -> list[CategoryResponse]:
+    return [CategoryResponse.model_validate(c) for c in await deals.list_categories()]
+
+
+@router.get(
+    "/stores", response_model=list[StoreResponse], status_code=200, operation_id="list_stores"
+)
+async def list_stores(deals: DealServiceDep) -> list[StoreResponse]:
+    """Active stores."""
+    return [StoreResponse.model_validate(s) for s in await deals.list_stores()]

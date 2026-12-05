@@ -3,30 +3,15 @@
 It exercises the whole pipeline (`npm run scrape -- demo-store`) without touching a real site.
 """
 
-import logging
 from pathlib import Path
 from urllib.parse import urljoin
 
-from pydantic import ValidationError
-from selectolax.lexbor import LexborHTMLParser, LexborNode
+from selectolax.lexbor import LexborHTMLParser
 
-from sahi_deal.scrapers.base import BaseScraper, ScrapedProduct
-
-logger = logging.getLogger(__name__)
+from sahi_deal.scrapers.base import BaseScraper, ScrapedProduct, attr_of, text_of, validated
 
 BASE_URL = "https://example.com/"
 PAGE = Path(__file__).with_name("demo_store.html")
-
-
-def _text(card: LexborNode, selector: str) -> str | None:
-    node = card.css_first(selector)
-    return node.text(strip=True) if node is not None else None
-
-
-def _attr(card: LexborNode, selector: str, name: str) -> str | None:
-    node = card.css_first(selector)
-    value = node.attributes.get(name) if node is not None else None
-    return urljoin(BASE_URL, value) if value else None
 
 
 class DemoScraper(BaseScraper):
@@ -40,24 +25,20 @@ class DemoScraper(BaseScraper):
         """One product per `article.product`; cards that fail validation are logged and skipped."""
         products: list[ScrapedProduct] = []
         for card in LexborHTMLParser(html).css("article.product"):
-            sale = _text(card, ".price-sale")
-            try:
-                products.append(
-                    ScrapedProduct.model_validate(
-                        {
-                            "external_id": card.attributes.get("data-id"),
-                            "category": card.attributes.get("data-category"),
-                            "name": _text(card, ".product-name"),
-                            "product_url": _attr(card, "a.product-link", "href"),
-                            "image_url": _attr(card, "img", "src"),
-                            # No struck-through price means the item is not on sale.
-                            "original_price": _text(card, ".price-original") or sale,
-                            "discounted_price": sale,
-                        }
-                    )
-                )
-            except ValidationError as exc:
-                logger.warning(
-                    "skipping demo card %r: %s", card.attributes.get("data-id"), exc.errors()
-                )
+            sale = text_of(card, ".price-sale")
+            product = validated(
+                {
+                    "external_id": card.attributes.get("data-id"),
+                    "category": card.attributes.get("data-category"),
+                    "name": text_of(card, ".product-name"),
+                    "product_url": attr_of(card, "a.product-link", "href", BASE_URL),
+                    "image_url": attr_of(card, "img", "src", BASE_URL),
+                    # No struck-through price means the item is not on sale.
+                    "original_price": text_of(card, ".price-original") or sale,
+                    "discounted_price": sale,
+                },
+                "demo",
+            )
+            if product is not None:
+                products.append(product)
         return products

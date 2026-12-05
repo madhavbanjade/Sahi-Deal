@@ -62,7 +62,7 @@ The web types are generated from the API's OpenAPI spec, in one direction only. 
 - **reviews**: id, user_id, product_id, rating (1–5 check), comment, created_at. Unique (user_id, product_id).
 - **scrape_runs**: id, store_id, started_at, finished_at, status, items_found, items_upserted, error
 
-**A product shows as a deal only when** it is `is_active`, has `discounted_price < original_price`, and has `last_seen_at > now() - 2 × store.scrape_interval_min`. The last check is the staleness guard, so outdated prices never show.
+**A product shows as a deal only when** it is `is_active`, its store is `is_active`, it has `discounted_price < original_price`, and it has `last_seen_at > now() - 2 × store.scrape_interval_min`. The last check is the staleness guard, so outdated prices never show.
 
 ## Backend (FastAPI, OOP)
 

@@ -2,9 +2,13 @@
 
 from sahi_deal.scrapers.base import BaseScraper
 from sahi_deal.scrapers.demo import DemoScraper
+from sahi_deal.scrapers.kapadaa import KapadaaScraper
+from sahi_deal.scrapers.mudita import MuditaScraper
 
 SCRAPERS: dict[str, type[BaseScraper]] = {
     "demo": DemoScraper,
+    "kapadaa": KapadaaScraper,
+    "mudita": MuditaScraper,
 }
 
 

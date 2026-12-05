@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from sahi_deal.api import auth, health
+from sahi_deal.api import auth, deals, health
 from sahi_deal.config import Settings, get_settings
 from sahi_deal.services.errors import (
     ConflictError,
@@ -48,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(DomainError, _domain_error_handler)
     app.include_router(health.router)
     app.include_router(auth.router)
+    app.include_router(deals.router)
     return app
 
 
