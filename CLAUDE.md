@@ -22,6 +22,7 @@ npm run dev:web                               # one app only (or dev:api)
 npm run typecheck                             # both apps; typecheck:web / typecheck:api for one
 npm run lint                                  # same pattern: lint:web, lint:api
 npm run test                                  # pytest (api)
+npm run test:e2e                              # Playwright (web); first: npx playwright install chromium (in apps/web)
 npm run format                                # auto-format both apps
 npm run <script> -w @sahi-deal/web            # any script of the web package
 uv run --directory apps/api python -m pytest tests/test_health.py            # one test file
@@ -70,5 +71,10 @@ and point `apps/api/.env` at the same port.
 - `lint:web` also runs `prettier --check`. Run `npm run format` before assuming lint is a code bug.
 - The `sahi_deal_test` database is made by `infra/postgres/init.sql` only on the container's
   first start. If the volume already existed, run `docker compose down -v` then `npm run db:up`.
-- Only the API has tests so far; `npm run test` is pytest only.
+- The API has pytest tests and the web has Playwright e2e specs (`npm run test:e2e`); `npm run test` is pytest only.
+- Open the app on `localhost`, not `127.0.0.1`: the auth cookie is host-bound and the browser API URL uses `localhost`.
+- e2e starts its own servers on ports 3100 (web, production build) and 8100 (API) against the test DB
+  `sahi_deal_test`. Don't run pytest and e2e at the same time: pytest downgrades the test DB to base.
+  After `test:e2e`, run `npm run build` again before a manual `npm run start` (the e2e build bakes in
+  `NEXT_PUBLIC_API_URL=http://localhost:8100`).
 - CI runs Node 24; `engines` requires Node 22 or later.

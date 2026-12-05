@@ -47,10 +47,10 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 
 ### Phase 5: Auth UI
 
-- [ ] `/signup` and `/login` pages (shadcn form + client and server validation)
-- [ ] Header shows signed-in user, or Sign in / Sign up; logout works
-- [ ] Error states (wrong password, email taken)
-- [ ] Playwright e2e: sign up → sign out → sign in
+- [x] `/signup` and `/login` pages (shadcn form + client and server validation)
+- [x] Header shows signed-in user, or Sign in / Sign up; logout works
+- [x] Error states (wrong password, email taken)
+- [x] Playwright e2e: sign up → sign out → sign in
 - [ ] Done gate
 
 ### Phase 6: Scraper framework (fake store)
@@ -80,11 +80,13 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 
 - [ ] Deal card (image via `next/image`, prices, discount badge, store, source site)
 - [ ] `/deals` grid with `revalidate: 60` and pagination
-- [ ] Home: search bar, category tiles, top discounts
+- [ ] Home: search bar, category tiles, top discounts, hero section
 - [ ] Loading skeletons + empty state
 - [ ] Done gate
 
 ### Phase 10: Deals UI: search, filter, sort, detail
+
+
 
 - [ ] Filter sidebar (category, store, price range, min discount) + sort dropdown, all kept in URL params
 - [ ] Header search → `/deals?q=`
