@@ -1,28 +1,26 @@
-import Link from "next/link";
-
 import { Container } from "@/components/layout/container";
+import { Logo } from "@/components/layout/logo";
 
 type SiteHeaderProps = {
-  /** Search box (Phase 10). Takes the full row on small screens. */
+  /** Search box (Phase 10). Middle of the bar from `sm`, own full-width row below it. */
   search?: React.ReactNode;
-  /** Signed-in user menu or sign-in links (Phase 5). */
+  /** Signed-in user menu or sign-in link (Phase 5). Right end of the bar. */
   auth?: React.ReactNode;
 };
 
 export function SiteHeader({ search, auth }: SiteHeaderProps) {
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/70">
-      <Container className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-        <Link
-          href="/"
-          className="font-heading text-lg font-semibold tracking-tight"
-        >
-          Sahi Deal
-        </Link>
-        <div className="order-last w-full sm:order-none sm:w-auto sm:flex-1">
-          {search}
-        </div>
-        <div className="ml-auto flex items-center gap-2 sm:ml-0">{auth}</div>
+    <header className="border-b border-border bg-surface">
+      <Container className="flex min-h-16 flex-wrap items-center gap-x-6 gap-y-3 py-3 sm:min-h-19">
+        <Logo />
+        {search ? (
+          <div className="order-last w-full sm:order-none sm:w-auto sm:min-w-0 sm:flex-1">
+            {search}
+          </div>
+        ) : null}
+        {auth ? (
+          <div className="ml-auto flex shrink-0 items-center gap-2">{auth}</div>
+        ) : null}
       </Container>
     </header>
   );

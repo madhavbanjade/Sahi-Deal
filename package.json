@@ -27,6 +27,7 @@
     "migrate:new": "uv run --directory apps/api python -m alembic revision --autogenerate -m",
     "seed": "uv run --directory apps/api python -m sahi_deal.db.seed",
     "seed:sample": "uv run --directory apps/api python -m sahi_deal.db.sample_data",
+    "gen-types": "uv run --directory apps/api python -m sahi_deal.openapi ../web/src/lib/api/generated/openapi.json && npm run gen-types -w @sahi-deal/web",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down"
   },
