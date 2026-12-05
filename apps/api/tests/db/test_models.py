@@ -1,0 +1,190 @@
+"""Schema-level guarantees: constraints, generated columns, extensions and the seed."""
+
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from sahi_deal.db.models import Category, Product, Review, ScrapeRun, Store, User
+from sahi_deal.db.seed import CATEGORIES, seed
+
+
+async def _store(db: AsyncSession, slug: str = "s1") -> Store:
+    store = Store(name="Store", slug=slug, website_url="https://example.com", scraper_key=slug)
+    db.add(store)
+    await db.flush()
+    return store
+
+
+async def _category(db: AsyncSession, slug: str = "clothing") -> Category:
+    cat = Category(slug=slug, name=slug.title())
+    db.add(cat)
+    await db.flush()
+    return cat
+
+
+async def _product(
+    db: AsyncSession,
+    *,
+    external_id: str = "p1",
+    original: str = "2000.00",
+    discounted: str = "1500.00",
+    store: Store | None = None,
+    category: Category | None = None,
+) -> Product:
+    store = store or await _store(db)
+    category = category or await _category(db)
+    product = Product(
+        store_id=store.id,
+        category_id=category.id,
+        external_id=external_id,
+        product_url="https://example.com/p1",
+        name="Cotton kurta",
+        original_price=Decimal(original),
+        discounted_price=Decimal(discounted),
+    )
+    db.add(product)
+    await db.flush()
+    await db.refresh(product)
+    return product
+
+
+async def _user(db: AsyncSession, email: str = "a@example.com") -> User:
+    user = User(email=email, password_hash="x", display_name="A")
+    db.add(user)
+    await db.flush()
+    return user
+
+
+async def test_discount_pct_is_generated_by_postgres(db: AsyncSession) -> None:
+    product = await _product(db, original="2000.00", discounted="1500.00")
+
+    assert product.discount_pct == Decimal("25.00")
+
+
+async def test_discount_pct_follows_price_updates(db: AsyncSession) -> None:
+    product = await _product(db, original="1000.00", discounted="1000.00")
+    assert product.discount_pct == Decimal("0.00")
+
+    product.discounted_price = Decimal("333.33")
+    await db.flush()
+    await db.refresh(product)
+
+    assert product.discount_pct == Decimal("66.67")
+
+
+async def test_product_defaults(db: AsyncSession) -> None:
+    product = await _product(db)
+
+    assert product.currency == "NPR"
+    assert product.is_active is True
+    assert product.review_count == 0
+    assert product.rating_avg is None
+    assert product.first_seen_at is not None
+
+
+async def test_same_external_id_in_one_store_is_rejected(db: AsyncSession) -> None:
+    product = await _product(db, external_id="dup")
+
+    with pytest.raises(IntegrityError, match="uq_products_store_id_external_id"):
+        async with db.begin_nested():
+            await _product(
+                db,
+                external_id="dup",
+                store=await db.get_one(Store, product.store_id),
+                category=await db.get_one(Category, product.category_id),
+            )
+
+
+async def test_same_external_id_in_another_store_is_allowed(db: AsyncSession) -> None:
+    first = await _product(db, external_id="same")
+    category = await db.get_one(Category, first.category_id)
+
+    second = await _product(db, external_id="same", store=await _store(db, "s2"), category=category)
+
+    assert second.id != first.id
+
+
+@pytest.mark.parametrize("original", ["0.00", "-1.00"])
+async def test_original_price_must_be_positive(db: AsyncSession, original: str) -> None:
+    with pytest.raises(IntegrityError, match="ck_products_original_price_positive"):
+        await _product(db, original=original, discounted="0.00")
+
+
+async def test_discounted_price_cannot_be_negative(db: AsyncSession) -> None:
+    with pytest.raises(IntegrityError, match="ck_products_discounted_price_non_negative"):
+        await _product(db, discounted="-5.00")
+
+
+async def test_user_email_is_unique_ignoring_case(db: AsyncSession) -> None:
+    await _user(db, "Shopper@Example.com")
+
+    with pytest.raises(IntegrityError, match="uq_users_email"):
+        await _user(db, "shopper@example.com")
+
+
+@pytest.mark.parametrize("rating", [0, 6])
+async def test_review_rating_must_be_1_to_5(db: AsyncSession, rating: int) -> None:
+    product = await _product(db)
+    user = await _user(db)
+    db.add(Review(user_id=user.id, product_id=product.id, rating=rating))
+
+    with pytest.raises(IntegrityError, match="ck_reviews_rating_range"):
+        await db.flush()
+
+
+async def test_one_review_per_user_per_product(db: AsyncSession) -> None:
+    product = await _product(db)
+    user = await _user(db)
+    db.add(Review(user_id=user.id, product_id=product.id, rating=5))
+    await db.flush()
+    db.add(Review(user_id=user.id, product_id=product.id, rating=3))
+
+    with pytest.raises(IntegrityError, match="uq_reviews_user_id_product_id"):
+        await db.flush()
+
+
+async def test_deleting_a_store_deletes_its_products(db: AsyncSession) -> None:
+    product = await _product(db)
+    store = await db.get_one(Store, product.store_id)
+
+    await db.delete(store)
+    await db.flush()
+    db.expunge_all()
+
+    assert await db.get(Product, product.id) is None
+
+
+async def test_category_in_use_cannot_be_deleted(db: AsyncSession) -> None:
+    product = await _product(db)
+
+    with pytest.raises(IntegrityError, match="fk_products_category_id_categories"):
+        await db.execute(text("DELETE FROM categories WHERE id = :id"), {"id": product.category_id})
+
+
+async def test_scrape_run_status_is_restricted(db: AsyncSession) -> None:
+    store = await _store(db)
+    db.add(ScrapeRun(store_id=store.id, status="finished"))
+
+    with pytest.raises(IntegrityError, match="ck_scrape_runs_status_valid"):
+        await db.flush()
+
+
+async def test_trigram_search_finds_misspelled_names(db: AsyncSession) -> None:
+    await _product(db)  # "Cotton kurta"
+
+    found = await db.scalar(select(Product.name).where(Product.name.op("%")("coton kurtha")))
+
+    assert found == "Cotton kurta"
+
+
+async def test_seed_is_idempotent(db: AsyncSession) -> None:
+    await seed(db)
+    await seed(db)
+
+    assert await db.scalar(select(func.count()).select_from(Category)) == len(CATEGORIES)
+    store = await db.scalar(select(Store).where(Store.slug == "demo-store"))
+    assert store is not None
+    assert store.is_active is False

@@ -1,0 +1,156 @@
+"""ORM models for the v1 data model (see docs/architecture.md)."""
+
+from datetime import datetime
+from decimal import Decimal
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Computed,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    SmallInteger,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import CITEXT
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from sahi_deal.db.base import Base
+
+PRICE = Numeric(12, 2)
+SCRAPE_STATUSES = ("running", "success", "error")
+
+
+def _created_at() -> Mapped[datetime]:
+    return mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    email: Mapped[str] = mapped_column(CITEXT, unique=True)
+    password_hash: Mapped[str] = mapped_column(Text)
+    display_name: Mapped[str] = mapped_column(String(80))
+    created_at: Mapped[datetime] = _created_at()
+
+    reviews: Mapped[list["Review"]] = relationship(back_populates="user", passive_deletes=True)
+
+
+class Category(Base):
+    __tablename__ = "categories"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    slug: Mapped[str] = mapped_column(String(40), unique=True)
+    name: Mapped[str] = mapped_column(String(80))
+
+
+class Store(Base):
+    __tablename__ = "stores"
+    __table_args__ = (CheckConstraint("scrape_interval_min > 0", name="scrape_interval_positive"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    slug: Mapped[str] = mapped_column(String(80), unique=True)
+    website_url: Mapped[str] = mapped_column(Text)
+    logo_url: Mapped[str | None] = mapped_column(Text)
+    area: Mapped[str | None] = mapped_column(String(80))
+    scraper_key: Mapped[str] = mapped_column(String(80), unique=True)
+    scrape_interval_min: Mapped[int] = mapped_column(Integer, server_default="360")
+    is_active: Mapped[bool] = mapped_column(Boolean, server_default="true")
+
+    products: Mapped[list["Product"]] = relationship(back_populates="store", passive_deletes=True)
+
+
+class Product(Base):
+    __tablename__ = "products"
+    __table_args__ = (
+        UniqueConstraint("store_id", "external_id"),
+        CheckConstraint("original_price > 0", name="original_price_positive"),
+        CheckConstraint("discounted_price >= 0", name="discounted_price_non_negative"),
+        CheckConstraint("review_count >= 0", name="review_count_non_negative"),
+        Index("ix_products_deal_listing", "is_active", "category_id", "discount_pct"),
+        Index(
+            "ix_products_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("stores.id", ondelete="CASCADE"))
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id", ondelete="RESTRICT"))
+    external_id: Mapped[str] = mapped_column(String(255))
+    product_url: Mapped[str] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text)
+    image_url: Mapped[str | None] = mapped_column(Text)
+    original_price: Mapped[Decimal] = mapped_column(PRICE)
+    discounted_price: Mapped[Decimal] = mapped_column(PRICE)
+    # Percent off, e.g. 25.00. Computed by Postgres; never written from Python.
+    discount_pct: Mapped[Decimal] = mapped_column(
+        Numeric(5, 2),
+        Computed(
+            "coalesce(round((original_price - discounted_price) * 100"
+            " / nullif(original_price, 0), 2), 0)",
+            persisted=True,
+        ),
+    )
+    currency: Mapped[str] = mapped_column(String(3), server_default="NPR")
+    is_active: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    first_seen_at: Mapped[datetime] = _created_at()
+    last_seen_at: Mapped[datetime] = _created_at()
+    # Kept on the row and updated in the same transaction as review writes.
+    rating_avg: Mapped[Decimal | None] = mapped_column(Numeric(3, 2))
+    review_count: Mapped[int] = mapped_column(Integer, server_default="0")
+
+    store: Mapped[Store] = relationship(back_populates="products")
+    category: Mapped[Category] = relationship()
+    reviews: Mapped[list["Review"]] = relationship(back_populates="product", passive_deletes=True)
+
+
+class Review(Base):
+    __tablename__ = "reviews"
+    __table_args__ = (
+        UniqueConstraint("user_id", "product_id"),
+        CheckConstraint("rating BETWEEN 1 AND 5", name="rating_range"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), index=True
+    )
+    rating: Mapped[int] = mapped_column(SmallInteger)
+    comment: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created_at()
+
+    user: Mapped[User] = relationship(back_populates="reviews")
+    product: Mapped[Product] = relationship(back_populates="reviews")
+
+
+class ScrapeRun(Base):
+    __tablename__ = "scrape_runs"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN (" + ", ".join(f"'{s}'" for s in SCRAPE_STATUSES) + ")",
+            name="status_valid",
+        ),
+        Index("ix_scrape_runs_store_id_started_at", "store_id", "started_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("stores.id", ondelete="CASCADE"))
+    started_at: Mapped[datetime] = _created_at()
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(16), server_default="running")
+    items_found: Mapped[int] = mapped_column(Integer, server_default="0")
+    items_upserted: Mapped[int] = mapped_column(Integer, server_default="0")
+    error: Mapped[str | None] = mapped_column(Text)

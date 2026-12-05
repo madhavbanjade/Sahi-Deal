@@ -23,6 +23,10 @@
     "test": "npm run test:api",
     "test:api": "uv run --directory apps/api python -m pytest",
     "format": "npm run format -w @sahi-deal/web && uv run --directory apps/api python -m ruff format . && uv run --directory apps/api python -m ruff check --fix .",
+    "migrate": "uv run --directory apps/api python -m alembic upgrade head",
+    "migrate:new": "uv run --directory apps/api python -m alembic revision --autogenerate -m",
+    "seed": "uv run --directory apps/api python -m sahi_deal.db.seed",
+    "seed:sample": "uv run --directory apps/api python -m sahi_deal.db.sample_data",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down"
   },

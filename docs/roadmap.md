@@ -3,12 +3,14 @@
 See [architecture.md](architecture.md) for the design.
 
 Each phase takes about 1–2 sessions. A phase is done only when every box is checked, including the **Done gate**:
+
 - [ ] `npm run lint`, `typecheck`, `build` and `test` are green
 - [ ] CI is green
 - [ ] Checked by hand in the browser where there's UI
 - [ ] Reviewed by you
 
 ### Phase 1: Monorepo skeleton ✅
+
 - [x] Root: `.gitignore`, `.editorconfig`, `.gitattributes`, `README.md`, root `package.json` (npm workspaces; pnpm is blocked on this machine)
 - [x] Root scripts `dev`, `build`, `lint`, `typecheck`, `test`, `format`, `db:up`/`db:down` (npm scripts; no `make` on Windows)
 - [x] `apps/web`: Next.js (App Router, TS strict, Tailwind) with a placeholder home page, plus ESLint + Prettier + `tsc --noEmit`
@@ -18,14 +20,16 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 - [x] Done gate
 
 ### Phase 2: Database foundation
-- [ ] Settings via pydantic-settings, async SQLAlchemy engine/session
-- [ ] Models: users, categories, stores, products, reviews, scrape_runs (constraints, generated `discount_pct`, indexes, pg_trgm)
-- [ ] Alembic setup + initial migration; `npm run migrate`
-- [ ] Seed script: 3 categories + placeholder stores; `npm run seed`
-- [ ] pytest fixture: migrated test DB, rolled back after each test; model/constraint tests
+
+- [x] Settings via pydantic-settings, async SQLAlchemy engine/session
+- [x] Models: users, categories, stores, products, reviews, scrape_runs (constraints, generated `discount_pct`, indexes, pg_trgm)
+- [x] Alembic setup + initial migration; `npm run migrate`
+- [x] Seed script: 3 categories + placeholder stores; `npm run seed`
+- [x] pytest fixture: migrated test DB, rolled back after each test; model/constraint tests
 - [ ] Done gate
 
 ### Phase 3: Web ↔ API wiring + UI foundation
+
 - [ ] CORS configured; `npm run gen-types` (openapi-typescript → `apps/web/lib/api/`) + typed fetch helper
 - [ ] CI check that the generated types are up to date
 - [ ] shadcn/ui init; design direction via frontend-design skill (colors, type, spacing)
@@ -34,6 +38,7 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 - [ ] Done gate
 
 ### Phase 4: Auth API
+
 - [ ] argon2 hashing; JWT session cookie (httpOnly, SameSite=Lax, 7d)
 - [ ] `POST /auth/signup`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`
 - [ ] `current_user` dependency (required and optional variants)
@@ -41,6 +46,7 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 - [ ] Done gate
 
 ### Phase 5: Auth UI
+
 - [ ] `/signup` and `/login` pages (shadcn form + client and server validation)
 - [ ] Header shows signed-in user, or Sign in / Sign up; logout works
 - [ ] Error states (wrong password, email taken)
@@ -48,6 +54,7 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 - [ ] Done gate
 
 ### Phase 6: Scraper framework (fake store)
+
 - [ ] `BaseScraper` + `ScrapedProduct` DTO (price/category validation)
 - [ ] `ingest`: registry, upsert by (store_id, external_id), mark missing inactive, `scrape_runs` row, low-count warning
 - [ ] `worker.py` loop (interval per store) + `npm run scrape -- <slug>`
@@ -55,6 +62,7 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 - [ ] Done gate
 
 ### Phase 7: First real store adapter(s)
+
 - [ ] **Blocked on you:** 2–3 Kathmandu Valley store URLs (plain HTML), with ToS/robots.txt confirmed
 - [ ] Adapter per store + saved HTML fixtures + parse tests
 - [ ] robots.txt check, custom user agent, delay between requests, retry/backoff
@@ -62,12 +70,14 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 - [ ] Done gate
 
 ### Phase 8: Deals API
+
 - [ ] `GET /deals`: deal predicate (active, discounted, not stale), `q` trigram search, filters, sorts, pagination
 - [ ] `GET /deals/{id}`, `GET /categories`, `GET /stores`
 - [ ] Tests for each filter and sort, combinations, staleness exclusion and pagination edges
 - [ ] Done gate
 
 ### Phase 9: Deals UI: browse
+
 - [ ] Deal card (image via `next/image`, prices, discount badge, store, source site)
 - [ ] `/deals` grid with `revalidate: 60` and pagination
 - [ ] Home: search bar, category tiles, top discounts
@@ -75,6 +85,7 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 - [ ] Done gate
 
 ### Phase 10: Deals UI: search, filter, sort, detail
+
 - [ ] Filter sidebar (category, store, price range, min discount) + sort dropdown, all kept in URL params
 - [ ] Header search → `/deals?q=`
 - [ ] `/deals/[id]` detail page with "Go to store" link
@@ -82,6 +93,7 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 - [ ] Done gate
 
 ### Phase 11: Reviews
+
 - [ ] API: list (public), create/update/delete (auth, owner-only, one per user per product); `rating_avg`/`review_count` updated in the same transaction
 - [ ] API tests (permissions, uniqueness, aggregate correctness)
 - [ ] UI: review list + form on the detail page (sign-in prompt if logged out), stars on cards
@@ -89,6 +101,7 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 - [ ] Done gate
 
 ### Phase 12: Polish + release check
+
 - [ ] Error pages (404/500), API error toasts
 - [ ] Responsive pass (mobile first), accessibility pass (keyboard, contrast, alt text)
 - [ ] Full Playwright suite + full browser walkthrough
