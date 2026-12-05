@@ -8,7 +8,11 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
     "fastapi>=0.165.1",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy[asyncio]>=2.0.40",
     "uvicorn[standard]>=0.55.0",
 ]
 
@@ -23,6 +27,7 @@ build-backend = "uv_build"
 dev = [
     "httpx2>=2.18.0",
     "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
     "ruff>=0.17.6",
 ]
 
@@ -33,8 +38,13 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF"]
 
+[tool.ruff.lint.isort]
+# apps/api/alembic/ is migrations, not the package; keep alembic sorted as third-party.
+known-third-party = ["alembic"]
+known-first-party = ["sahi_deal"]
+
 [tool.pyright]
-include = ["src", "tests"]
+include = ["src", "tests", "alembic"]
 typeCheckingMode = "strict"
 pythonVersion = "3.12"
 venvPath = "."
@@ -43,3 +53,5 @@ venv = ".venv"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

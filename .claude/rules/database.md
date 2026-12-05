@@ -9,6 +9,7 @@ paths:
 Prisma is not used (dropped in docs/architecture.md). The data model is in that doc.
 
 ## Models
+
 - Use typed declarative models: `Mapped[...]` with `mapped_column(...)`. No legacy `Column` style.
 - Prices are `Numeric(12, 2)`, never float. Currency is `NPR`.
 - Timestamps are `DateTime(timezone=True)` with a server default of `now()`.
@@ -17,13 +18,16 @@ Prisma is not used (dropped in docs/architecture.md). The data model is in that 
 - Name constraints and indexes explicitly through the metadata naming convention so migrations stay stable.
 
 ## Sessions and repositories
+
 - Async only: `AsyncSession` on asyncpg. No sync engine except inside Alembic if needed.
 - Repositories take the session; they never commit. The request (or the ingest run) owns the transaction.
 - Load relationships explicitly (`selectinload`). Lazy loading fails under async, so don't rely on it.
 
 ## Migrations
+
 - Every schema change gets a new Alembic revision: autogenerate it, then read and fix it by hand.
   Autogenerate misses extensions (`pg_trgm`, `citext`), generated columns and GIN indexes; write those yourself.
 - Never edit a migration that has been committed. Add a new one.
 - Every revision has a working `downgrade()`.
-- Apply with `uv run --directory apps/api python -m alembic upgrade head` (`npm run migrate` once it is wired).
+- Create with `npm run migrate:new -- "message"`, apply with `npm run migrate`. CI runs `alembic check`
+  and fails if the models and migrations disagree.
