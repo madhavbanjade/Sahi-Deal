@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   images: {
     // One entry per scraped store (apps/api scrapers): product images come from the store's own site.
     remotePatterns: [
+      new URL("https://goldstarshoes.com/wp-content/uploads/**"),
       new URL("https://kapadaa.com/wp-content/uploads/**"),
       new URL("https://mudita.com.np/media/catalog/product/**"),
     ],

@@ -32,6 +32,15 @@ STORES: list[dict[str, Any]] = [
         "is_active": False,
     },
     {
+        "slug": "goldstar",
+        "name": "Goldstar",
+        "website_url": "https://goldstarshoes.com",
+        "area": None,
+        "scraper_key": "goldstar",
+        "scrape_interval_min": 360,
+        "is_active": True,
+    },
+    {
         "slug": "kapadaa",
         "name": "Kapadaa",
         "website_url": "https://kapadaa.com",
