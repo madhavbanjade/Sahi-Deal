@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AuthStatus } from "@/components/auth/auth-status";
 import { AuthStatusSkeleton } from "@/components/auth/auth-status-skeleton";
 import { AppShell } from "@/components/layout/app-shell";
+import { HeaderSearch } from "@/components/layout/header-search";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 
@@ -12,6 +13,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
     <AppShell
       header={
         <SiteHeader
+          search={<HeaderSearch />}
           auth={
             <Suspense fallback={<AuthStatusSkeleton />}>
               <AuthStatus />

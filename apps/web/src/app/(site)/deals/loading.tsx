@@ -8,7 +8,13 @@ export default function Loading() {
         <div className="h-8 w-48 rounded bg-muted motion-safe:animate-pulse" />
         <div className="h-5 w-64 rounded bg-muted motion-safe:animate-pulse" />
       </div>
-      <DealGridSkeleton count={8} />
+      <div className="grid items-start gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <div
+          aria-hidden="true"
+          className="h-96 rounded-xl border border-border bg-muted motion-safe:animate-pulse"
+        />
+        <DealGridSkeleton count={6} className="lg:grid-cols-2 xl:grid-cols-3" />
+      </div>
     </Container>
   );
 }

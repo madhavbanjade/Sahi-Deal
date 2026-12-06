@@ -88,12 +88,10 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 
 ### Phase 10: Deals UI: search, filter, sort, detail
 
-
-
-- [ ] Filter sidebar (category, store, price range, min discount) + sort dropdown, all kept in URL params
-- [ ] Header search → `/deals?q=`
-- [ ] `/deals/[id]` detail page with "Go to store" link
-- [ ] Playwright e2e: search → filter → sort → open deal
+- [x] Filter sidebar (category, store, price range, min discount) + sort dropdown, all kept in URL params
+- [x] Header search → `/deals?q=`
+- [x] `/deals/[id]` detail page with "Go to store" link
+- [x] Playwright e2e: search → filter → sort → open deal
 - [ ] Done gate
 
 ### Phase 11: Reviews

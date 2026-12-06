@@ -2,7 +2,7 @@ import { Container } from "@/components/layout/container";
 import { Logo } from "@/components/layout/logo";
 
 type SiteHeaderProps = {
-  /** Search box (Phase 10). Middle of the bar from `sm`, own full-width row below it. */
+  /** Search box. Middle of the bar from `sm`, own full-width row below it. */
   search?: React.ReactNode;
   /** Signed-in user menu or sign-in link (Phase 5). Right end of the bar. */
   auth?: React.ReactNode;

@@ -1,11 +1,12 @@
 import Image from "next/image";
+import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 import type { Schemas } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const npr = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
-const checkedAt = new Intl.DateTimeFormat("en-GB", {
+export const checkedAt = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
   hour: "2-digit",
@@ -14,11 +15,11 @@ const checkedAt = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Kathmandu",
 });
 
-function formatNpr(amount: string): string {
+export function formatNpr(amount: string): string {
   return `Rs ${npr.format(Number(amount))}`;
 }
 
-function sourceHost(url: string): string {
+export function sourceHost(url: string): string {
   return new URL(url).hostname.replace(/^www\./, "");
 }
 
@@ -54,7 +55,14 @@ export function DealCard({ deal }: { deal: Schemas["DealResponse"] }) {
             {sourceHost(deal.product_url)}
           </span>
         </div>
-        <h3 className="line-clamp-2 font-sans text-h2">{deal.name}</h3>
+        <h3 className="line-clamp-2 font-sans text-h2">
+          <Link
+            href={`/deals/${deal.id}`}
+            className="rounded-sm hover:text-brand hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            {deal.name}
+          </Link>
+        </h3>
         <p className="text-body text-muted-foreground">
           {store.area ? `${store.name} · ${store.area}` : store.name}
         </p>
