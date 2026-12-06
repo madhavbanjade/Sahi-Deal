@@ -31,7 +31,8 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      command: `uv run --directory ../api python -m alembic upgrade head && uv run --directory ../api python -m uvicorn sahi_deal.main:app --host 127.0.0.1 --port ${API_PORT}`,
+      // e2e_seed refuses any database not named *_test.
+      command: `uv run --directory ../api python -m alembic upgrade head && uv run --directory ../api python -m sahi_deal.db.e2e_seed && uv run --directory ../api python -m uvicorn sahi_deal.main:app --host 127.0.0.1 --port ${API_PORT}`,
       url: `${apiOrigin}/health`,
       env: {
         DATABASE_URL: databaseUrl,

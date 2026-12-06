@@ -121,9 +121,30 @@
   --text-caption: 0.75rem; /* Caption: Jakarta 500, 12/16 */
   --text-caption--line-height: 1rem;
   --text-caption--font-weight: 500;
+  /* Home v3 display sizes (Fraunces 600): section titles 28/32 (22/32 mobile), hero 64 (38 mobile). */
+  --text-section: 1.75rem;
+  --text-section--line-height: 2rem;
+  --text-section--letter-spacing: -0.015em;
+  --text-section--font-weight: 600;
+  --text-section-sm: 1.375rem;
+  --text-section-sm--line-height: 2rem;
+  --text-section-sm--font-weight: 600;
+  --text-hero: 4rem;
+  --text-hero--line-height: 1.04;
+  --text-hero--letter-spacing: -0.02em;
+  --text-hero--font-weight: 600;
+  --text-hero-sm: 2.375rem;
+  --text-hero-sm--line-height: 1.04;
+  --text-hero-sm--letter-spacing: -0.02em;
+  --text-hero-sm--font-weight: 600;
+  --text-lead: 1.125rem; /* hero copy 18/1.55 (15 mobile) */
+  --text-lead--line-height: 1.55;
+  --text-lead-sm: 0.9375rem;
+  --text-lead-sm--line-height: 1.55;
 
   --container-content: 73.75rem; /* 1180px content column */
   --spacing-section: 5rem; /* vertical gap between home sections */
+  --shadow-raised: 0 8px 24px rgb(31 20 20 / 0.12); /* Figma search bar and price tags */
 }
 
 @layer base {
