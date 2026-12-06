@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, dealsHref } from "@/lib/utils";
 
 type PaginationProps = {
   page: number;
@@ -11,11 +11,7 @@ type PaginationProps = {
 };
 
 function pageHref(params: Record<string, string>, page: number): string {
-  const search = new URLSearchParams(params);
-  if (page > 1) search.set("page", String(page));
-  else search.delete("page");
-  const qs = search.toString();
-  return qs ? `/deals?${qs}` : "/deals";
+  return dealsHref({ ...params, page: page > 1 ? String(page) : undefined });
 }
 
 const linkClass = cn(buttonVariants({ variant: "outline", size: "lg" }));

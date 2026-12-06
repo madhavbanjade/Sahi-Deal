@@ -53,8 +53,9 @@ test("deal card shows prices, store and source site", async ({ page }) => {
 test("home search with no match shows the empty state", async ({ page }) => {
   await page.goto("/");
 
-  await page.getByRole("searchbox", { name: "Search deals" }).fill("zzqx");
-  await page.getByRole("button", { name: "Search" }).click();
+  const hero = page.getByRole("main").getByRole("search");
+  await hero.getByRole("searchbox", { name: "Search deals" }).fill("zzqx");
+  await hero.getByRole("button", { name: "Search" }).click();
 
   await expect(page).toHaveURL("/deals?q=zzqx");
   await expect(
@@ -91,4 +92,65 @@ test("page past the last one and over-limit params show an empty state", async (
   ).toBeVisible();
   await page.getByRole("link", { name: "Back to the first page" }).click();
   await expect(page).toHaveURL("/deals");
+});
+
+test("search, filter, sort and open a deal", async ({ page }) => {
+  await page.goto("/");
+
+  const header = page.getByRole("banner");
+  await header.getByRole("searchbox", { name: "Search deals" }).fill("inch");
+  await header.getByRole("button", { name: "Search" }).click();
+  await expect(page).toHaveURL("/deals?q=inch");
+
+  // Electronics over Rs 10,000 leaves the TV (26,900) and the laptop (84,500).
+  const filters = page.getByRole("form", { name: "Filters" });
+  await filters.getByRole("radio", { name: "Electronics" }).check();
+  await filters
+    .getByRole("spinbutton", { name: "Minimum price" })
+    .fill("10000");
+  await filters.getByRole("button", { name: "Apply filters" }).click();
+  await expect(page).toHaveURL(
+    "/deals?q=inch&category=electronics&min_price=10000",
+  );
+  const cards = page.getByRole("article");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toContainText("Smart TV");
+
+  await page.getByLabel("Sort by").selectOption("price_desc");
+  await expect(page).toHaveURL(
+    "/deals?q=inch&category=electronics&min_price=10000&sort=price_desc",
+  );
+  await expect(cards.first()).toContainText("Laptop");
+  // Filters keep their values after navigating.
+  await expect(
+    filters.getByRole("spinbutton", { name: "Minimum price" }),
+  ).toHaveValue("10000");
+
+  await cards
+    .first()
+    .getByRole("link", { name: /^15.6-inch Laptop/ })
+    .click();
+  await expect(page).toHaveURL(/\/deals\/\d+$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: /Laptop, Core i5/ }),
+  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "Price" })).toContainText(
+    "Rs 84,500",
+  );
+  await expect(page.getByRole("link", { name: /Go to store/ })).toHaveAttribute(
+    "href",
+    "https://example.com/products/ele-003",
+  );
+});
+
+test("unknown deal shows not found", async ({ page }) => {
+  await page.goto("/deals/999999999");
+  await expect(
+    page.getByRole("heading", { name: "Deal not found" }),
+  ).toBeVisible();
+
+  await page.goto("/deals/abc");
+  await expect(
+    page.getByRole("heading", { name: "Deal not found" }),
+  ).toBeVisible();
 });
