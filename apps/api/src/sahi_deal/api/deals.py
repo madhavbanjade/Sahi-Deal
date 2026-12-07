@@ -1,10 +1,11 @@
 """Public deal listing and detail, categories and stores."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Path, Query
+from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict
 
 from sahi_deal.api.auth import ErrorResponse
@@ -70,6 +71,19 @@ class DealResponse(BaseModel):
     category: CategoryResponse
     store: StoreResponse
     is_saved: bool = False
+
+
+class CompareResponse(BaseModel):
+    """One product across shops: every shop's offer, cheapest first."""
+
+    name: str
+    category: CategoryResponse
+    offers: list[DealResponse]
+
+
+class PricePoint(BaseModel):
+    day: date
+    price: Decimal
 
 
 class DealPage(BaseModel):
@@ -182,3 +196,67 @@ async def list_popular_searches(
 ) -> list[str]:
     """The most frequent searches of the last 7 days, most frequent first."""
     return await deals.popular_searches(limit)
+
+
+NOT_FOUND: dict[int | str, dict[str, Any]] = {
+    404: {"model": ErrorResponse, "description": "Deal not found"}
+}
+
+
+@router.get(
+    "/deals/{deal_id}/similar",
+    response_model=list[DealResponse],
+    status_code=200,
+    operation_id="list_similar_deals",
+    responses=NOT_FOUND,
+)
+async def list_similar_deals(
+    deal_id: DealId, deals: DealServiceDep, limit: Annotated[int, Query(ge=1, le=12)] = 4
+) -> list[DealResponse]:
+    """Deals in the same category with the most similar names."""
+    return [DealResponse.model_validate(d) for d in await deals.similar(deal_id, limit)]
+
+
+@router.get(
+    "/compare",
+    response_model=CompareResponse,
+    status_code=200,
+    operation_id="compare_prices",
+    responses={404: {"model": ErrorResponse, "description": "No offers for this yet"}},
+)
+async def compare_prices(
+    deals: DealServiceDep,
+    product_id: Annotated[int | None, Query(ge=1, le=2**63 - 1)] = None,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+) -> CompareResponse:
+    """A product (by id, or the best match for `q`) in every shop that sells it, cheapest first."""
+    q = (q or "").strip() or None
+    if product_id is None and q is None:
+        raise RequestValidationError(
+            [
+                {
+                    "type": "missing",
+                    "loc": ("query", "q"),
+                    "msg": "Give product_id or q",
+                    "input": None,
+                }
+            ]
+        )
+    anchor, offers = await deals.compare(product_id=product_id, q=q)
+    return CompareResponse(
+        name=anchor.name,
+        category=CategoryResponse.model_validate(anchor.category),
+        offers=[DealResponse.model_validate(o) for o in offers],
+    )
+
+
+@router.get(
+    "/compare/{deal_id}/history",
+    response_model=list[PricePoint],
+    status_code=200,
+    operation_id="get_price_history",
+    responses=NOT_FOUND,
+)
+async def get_price_history(deal_id: DealId, deals: DealServiceDep) -> list[PricePoint]:
+    """The lowest price across the compared shops for each of the last 30 days that has data."""
+    return [PricePoint(day=d, price=p) for d, p in await deals.history(deal_id)]

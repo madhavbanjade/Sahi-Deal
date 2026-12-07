@@ -1,5 +1,6 @@
 """Deal listing and detail, plus the category and store lookups that filter them."""
 
+from datetime import date
 from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,6 +16,15 @@ class DealNotFoundError(NotFoundError):
     """No product with this id is a deal right now (404)."""
 
     default_detail = "Deal not found"
+
+
+class CompareNotFoundError(NotFoundError):
+    """No deal matches the product to compare (404)."""
+
+    default_detail = "No offers for this yet"
+
+
+HISTORY_DAYS = 30
 
 
 class DealService:
@@ -72,3 +82,27 @@ class DealService:
 
     async def popular_searches(self, limit: int) -> list[str]:
         return await self._deals.popular_searches(limit)
+
+    async def similar(self, product_id: int, limit: int) -> list[Product]:
+        return await self._deals.similar(await self.get_deal(product_id), limit)
+
+    async def compare(
+        self, *, product_id: int | None, q: str | None
+    ) -> tuple[Product, list[Product]]:
+        """The anchor deal (by id, else the best match for `q`) and its offers in every shop.
+
+        Raises `CompareNotFoundError` when there is no anchor.
+        """
+        anchor = (
+            await self._deals.get_deal(product_id)
+            if product_id is not None
+            else await self._deals.best_match(q or "")
+        )
+        if anchor is None:
+            raise CompareNotFoundError()
+        return anchor, await self._deals.same_product(anchor)
+
+    async def history(self, product_id: int) -> list[tuple[date, Decimal]]:
+        """The daily lowest price over the last 30 days across the product's compared offers."""
+        _, offers = await self.compare(product_id=product_id, q=None)
+        return await self._deals.daily_lowest([o.id for o in offers], HISTORY_DAYS)

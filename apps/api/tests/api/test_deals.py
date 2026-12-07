@@ -1,7 +1,7 @@
 """GET /deals, /deals/{id}, /categories and /stores against the rolled-back test DB."""
 
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any
 
@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sahi_deal.db.models import Category, Product, SearchLog, Store
+from sahi_deal.db.models import Category, PriceHistory, Product, SearchLog, Store
 
 MakeDeal = Callable[..., Awaitable[Product]]
 
@@ -536,3 +536,98 @@ async def test_popular_searches_rank_last_weeks_searches(
 
     assert response.status_code == 200
     assert response.json() == ["momo", "shoes"]
+
+
+# Redesign: similar, compare, history
+
+
+async def test_similar_deals_share_the_category_most_similar_first(
+    client: httpx2.AsyncClient, make_deal: MakeDeal
+) -> None:
+    deal = await make_deal("Cotton kurta set, indigo")
+    close = await make_deal("Cotton kurta set, red")
+    far = await make_deal("Wool jacket")
+    await make_deal("Cotton kurta phone case", category="electronics")
+
+    response = await client.get(f"/deals/{deal.id}/similar", params={"limit": 4})
+
+    assert response.status_code == 200
+    assert [d["id"] for d in response.json()] == [close.id, far.id]
+
+
+async def test_similar_of_a_missing_deal_is_404(client: httpx2.AsyncClient) -> None:
+    assert (await client.get("/deals/999999/similar")).status_code == 404
+
+
+async def test_compare_finds_one_offer_per_shop_cheapest_first(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal
+) -> None:
+    beta, gamma = await _store(db, "beta"), await _store(db, "gamma")
+    here = await make_deal("Wireless earbuds Pro X", discounted="3000", original="4000")
+    cheaper = await make_deal(
+        "Wireless Earbuds Pro X", discounted="2900", original="4000", in_store=beta
+    )
+    await make_deal("Wireless earbuds Pro X case", discounted="500", original="900", in_store=beta)
+    other = await make_deal(
+        "Earbuds Pro X wireless", discounted="3100", original="4000", in_store=gamma
+    )
+    await make_deal("Running shoes", in_store=gamma)
+
+    response = await client.get("/compare", params={"product_id": here.id})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["name"] == "Wireless earbuds Pro X"
+    assert body["category"] == {"slug": "clothing", "name": "Clothing"}
+    assert [o["id"] for o in body["offers"]] == [cheaper.id, here.id, other.id]
+
+
+async def test_compare_by_query_anchors_on_the_best_match(
+    client: httpx2.AsyncClient, make_deal: MakeDeal
+) -> None:
+    earbuds = await make_deal("Wireless earbuds Pro X")
+    await make_deal("Running shoes")
+
+    body = (await client.get("/compare", params={"q": "wireless earbuds"})).json()
+
+    assert [o["id"] for o in body["offers"]] == [earbuds.id]
+
+
+async def test_compare_without_a_match_is_404(client: httpx2.AsyncClient) -> None:
+    response = await client.get("/compare", params={"q": "iphone 18 pro max"})
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "No offers for this yet"}
+
+
+async def test_compare_needs_a_product_or_query(client: httpx2.AsyncClient) -> None:
+    assert (await client.get("/compare")).status_code == 422
+
+
+async def test_history_is_the_daily_lowest_across_matched_shops(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal
+) -> None:
+    beta = await _store(db, "beta")
+    here = await make_deal("Wireless earbuds Pro X")
+    there = await make_deal("Wireless Earbuds Pro X", in_store=beta)
+    unrelated = await make_deal("Running shoes")
+    d2 = datetime.now(UTC).astimezone(timezone(timedelta(hours=5, minutes=45))).date()
+    d1, old = d2 - timedelta(days=1), d2 - timedelta(days=30)
+    db.add_all(
+        [
+            PriceHistory(product_id=here.id, day=d1, price=Decimal("3000")),
+            PriceHistory(product_id=there.id, day=d1, price=Decimal("2900")),
+            PriceHistory(product_id=here.id, day=d2, price=Decimal("2800")),
+            PriceHistory(product_id=unrelated.id, day=d2, price=Decimal("10")),
+            PriceHistory(product_id=here.id, day=old, price=Decimal("1")),
+        ]
+    )
+    await db.flush()
+
+    response = await client.get(f"/compare/{here.id}/history")
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {"day": d1.isoformat(), "price": "2900.00"},
+        {"day": d2.isoformat(), "price": "2800.00"},
+    ]

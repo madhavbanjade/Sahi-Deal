@@ -1,5 +1,6 @@
 """Read queries behind the public deal listing, deal detail, categories and stores."""
 
+from datetime import date
 from decimal import Decimal
 from typing import Any, Literal
 
@@ -14,10 +15,17 @@ from sqlalchemy import (
     or_,
     select,
 )
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute, contains_eager
 
-from sahi_deal.db.models import Category, Product, SearchLog, Store
+from sahi_deal.db.models import Category, PriceHistory, Product, SearchLog, Store
+from sahi_deal.db.repositories.products import KATHMANDU_TODAY
+
+# Two names this similar (pg_trgm `similarity`) are taken as the same product in another shop.
+COMPARE_THRESHOLD = 0.45
+# A compare search anchors on a product whose name contains the query this closely.
+_ANCHOR_THRESHOLD = 0.6
 
 # pg_trgm's default (0.6) misses one-letter typos such as "samsng" for "Samsung" (0.57).
 _WORD_SIMILARITY_THRESHOLD = "0.4"
@@ -186,3 +194,49 @@ class DealRepository:
                 .limit(limit)
             )
         )
+
+    async def similar(self, deal: Product, limit: int) -> list[Product]:
+        """Other deals in `deal`'s category, the most similar names first."""
+        sim = func.similarity(Product.name, deal.name)
+        return list(
+            await self._session.scalars(
+                _deals()
+                .where(Product.category_id == deal.category_id, Product.id != deal.id)
+                .order_by(sim.desc(), Product.discount_pct.desc(), Product.id)
+                .limit(limit)
+            )
+        )
+
+    async def best_match(self, q: str) -> Product | None:
+        """The deal whose name best contains `q`, if any is close enough."""
+        sim = func.word_similarity(q, Product.name)
+        return await self._session.scalar(
+            _deals().where(sim >= _ANCHOR_THRESHOLD).order_by(sim.desc(), Product.id).limit(1)
+        )
+
+    async def same_product(self, deal: Product) -> list[Product]:
+        """`deal` and the closest-named deal of its category in every other shop, cheapest first.
+
+        shortcut: name similarity alone pairs products; a shared barcode/model field would be exact.
+        """
+        sim = func.similarity(Product.name, deal.name)
+        rows = await self._session.scalars(
+            _deals()
+            .where(Product.category_id == deal.category_id, sim >= COMPARE_THRESHOLD)
+            .ext(distinct_on(Product.store_id))
+            .order_by(Product.store_id, sim.desc(), Product.discounted_price, Product.id)
+        )
+        return sorted(rows, key=lambda p: (p.discounted_price, p.id))
+
+    async def daily_lowest(self, product_ids: list[int], days: int) -> list[tuple[date, Decimal]]:
+        """The lowest recorded price per Kathmandu day across `product_ids`, last `days` days."""
+        rows = await self._session.execute(
+            select(PriceHistory.day, func.min(PriceHistory.price))
+            .where(
+                PriceHistory.product_id.in_(product_ids),
+                PriceHistory.day > KATHMANDU_TODAY - days,
+            )
+            .group_by(PriceHistory.day)
+            .order_by(PriceHistory.day)
+        )
+        return [(d, p) for d, p in rows]
