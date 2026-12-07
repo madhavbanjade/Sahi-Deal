@@ -37,6 +37,16 @@ class StoreResponse(BaseModel):
     area: str | None
 
 
+class StoreWithCountResponse(StoreResponse):
+    deal_count: int
+
+
+class CategoryStatsResponse(CategoryResponse):
+    deal_count: int
+    store_count: int
+    avg_discount: Decimal | None
+
+
 class DealResponse(BaseModel):
     """A product currently on discount. Money is a decimal string in NPR."""
 
@@ -54,8 +64,12 @@ class DealResponse(BaseModel):
     review_count: int
     first_seen_at: datetime
     last_seen_at: datetime
+    ends_at: datetime | None
+    description: str | None
+    details: dict[str, str] | None
     category: CategoryResponse
     store: StoreResponse
+    is_saved: bool = False
 
 
 class DealPage(BaseModel):
@@ -73,10 +87,11 @@ async def list_deals(
     deals: DealServiceDep,
     q: Annotated[str | None, Query(max_length=100)] = None,
     category: CategorySlug | None = None,
-    store: Annotated[str | None, Query(max_length=80)] = None,
+    store: Annotated[list[str] | None, Query(max_length=20)] = None,
     min_price: Price = None,
     max_price: Price = None,
     min_discount: Annotated[Decimal | None, Query(ge=0, le=100)] = None,
+    ending_within_days: Annotated[int | None, Query(ge=1, le=30)] = None,
     sort: DealSort = "discount_desc",
     page: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 24,
@@ -89,6 +104,7 @@ async def list_deals(
         min_price=min_price,
         max_price=max_price,
         min_discount=min_discount,
+        ending_within_days=ending_within_days,
         sort=sort,
         page=page,
         page_size=page_size,
@@ -124,8 +140,45 @@ async def list_categories(deals: DealServiceDep) -> list[CategoryResponse]:
 
 
 @router.get(
-    "/stores", response_model=list[StoreResponse], status_code=200, operation_id="list_stores"
+    "/categories/stats",
+    response_model=list[CategoryStatsResponse],
+    status_code=200,
+    operation_id="list_category_stats",
 )
-async def list_stores(deals: DealServiceDep) -> list[StoreResponse]:
-    """Active stores."""
-    return [StoreResponse.model_validate(s) for s in await deals.list_stores()]
+async def list_category_stats(deals: DealServiceDep) -> list[CategoryStatsResponse]:
+    """Every category with its current deal count, shop count and average discount."""
+    return [
+        CategoryStatsResponse(
+            slug=c.slug, name=c.name, deal_count=n, store_count=s, avg_discount=avg
+        )
+        for c, n, s, avg in await deals.category_stats()
+    ]
+
+
+@router.get(
+    "/stores",
+    response_model=list[StoreWithCountResponse],
+    status_code=200,
+    operation_id="list_stores",
+)
+async def list_stores(deals: DealServiceDep) -> list[StoreWithCountResponse]:
+    """Active stores with how many deals each has now."""
+    return [
+        StoreWithCountResponse.model_validate(
+            {**StoreResponse.model_validate(s).model_dump(), "deal_count": n}
+        )
+        for s, n in await deals.list_stores()
+    ]
+
+
+@router.get(
+    "/searches/popular",
+    response_model=list[str],
+    status_code=200,
+    operation_id="list_popular_searches",
+)
+async def list_popular_searches(
+    deals: DealServiceDep, limit: Annotated[int, Query(ge=1, le=20)] = 6
+) -> list[str]:
+    """The most frequent searches of the last 7 days, most frequent first."""
+    return await deals.popular_searches(limit)

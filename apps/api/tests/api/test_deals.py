@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sahi_deal.db.models import Category, Product, Store
+from sahi_deal.db.models import Category, Product, SearchLog, Store
 
 MakeDeal = Callable[..., Awaitable[Product]]
 
@@ -72,6 +72,7 @@ def make_deal(
         is_active: bool = True,
         seen_minutes_ago: int = 5,
         first_seen_minutes_ago: int = 60,
+        ends_in_hours: float | None = None,
     ) -> Product:
         n = next(counter)
         product = Product(
@@ -85,6 +86,7 @@ def make_deal(
             is_active=is_active,
             first_seen_at=now - timedelta(minutes=first_seen_minutes_ago),
             last_seen_at=now - timedelta(minutes=seen_minutes_ago),
+            ends_at=None if ends_in_hours is None else now + timedelta(hours=ends_in_hours),
         )
         db.add(product)
         await db.flush()
@@ -141,6 +143,9 @@ async def test_deal_shape_has_money_as_strings_and_nested_store_and_category(
         "logo_url": None,
         "area": None,
     }
+    assert item["ends_at"] is None
+    assert item["description"] is None and item["details"] is None
+    assert item["is_saved"] is False
 
 
 # Search
@@ -416,4 +421,118 @@ async def test_deal_routes_are_in_openapi(client: httpx2.AsyncClient) -> None:
     assert spec["paths"]["/categories"]["get"]["operationId"] == "list_categories"
     assert spec["paths"]["/stores"]["get"]["operationId"] == "list_stores"
     sort = next(p for p in spec["paths"]["/deals"]["get"]["parameters"] if p["name"] == "sort")
-    assert sort["schema"]["enum"] == ["discount_desc", "price_asc", "price_desc", "newest"]
+    assert sort["schema"]["enum"] == [
+        "discount_desc",
+        "price_asc",
+        "price_desc",
+        "newest",
+        "ending_soon",
+    ]
+
+
+# Redesign: shops, end dates, search log
+
+
+async def test_filters_by_several_stores(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal
+) -> None:
+    a = await make_deal("A")
+    b = await make_deal("B", in_store=await _store(db, "beta"))
+    await make_deal("C", in_store=await _store(db, "gamma"))
+
+    assert sorted(await _ids(client, store=["alpha", "beta"])) == sorted([a.id, b.id])
+
+
+async def test_ended_offers_are_not_deals(client: httpx2.AsyncClient, make_deal: MakeDeal) -> None:
+    live = await make_deal("Live", ends_in_hours=5)
+    undated = await make_deal("Undated")
+    await make_deal("Ended", ends_in_hours=-1)
+
+    assert sorted(await _ids(client)) == sorted([live.id, undated.id])
+
+
+async def test_ending_within_days_keeps_only_dated_offers_ending_by_then(
+    client: httpx2.AsyncClient, make_deal: MakeDeal
+) -> None:
+    soon = await make_deal("Soon", ends_in_hours=48)
+    await make_deal("Later", ends_in_hours=24 * 5)
+    await make_deal("Undated")
+
+    assert await _ids(client, ending_within_days=3) == [soon.id]
+
+
+async def test_sort_ending_soon_puts_undated_offers_last(
+    client: httpx2.AsyncClient, make_deal: MakeDeal
+) -> None:
+    undated = await make_deal("Undated")
+    later = await make_deal("Later", ends_in_hours=30)
+    sooner = await make_deal("Sooner", ends_in_hours=2)
+
+    assert await _ids(client, sort="ending_soon") == [sooner.id, later.id, undated.id]
+
+
+async def test_ending_within_days_is_validated(client: httpx2.AsyncClient) -> None:
+    assert (await client.get("/deals", params={"ending_within_days": 0})).status_code == 422
+
+
+async def test_a_search_is_logged_for_popular_searches(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal
+) -> None:
+    await make_deal("Shoes")
+
+    await _ids(client, q="  Running Shoes ")
+    await _ids(client, q="shoes", page=2)  # later pages are the same search: not logged again
+    await _ids(client)
+
+    assert list(await db.scalars(select(SearchLog.q))) == ["running shoes"]
+
+
+# Redesign: category stats, shop counts, popular searches
+
+
+async def test_category_stats_count_only_deals(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal
+) -> None:
+    await make_deal("A", original="1000", discounted="800")  # 20 %
+    await make_deal("B", original="1000", discounted="600", in_store=await _store(db, "beta"))
+    await make_deal("Not a deal", discounted="1000")
+
+    response = await client.get("/categories/stats")
+
+    assert response.status_code == 200
+    stats = {c["slug"]: c for c in response.json()}
+    assert stats["clothing"] == {
+        "slug": "clothing",
+        "name": "Clothing",
+        "deal_count": 2,
+        "store_count": 2,
+        "avg_discount": "30.00",
+    }
+    assert stats["food"]["deal_count"] == 0 and stats["food"]["avg_discount"] is None
+
+
+async def test_stores_include_their_deal_counts(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal
+) -> None:
+    await make_deal("A")
+    await make_deal("B")
+    await _store(db, "beta")
+
+    counts = {s["slug"]: s["deal_count"] for s in (await client.get("/stores")).json()}
+
+    assert counts == {"alpha": 2, "beta": 0}
+
+
+async def test_popular_searches_rank_last_weeks_searches(
+    client: httpx2.AsyncClient, db: AsyncSession, now: datetime
+) -> None:
+    db.add_all(
+        [SearchLog(q="momo"), SearchLog(q="momo"), SearchLog(q="shoes")]
+        + [SearchLog(q="old", at=now - timedelta(days=8))] * 1
+    )
+    await db.flush()
+
+    response = await client.get("/searches/popular", params={"limit": 5})
+
+    assert response.status_code == 200
+    assert response.json() == ["momo", "shoes"]
