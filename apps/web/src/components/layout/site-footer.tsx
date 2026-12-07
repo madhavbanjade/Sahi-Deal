@@ -1,16 +1,104 @@
-import { Container } from "@/components/layout/container";
+import { cacheLife } from "next/cache";
+import Link from "next/link";
 
-export function SiteFooter() {
+import { LogoMark } from "@/components/layout/logo";
+import { NewsletterForm } from "@/components/layout/newsletter-form";
+import { getCategories, getSaleEvents } from "@/lib/deals";
+
+function Column({
+  title,
+  links,
+}: {
+  title: string;
+  links: { href: string; label: string }[];
+}) {
   return (
-    <footer className="border-t border-border bg-surface">
-      <Container className="flex flex-col gap-1 py-6 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-        <p className="text-body text-foreground">
-          sahi deal · Kathmandu Valley
-        </p>
-        <p className="text-caption text-muted-foreground">
-          Prices are taken from store websites.
-        </p>
-      </Container>
+    <nav aria-label={title} className="min-w-0 flex-[1_1_150px]">
+      <h3 className="m-0 mb-3.5 text-[13px] font-semibold tracking-[0.08em] text-on-forest-label uppercase">
+        {title}
+      </h3>
+      <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+        {links.map((l) => (
+          <li key={l.href}>
+            <Link
+              href={l.href}
+              className="flink text-[15px] text-on-forest no-underline"
+            >
+              {l.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+/** The copyright year: read inside a cache so prerendering stays allowed. */
+async function year(): Promise<number> {
+  "use cache";
+  cacheLife("days");
+  return new Date().getFullYear();
+}
+
+/** Newsletter band, logo and blurb, link columns and the fine print. */
+export async function SiteFooter() {
+  const [categories, sales, thisYear] = await Promise.all([
+    getCategories(),
+    getSaleEvents(),
+    year(),
+  ]);
+  const shop = [
+    ...categories.map((c) => ({
+      href: `/deals?category=${c.slug}`,
+      label: c.name,
+    })),
+    ...sales
+      .slice(0, 1)
+      .map((s) => ({ href: `/deals?sale=${s.slug}`, label: s.name })),
+    { href: "/deals", label: "All categories" },
+  ];
+  return (
+    <footer className="bg-forest text-white">
+      <div className="mx-auto max-w-content px-4 pt-14 sm:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-6 rounded-[20px] bg-forest-2 px-6 py-7 sm:px-8">
+          <div className="max-w-[460px]">
+            <h2 className="m-0 font-display text-[28px]/[1.15] font-medium">
+              The week&apos;s lowest prices, every Friday.
+            </h2>
+            <p className="mt-2 mb-0 leading-normal text-on-forest-soft">
+              One short email with the biggest price drops we found. No spam,
+              unsubscribe any time.
+            </p>
+          </div>
+          <NewsletterForm />
+        </div>
+        <div className="flex flex-wrap gap-x-8 gap-y-10 pt-14 pb-12">
+          <div className="max-w-[340px] flex-[2_1_280px]">
+            <span role="img" aria-label="Sahi Deal">
+              <LogoMark size={40} />
+            </span>
+            <p className="mt-4 mb-0 leading-relaxed text-on-forest-soft">
+              We compare offers from shops across Nepal so you always see the
+              lowest price first. Offers are removed as soon as they end.
+            </p>
+          </div>
+          <Column title="Shop" links={shop} />
+          <Column
+            title="Sahi Deal"
+            links={[
+              { href: "/#how-it-works", label: "How it works" },
+              { href: "/saved", label: "Saved offers" },
+            ]}
+          />
+        </div>
+        <div className="flex flex-wrap justify-between gap-3 border-t border-forest-rule pt-[22px] pb-7 text-sm text-on-forest-fine">
+          <span>© {thisYear} Sahi Deal, Kathmandu, Nepal</span>
+          <span>
+            Prices come from each shop&apos;s own website. Please check the
+            price there before you pay.
+          </span>
+        </div>
+      </div>
     </footer>
   );
 }

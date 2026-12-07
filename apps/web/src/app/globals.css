@@ -1,178 +1,767 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
-/*
- * No dark mode in v1. Tailwind's built-in `dark:` variant follows the OS
- * `prefers-color-scheme`, which would switch on the `dark:` classes inside the
- * shadcn primitives without any dark tokens behind them. Binding the variant to
- * a `.dark` class that the app never sets keeps those classes inert.
- */
+/* No dark mode: binds Tailwind's `dark:` to a class the app never sets. */
 @custom-variant dark (&:is(.dark *));
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-jakarta);
-  --font-heading: var(--font-fraunces);
-
-  /* Brand tokens (Figma color/*). Use these by name, never raw hex. */
-  --color-brand: var(--brand);
-  --color-brand-foreground: var(--brand-foreground);
-  --color-brand-light: var(--brand-light);
-  --color-surface: var(--surface);
-  --color-discount: var(--discount);
-  --color-discount-foreground: var(--discount-foreground);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.5);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-}
-
+/*
+ * Design tokens from the "Sahi Deal Redesign" boards (docs/design/*.dc.html).
+ * The plain names (--forest, --display, ...) are the boards' own, so their CSS below reads unchanged;
+ * @theme exposes them as Tailwind utilities (bg-forest, text-muted, font-display, ...).
+ */
 :root {
-  /* Figma variables (v3/Home-Web-1440) */
-  --brand: #7a2232; /* color/brand */
-  --brand-foreground: #ffffff;
-  --brand-light: #f6e9eb; /* color/brand-light */
-  --surface: #ffffff; /* color/surface */
-  --discount: var(--brand-light);
-  --discount-foreground: var(--brand);
+  --bg: #f7f6f1;
+  --surface: #ffffff;
+  --line: #e6e4dc;
+  --ink: #14211e;
+  --muted: #55625e;
+  --forest: #0f3b33;
+  --forest-2: #16493f;
+  --green: #127a63;
+  --green-hi: #0e6a55;
+  --mint: #e3f0ea;
+  --mustard: #f3b63f;
+  --mustard-hi: #ffc95c;
+  --mustard-ink: #3a2a05;
+  --mustard-soft: #fcefd2;
+  --mustard-deep: #7a4f06;
+  --red: #b3261e;
+  --red-soft: #fbe4e1;
+  --night: #16201e;
+  --night-line: #4a5a56;
+  /* Save button and orange accents */
+  --rust: #c94c17;
+  --rust-hi: #a83d10;
+  --orange: #e2581e;
+  /* Text and lines on forest backgrounds (header, footer) */
+  --on-forest: #e6efec;
+  --on-forest-soft: #c3d5cf;
+  --on-forest-label: #8fb3a8;
+  --on-forest-fine: #a9c2ba;
+  --forest-line: #2f6a5c;
+  --forest-rule: #24574b;
+  /* Row hovers and warm fills */
+  --cream: #fff8ec;
+  --cream-2: #fff4e0;
+  --sand: #ecd9b4;
+  --sand-dark: #d8c39b;
+  --mustard-line: #f0d48f;
+  --warm-muted: #6f685b;
+  /* "Sales running now" (dark band) */
+  --sale-bg: #141a19;
+  --sale-row: #222b29;
+  --sale-line: #2f3a37;
+  --sale-text: #b9c4c0;
+  --sale-muted: #9fb0ab;
+  --sale-red-bg: #4a1f1a;
+  --sale-red: #ffb4a8;
+  --sale-amber-bg: #4a3a12;
+  --sale-green-bg: #1e3b33;
+  --sale-green: #9ee0c8;
+  /* Hero card badges and belt icon colors */
+  --peach: #ffe3d3;
+  --peach-ink: #a8400f;
+  --sky: #e3eafb;
+  --sky-ink: #1d3f80;
+  --ice: #e2f1fb;
+  --ice-ink: #0f5a85;
+  --coin-rim: #c98a14;
+  /* Product photo backdrops, in turn */
+  --tint-1: #e8eefa;
+  --tint-2: #fbeedd;
+  --tint-3: #e4f0ec;
+  --tint-4: #f8e6ec;
+  --stone: #eeeae2;
+  --pill-line: #e3d3b0;
+  --chip-line: #e3dccb;
+  --chip-bg: #f6f1e6;
+  --empty-line: #d8cfbd; /* ended / no-end-date chip */
+  --red-ink: #7d1d17;
+  --on-forest-list: #d5e3de;
+  --scrim: rgba(15, 26, 23, 0.55);
+  /* Google's sign-in button spec */
+  --google-line: #c9ccca;
+  --google-ink: #1f1f1f;
+  /* The bag logo */
+  --logo-gold: #f5a524;
+  --logo-gold-dark: #da8512;
+  --logo-shadow: #a93c0f;
+  --logo-cream: #fff1d6;
 
-  /* shadcn semantic tokens, mapped onto the Figma palette */
-  --background: #faf7f4; /* color/background */
-  --foreground: #1e1a1b; /* color/text */
-  --card: var(--surface);
-  --card-foreground: var(--foreground);
-  --popover: var(--surface);
-  --popover-foreground: var(--foreground);
-  --primary: var(--brand);
-  --primary-foreground: var(--brand-foreground);
-  --secondary: var(--brand-light);
-  --secondary-foreground: var(--brand);
-  --muted: #f1ebe8;
-  --muted-foreground: #6e6668; /* color/text-muted */
-  --accent: var(--brand-light);
-  --accent-foreground: var(--brand);
-  --destructive: #b42318;
-  --border: #e8e1df; /* color/border */
-  --input: var(--border);
-  --ring: var(--brand);
-  --chart-1: #7a2232;
-  --chart-2: #a14a5a;
-  --chart-3: #c27f8b;
-  --chart-4: #dcb3ba;
-  --chart-5: #efd9dd;
-  /* Buttons and inputs (rounded-lg) = 8px, cards (rounded-xl) = 12px. */
-  --radius: 0.5rem;
-  --sidebar: var(--surface);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--accent);
-  --sidebar-accent-foreground: var(--accent-foreground);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--ring);
+  --display: var(--font-bricolage), system-ui, sans-serif;
+  --body: var(--font-dm-sans), system-ui, sans-serif;
+  --logo: var(--font-fredoka), system-ui, sans-serif;
 }
 
-/* Figma type styles, spacing and layout width. Use text-h1, text-h2, text-body,
-   text-caption, max-w-content and py-section / gap-section. */
-@theme {
-  --text-h1: 1.625rem; /* Heading/H1: Fraunces 600, 26/32 */
-  --text-h1--line-height: 2rem;
-  --text-h1--font-weight: 600;
-  --text-h2: 1.0625rem; /* Heading/H2: Jakarta 600, 17/24 */
-  --text-h2--line-height: 1.5rem;
-  --text-h2--font-weight: 600;
-  --text-body: 0.875rem; /* Body: Jakarta 400, 14/20 */
-  --text-body--line-height: 1.25rem;
-  --text-body--font-weight: 400;
-  --text-caption: 0.75rem; /* Caption: Jakarta 500, 12/16 */
-  --text-caption--line-height: 1rem;
-  --text-caption--font-weight: 500;
-  /* Home v3 display sizes (Fraunces 600): section titles 28/32 (22/32 mobile), hero 64 (38 mobile). */
-  --text-section: 1.75rem;
-  --text-section--line-height: 2rem;
-  --text-section--letter-spacing: -0.015em;
-  --text-section--font-weight: 600;
-  --text-section-sm: 1.375rem;
-  --text-section-sm--line-height: 2rem;
-  --text-section-sm--font-weight: 600;
-  --text-hero: 4rem;
-  --text-hero--line-height: 1.04;
-  --text-hero--letter-spacing: -0.02em;
-  --text-hero--font-weight: 600;
-  --text-hero-sm: 2.375rem;
-  --text-hero-sm--line-height: 1.04;
-  --text-hero-sm--letter-spacing: -0.02em;
-  --text-hero-sm--font-weight: 600;
-  --text-lead: 1.125rem; /* hero copy 18/1.55 (15 mobile) */
-  --text-lead--line-height: 1.55;
-  --text-lead-sm: 0.9375rem;
-  --text-lead-sm--line-height: 1.55;
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-forest: var(--forest);
+  --color-forest-2: var(--forest-2);
+  --color-green: var(--green);
+  --color-green-hi: var(--green-hi);
+  --color-mint: var(--mint);
+  --color-mustard: var(--mustard);
+  --color-mustard-hi: var(--mustard-hi);
+  --color-mustard-ink: var(--mustard-ink);
+  --color-mustard-soft: var(--mustard-soft);
+  --color-mustard-deep: var(--mustard-deep);
+  --color-red: var(--red);
+  --color-red-soft: var(--red-soft);
+  --color-night: var(--night);
+  --color-night-line: var(--night-line);
+  --color-rust: var(--rust);
+  --color-rust-hi: var(--rust-hi);
+  --color-orange: var(--orange);
+  --color-on-forest: var(--on-forest);
+  --color-on-forest-soft: var(--on-forest-soft);
+  --color-on-forest-label: var(--on-forest-label);
+  --color-on-forest-fine: var(--on-forest-fine);
+  --color-forest-line: var(--forest-line);
+  --color-forest-rule: var(--forest-rule);
+  --color-cream: var(--cream);
+  --color-cream-2: var(--cream-2);
+  --color-sand: var(--sand);
+  --color-sand-dark: var(--sand-dark);
+  --color-mustard-line: var(--mustard-line);
+  --color-warm-muted: var(--warm-muted);
+  --color-sale-bg: var(--sale-bg);
+  --color-sale-row: var(--sale-row);
+  --color-sale-line: var(--sale-line);
+  --color-sale-text: var(--sale-text);
+  --color-sale-muted: var(--sale-muted);
+  --color-sale-red-bg: var(--sale-red-bg);
+  --color-sale-red: var(--sale-red);
+  --color-sale-amber-bg: var(--sale-amber-bg);
+  --color-sale-green-bg: var(--sale-green-bg);
+  --color-sale-green: var(--sale-green);
+  --color-peach: var(--peach);
+  --color-peach-ink: var(--peach-ink);
+  --color-sky: var(--sky);
+  --color-sky-ink: var(--sky-ink);
+  --color-ice: var(--ice);
+  --color-ice-ink: var(--ice-ink);
+  --color-coin-rim: var(--coin-rim);
+  --color-tint-1: var(--tint-1);
+  --color-tint-2: var(--tint-2);
+  --color-tint-3: var(--tint-3);
+  --color-tint-4: var(--tint-4);
+  --color-stone: var(--stone);
+  --color-pill-line: var(--pill-line);
+  --color-chip-line: var(--chip-line);
+  --color-chip-bg: var(--chip-bg);
+  --color-empty-line: var(--empty-line);
+  --color-red-ink: var(--red-ink);
+  --color-on-forest-list: var(--on-forest-list);
+  --color-scrim: var(--scrim);
+  --color-google-line: var(--google-line);
+  --color-google-ink: var(--google-ink);
+  --color-logo-gold: var(--logo-gold);
+  --color-logo-gold-dark: var(--logo-gold-dark);
+  --color-logo-shadow: var(--logo-shadow);
+  --color-logo-cream: var(--logo-cream);
 
-  --container-content: 73.75rem; /* 1180px content column */
-  --spacing-section: 5rem; /* vertical gap between home sections */
-  --shadow-raised: 0 8px 24px rgb(31 20 20 / 0.12); /* Figma search bar and price tags */
+  --font-display: var(--display);
+  --font-sans: var(--body);
+  --font-logo: var(--logo);
+
+  /* The boards' widths and wide breakpoint (float cards and doodles appear at 1180px). */
+  --container-page: 80rem; /* 1280px header */
+  --container-content: 75rem; /* 1200px sections */
+  --breakpoint-wide: 73.75rem; /* 1180px */
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
+  html,
+  body {
+    overflow-x: clip;
   }
   body {
-    @apply bg-background text-foreground;
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--body);
+  }
+  a {
+    color: inherit;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 3px solid var(--mustard);
+    outline-offset: 2px;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
-  html {
-    @apply font-sans;
+}
+
+/* ---- Motion and hover classes, copied from the boards ---------------------------------------- */
+
+.btn {
+  transition:
+    background-color 0.15s ease-out,
+    transform 0.1s ease-out;
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn-g:hover {
+  background: var(--green-hi) !important;
+}
+.btn-o:hover {
+  background: var(--mint) !important;
+}
+.btn-d:hover {
+  background: var(--forest-2) !important;
+}
+.lift {
+  transition:
+    transform 0.2s ease-out,
+    border-color 0.2s ease-out;
+}
+.lift:hover {
+  transform: translateY(-4px);
+  border-color: var(--green) !important;
+}
+.rise {
+  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.d1 {
+  animation-delay: 0.08s;
+}
+.d2 {
+  animation-delay: 0.16s;
+}
+.d3 {
+  animation-delay: 0.24s;
+}
+.d4 {
+  animation-delay: 0.32s;
+}
+.row {
+  animation: slide 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.drift {
+  animation: drift 9s ease-in-out infinite alternate;
+}
+.drift2 {
+  animation-duration: 12s;
+  animation-direction: alternate-reverse;
+}
+.tick {
+  stroke-dasharray: 40;
+  animation: draw 0.8s 0.4s ease-out both;
+}
+.coin {
+  animation: fall linear infinite;
+}
+.flip {
+  animation: flip 2.6s ease-in-out infinite;
+}
+.floatup {
+  animation: floatup linear infinite;
+}
+.belt {
+  animation: belt 38s linear infinite;
+}
+.bob {
+  animation: bob 5s ease-in-out infinite alternate;
+}
+.float-card,
+.doodle {
+  display: none;
+}
+@media (min-width: 1180px) {
+  .float-card,
+  .doodle {
+    display: block;
   }
-  h1,
-  h2,
-  h3 {
-    @apply font-heading;
+}
+.squig path {
+  stroke-dasharray: 420;
+  animation: squig 1.1s 0.7s ease-out both;
+}
+.stage {
+  perspective: 700px;
+}
+.tilt {
+  transform-style: preserve-3d;
+  animation: tilt 6s ease-in-out infinite alternate;
+}
+.ink {
+  stroke-dasharray: 700;
+  animation: ink 2.4s 0.3s ease-out both;
+}
+.fillin {
+  animation: fillin 0.9s 1.5s ease-out both;
+}
+.twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+.cycle {
+  opacity: 0;
+  animation: cycle 12s ease-in-out infinite both;
+}
+.pulse {
+  animation: pulse 1.6s ease-in-out infinite;
+}
+.swing {
+  transform-box: fill-box;
+  transform-origin: 20% 30%;
+  animation: swing 1.6s 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.swingtag {
+  transform-origin: 50% 8%;
+  animation: swingtag 3.2s ease-in-out infinite;
+}
+.swingtag-auth {
+  transform-origin: 50% 8%;
+  animation: swingtag-auth 3.2s ease-in-out infinite;
+}
+.caret {
+  animation: caret 1s steps(1) infinite;
+}
+.feed {
+  animation: feed 18s linear infinite;
+}
+.spin {
+  animation: spin 0.8s linear infinite;
+}
+.pop {
+  animation: pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.scrim {
+  animation: fade 0.3s ease-out both;
+}
+
+/* Logo board */
+.logo-bounce {
+  animation: lbounce 1.4s ease-in-out infinite;
+}
+.logo-zap {
+  animation: lzap 2s ease-in-out infinite;
+}
+.logo-wiggle {
+  animation: lwiggle 1.8s ease-in-out infinite;
+}
+.logo-spin svg {
+  animation: lspin 5s linear infinite;
+}
+.logo-swing {
+  transform-origin: 50% 0;
+  animation: lswing 2.2s ease-in-out infinite;
+}
+.lpop {
+  animation: lpop 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+/* Hovers */
+.navlink {
+  transition:
+    background-color 0.15s ease-out,
+    color 0.15s ease-out;
+}
+.navlink:hover {
+  background: var(--forest-2);
+}
+.navhot {
+  animation: hotglow 2.4s ease-in-out infinite;
+}
+.navhot:hover {
+  background: var(--mustard-hi) !important;
+}
+.savebtn:hover {
+  background: var(--rust-hi) !important;
+}
+.cattab,
+.sorttab {
+  transition: color 0.15s ease-out;
+}
+.cattab:hover,
+.sorttab:hover,
+.later:hover {
+  color: var(--ink) !important;
+}
+.peek .peekname,
+.card2 .nm {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease-out;
+}
+.peek:hover .peekname,
+.card2:hover .nm {
+  text-decoration-color: currentColor;
+}
+.textlink:hover {
+  color: var(--ink) !important;
+  text-decoration-thickness: 3px !important;
+}
+.tlink:hover {
+  text-decoration-thickness: 3px !important;
+}
+.shot svg,
+.shot img {
+  transition: transform 0.35s ease-out;
+}
+a:hover .shot svg,
+.lift:hover .shot svg,
+a:hover .shot img,
+.lift:hover .shot img {
+  transform: scale(1.06) rotate(-2deg);
+}
+.flink {
+  transition: color 0.15s ease-out;
+}
+.flink:hover {
+  color: var(--mustard) !important;
+  text-decoration: underline !important;
+  text-underline-offset: 4px;
+}
+.fsocial:hover {
+  border-color: var(--mustard) !important;
+  color: var(--mustard) !important;
+}
+.fbtn:hover {
+  background: var(--mustard-hi) !important;
+}
+.bfrow,
+.crow,
+.srow {
+  transition: background-color 0.15s ease-out;
+}
+.bfrow:hover {
+  background: var(--cream-2);
+}
+.crow:hover,
+.srow:hover {
+  background: var(--cream);
+}
+.bflink:hover {
+  text-decoration: underline !important;
+  text-underline-offset: 5px;
+}
+.salerow {
+  transition:
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out;
+}
+.salerow:hover {
+  border-color: var(--night-line) !important;
+}
+.gbtn {
+  transition:
+    background-color 0.15s ease-out,
+    box-shadow 0.15s ease-out,
+    transform 0.1s ease-out;
+}
+.gbtn:hover {
+  background: #f7f8f8 !important;
+  box-shadow: 0 4px 14px rgba(20, 33, 30, 0.12);
+}
+.gbtn:active {
+  transform: translateY(1px);
+}
+.xclose:hover {
+  background: #f1eee7 !important;
+  color: var(--ink) !important;
+}
+.gobtn:hover {
+  background: var(--green-hi) !important;
+}
+.simrow:hover .simname,
+.dcard:hover .dname {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.trylink:hover {
+  color: var(--ink) !important;
+  text-decoration-color: var(--orange) !important;
+}
+.pill2 {
+  transition:
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out;
+}
+.pill2:hover,
+.thumb:hover,
+.size:hover {
+  border-color: var(--ink) !important;
+}
+.dcard {
+  transition:
+    transform 0.2s ease-out,
+    box-shadow 0.2s ease-out;
+}
+.dcard:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(60, 40, 10, 0.1);
+}
+.morebtn:hover,
+.ghost:hover {
+  background: var(--ink) !important;
+  color: #ffffff !important;
+}
+.chipx:hover {
+  background: #efe9dc !important;
+}
+.heartbtn:hover {
+  color: var(--rust) !important;
+}
+.thumb {
+  transition: border-color 0.15s ease-out;
+}
+.size {
+  transition:
+    border-color 0.15s ease-out,
+    background-color 0.15s ease-out;
+}
+.savebtn2:hover {
+  background: var(--mint) !important;
+}
+.xbtn:hover {
+  color: var(--red) !important;
+  background: var(--red-soft) !important;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
   }
-  /* Fraunces display axes from the Figma text styles. */
-  h1,
-  h2,
-  h3,
-  .font-heading {
-    font-variation-settings:
-      "SOFT" 0,
-      "WONK" 1;
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+@keyframes drift {
+  to {
+    transform: translate(18px, -22px) rotate(8deg);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 40;
+  }
+}
+@keyframes fall {
+  from {
+    transform: translateY(-720px);
+  }
+  to {
+    transform: translateY(720px);
+  }
+}
+@keyframes flip {
+  50% {
+    transform: scaleX(0.25);
+  }
+}
+@keyframes floatup {
+  from {
+    transform: translateY(0) rotate(-10deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-640px) rotate(10deg);
+    opacity: 0;
+  }
+}
+@keyframes belt {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes bob {
+  to {
+    translate: 0 -14px;
+  }
+}
+@keyframes squig {
+  from {
+    stroke-dashoffset: 420;
+  }
+}
+@keyframes tilt {
+  from {
+    transform: rotateY(-24deg) rotateX(12deg) translateY(0);
+  }
+  to {
+    transform: rotateY(24deg) rotateX(-8deg) translateY(-10px);
+  }
+}
+@keyframes ink {
+  from {
+    stroke-dashoffset: 700;
+  }
+}
+@keyframes fillin {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes twinkle {
+  50% {
+    transform: scale(0.45) rotate(45deg);
+    opacity: 0.35;
+  }
+}
+@keyframes cycle {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.96);
+  }
+  4% {
+    opacity: 1;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: none;
+  }
+  35% {
+    opacity: 0;
+    transform: translateY(-22px) scale(0.96);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-22px);
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+    transform: scale(0.7);
+  }
+}
+@keyframes swing {
+  from {
+    transform: rotate(18deg);
+  }
+}
+@keyframes swingtag {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+@keyframes swingtag-auth {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes hotglow {
+  50% {
+    box-shadow: 0 0 0 6px rgba(243, 182, 63, 0.18);
+  }
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes feed {
+  to {
+    transform: translateY(-50%);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%) scale(0.97);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes lbounce {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes lzap {
+  0%,
+  70%,
+  100% {
+    transform: scale(1);
+  }
+  80% {
+    transform: scale(1.18) rotate(-8deg);
+  }
+  90% {
+    transform: scale(0.95);
+  }
+}
+@keyframes lwiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-10deg);
+  }
+  75% {
+    transform: rotate(10deg);
+  }
+}
+@keyframes lspin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes lswing {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+@keyframes lpop {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cycle:first-child {
+    opacity: 1 !important;
+  }
+  * {
+    animation: none !important;
+    transition: none !important;
   }
 }

@@ -1,29 +1,41 @@
 import { Suspense } from "react";
 
-import { AuthStatus } from "@/components/auth/auth-status";
-import { AuthStatusSkeleton } from "@/components/auth/auth-status-skeleton";
 import { AppShell } from "@/components/layout/app-shell";
-import { HeaderSearch } from "@/components/layout/header-search";
+import { Logo } from "@/components/layout/logo";
+import { OfflineBar } from "@/components/layout/offline-bar";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { SavedProvider } from "@/components/saved/saved-provider";
 
-/** Site header (with the auth slot) and footer. Used by the `(site)` layout and the 404 page. */
+// Header and footer list categories and the running sale (60 s cache), so they stream like pages do.
+const headerFallback = (
+  <header className="border-b border-forest-2 bg-forest text-white">
+    <div className="mx-auto flex min-h-[70px] max-w-page items-center px-4 py-3.5 sm:px-8">
+      <Logo />
+    </div>
+  </header>
+);
+const footerFallback = <footer className="min-h-[420px] bg-forest" />;
+
+/** Header, footer, saved offers (hearts, toast, sign-in pop-up) and the offline bar. */
 export function SiteShell({ children }: { children: React.ReactNode }) {
   return (
-    <AppShell
-      header={
-        <SiteHeader
-          search={<HeaderSearch />}
-          auth={
-            <Suspense fallback={<AuthStatusSkeleton />}>
-              <AuthStatus />
-            </Suspense>
-          }
-        />
-      }
-      footer={<SiteFooter />}
-    >
-      {children}
-    </AppShell>
+    <SavedProvider>
+      <AppShell
+        header={
+          <Suspense fallback={headerFallback}>
+            <SiteHeader />
+          </Suspense>
+        }
+        footer={
+          <Suspense fallback={footerFallback}>
+            <SiteFooter />
+          </Suspense>
+        }
+      >
+        {children}
+      </AppShell>
+      <OfflineBar />
+    </SavedProvider>
   );
 }

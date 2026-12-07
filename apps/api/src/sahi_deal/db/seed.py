@@ -15,9 +15,9 @@ from sahi_deal.db.session import get_engine, make_sessionmaker
 
 CATEGORIES: list[dict[str, Any]] = [
     {"slug": "clothing", "name": "Clothing"},
-    {"slug": "food", "name": "Food & Restaurants"},
+    {"slug": "food", "name": "Food"},
     {"slug": "electronics", "name": "Electronics"},
-    {"slug": "beauty", "name": "Beauty"},
+    {"slug": "beauty", "name": "Beauty & Cosmetics"},
 ]
 
 # Each scraper_key must be registered in `sahi_deal.ingest.registry`. The demo store is

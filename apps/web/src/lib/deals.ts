@@ -6,57 +6,37 @@ import { ApiError, unwrap, type Schemas } from "@/lib/api";
 import type { operations } from "@/lib/api/generated/schema";
 import { api } from "@/lib/api/server";
 
+export { DISCOUNTS, parseSort, SORTS, type DealSort } from "@/lib/sorts";
+
 export type DealQuery = NonNullable<
   operations["list_deals"]["parameters"]["query"]
 >;
 export type CategorySlug = NonNullable<DealQuery["category"]>;
 
-/** Home tile copy and icon per category. Typed by the API's enum, so a new slug fails typecheck. */
-export const CATEGORIES: Record<
-  CategorySlug,
-  { name: string; blurb: string; icon: string }
-> = {
-  clothing: {
-    name: "Clothing",
-    blurb: "Shoes, shirts and jackets on sale.",
-    icon: "/home/clothing.svg",
-  },
-  food: {
-    name: "Food",
-    blurb: "Lunch, dinner and late-night offers near you.",
-    icon: "/home/food.svg",
-  },
-  electronics: {
-    name: "Electronics",
-    blurb: "Compare final prices before you buy.",
-    icon: "/home/electronics.svg",
-  },
-  beauty: {
-    name: "Beauty",
-    blurb: "Makeup and skincare offers.",
-    icon: "/home/beauty.svg",
-  },
-};
-
-export type DealSort = NonNullable<DealQuery["sort"]>;
-
-/** Sort dropdown labels, in menu order. The first is the API default. */
-export const SORTS: Record<DealSort, string> = {
-  discount_desc: "Biggest discount",
-  price_asc: "Price: low to high",
-  price_desc: "Price: high to low",
-  newest: "Newest",
-};
+/** Explorer copy per category. Typed by the API's enum, so a new slug fails typecheck. */
+export const CATEGORIES: Record<CategorySlug, { name: string; blurb: string }> =
+  {
+    clothing: {
+      name: "Clothing",
+      blurb: "Jackets, kurtas, shoes, winter wear",
+    },
+    food: {
+      name: "Food",
+      blurb: "Pizza, momo, family combos",
+    },
+    electronics: {
+      name: "Electronics",
+      blurb: "Speakers, earbuds, TVs, laptops",
+    },
+    beauty: {
+      name: "Beauty & Cosmetics",
+      blurb: "Skincare, makeup, haircare",
+    },
+  };
 
 export function parseCategory(value: unknown): CategorySlug | undefined {
   return typeof value === "string" && Object.hasOwn(CATEGORIES, value)
     ? (value as CategorySlug)
-    : undefined;
-}
-
-export function parseSort(value: unknown): DealSort | undefined {
-  return typeof value === "string" && Object.hasOwn(SORTS, value)
-    ? (value as DealSort)
     : undefined;
 }
 
@@ -85,8 +65,77 @@ export async function getDeal(
   }
 }
 
-export async function getStores(): Promise<Schemas["StoreResponse"][]> {
+/** Active shops with how many deals each has now. */
+export async function getStores(): Promise<
+  Schemas["StoreWithCountResponse"][]
+> {
   "use cache";
   cacheLife("hours");
   return unwrap(api.GET("/stores"));
+}
+
+export async function getCategories(): Promise<Schemas["CategoryResponse"][]> {
+  "use cache";
+  cacheLife("hours");
+  return unwrap(api.GET("/categories"));
+}
+
+/** Sales running now, soonest-ending first. The header's hot link is the first one. */
+export async function getSaleEvents(): Promise<Schemas["SaleEventResponse"][]> {
+  "use cache";
+  cacheLife(dealCache);
+  return unwrap(api.GET("/sale-events"));
+}
+
+/** Per category: deal count, shop count and average discount. */
+export async function getCategoryStats(): Promise<
+  Schemas["CategoryStatsResponse"][]
+> {
+  "use cache";
+  cacheLife(dealCache);
+  return unwrap(api.GET("/categories/stats"));
+}
+
+/** The week's most searched terms; empty when nobody searched yet. */
+export async function getPopularSearches(limit: number): Promise<string[]> {
+  "use cache";
+  cacheLife(dealCache);
+  return unwrap(api.GET("/searches/popular", { params: { query: { limit } } }));
+}
+
+/** One product across shops, cheapest first; null when nothing matches. */
+export async function getCompare(
+  query: { product_id: number } | { q: string },
+): Promise<Schemas["CompareResponse"] | null> {
+  "use cache";
+  cacheLife(dealCache);
+  try {
+    return await unwrap(api.GET("/compare", { params: { query } }));
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** The daily lowest price over the last 30 days. */
+export async function getPriceHistory(
+  id: number,
+): Promise<Schemas["PricePoint"][]> {
+  "use cache";
+  cacheLife(dealCache);
+  return unwrap(
+    api.GET("/compare/{deal_id}/history", {
+      params: { path: { deal_id: id } },
+    }),
+  );
+}
+
+export async function getSimilar(
+  id: number,
+): Promise<Schemas["DealResponse"][]> {
+  "use cache";
+  cacheLife(dealCache);
+  return unwrap(
+    api.GET("/deals/{deal_id}/similar", { params: { path: { deal_id: id } } }),
+  );
 }

@@ -1,193 +1,214 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { cn, dealsHref } from "@/lib/utils";
+import type { Schemas } from "@/lib/api";
+import { DISCOUNTS, SORTS, type DealSort } from "@/lib/sorts";
 
-type Option = { value: string; label: string };
+const box = "h-[18px] w-[18px] m-0 accent-ink";
+const row = "flex min-h-[34px] cursor-pointer items-center gap-2.5 text-[15px]";
+const legend = "mb-2 font-semibold";
+const priceInput =
+  "h-11 w-full min-w-0 rounded-[10px] border border-line bg-white px-3 text-[15px] text-ink";
 
-const selectClass =
-  "w-full rounded-[10px] border border-input bg-surface px-3 py-2.5 text-body outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
-const legendClass = "mb-2 text-caption text-muted-foreground";
-
-/** Chip/Tab and Chip/TabActive (Figma 2:150, 2:148) as radio buttons. */
-const chipClass =
-  "relative cursor-pointer rounded-full border border-border bg-surface px-3.5 py-2 text-caption has-checked:border-brand has-checked:bg-brand has-checked:text-brand-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50 hover:not-has-checked:bg-muted";
-
-type DealFiltersProps = {
-  /** The current search params (without `page`). */
-  params: Record<string, string>;
-  categories: Option[];
-  stores: Option[];
-  discounts: Option[];
-};
-
-/**
- * Filter sidebar. Submitting navigates to `/deals` with the non-empty fields, keeping
- * the search and sort; without JS it is a plain GET form.
- */
-export function DealFilters({
-  params,
-  categories,
-  stores,
-  discounts,
-}: DealFiltersProps) {
+/** Writes filter changes to the URL (from page 1); the server page reads them back. */
+function useUrl() {
   const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  return {
+    params,
+    set(update: (p: URLSearchParams) => void) {
+      const next = new URLSearchParams(params);
+      update(next);
+      next.delete("page");
+      const qs = next.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+  };
+}
 
-  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const next: Record<string, string> = {};
-    for (const [key, value] of new FormData(event.currentTarget)) {
-      if (typeof value === "string") next[key] = value.trim();
-    }
-    router.push(dealsHref(next));
+/** The Filters column: shops, price range, minimum discount and "ending in 3 days". */
+export function DealFilters({
+  stores,
+}: {
+  stores: Schemas["StoreWithCountResponse"][];
+}) {
+  const { params, set } = useUrl();
+  const picked = params.getAll("store");
+  const disc = params.get("min_discount") ?? "";
+
+  function toggleStore(slug: string, on: boolean) {
+    set((p) => {
+      // No `store` in the URL means every shop; unticking one lists the rest.
+      const current = picked.length ? picked : stores.map((s) => s.slug);
+      const next = on ? [...current, slug] : current.filter((s) => s !== slug);
+      p.delete("store");
+      if (next.length < stores.length)
+        for (const s of next) p.append("store", s);
+    });
+  }
+
+  function setPrice(key: "min_price" | "max_price", value: string) {
+    const clean = value.replace(/[^\d]/g, "");
+    if (clean === (params.get(key) ?? "")) return;
+    set((p) => (clean ? p.set(key, clean) : p.delete(key)));
   }
 
   return (
-    <form
-      // Remount on navigation so the uncontrolled fields show the new URL's values.
-      key={JSON.stringify(params)}
-      action="/deals"
-      onSubmit={onSubmit}
+    <aside
       aria-label="Filters"
-      className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-4"
+      className="flex max-w-[260px] flex-[1_1_240px] flex-col gap-[26px] max-[560px]:max-w-none"
     >
-      <input type="hidden" name="q" defaultValue={params.q ?? ""} />
-      <input type="hidden" name="sort" defaultValue={params.sort ?? ""} />
-
-      <fieldset>
-        <legend className={legendClass}>Category</legend>
-        <div className="flex flex-wrap gap-2">
-          {[{ value: "", label: "All" }, ...categories].map((option) => (
-            <label key={option.value} className={chipClass}>
-              <input
-                type="radio"
-                name="category"
-                value={option.value}
-                defaultChecked={(params.category ?? "") === option.value}
-                className="absolute inset-0 cursor-pointer appearance-none rounded-full opacity-0"
-              />
-              {option.label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <label className="flex flex-col">
-        <span className={legendClass}>Store</span>
-        <select
-          name="store"
-          defaultValue={params.store ?? ""}
-          className={selectClass}
+      <div className="flex items-baseline justify-between border-b-[1.5px] border-ink pb-2.5">
+        <h2 className="m-0 font-display text-[22px] font-medium">Filters</h2>
+        <button
+          type="button"
+          onClick={() =>
+            set((p) => {
+              for (const k of [
+                "store",
+                "min_price",
+                "max_price",
+                "min_discount",
+                "ending_within_days",
+              ])
+                p.delete(k);
+            })
+          }
+          className="chipx min-h-8 rounded-lg border-0 bg-transparent px-2 text-sm font-medium text-muted"
         >
-          <option value="">All stores</option>
-          {stores.map((store) => (
-            <option key={store.value} value={store.value}>
-              {store.label}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <fieldset>
-        <legend className={legendClass}>Price (Rs)</legend>
-        <div className="flex items-center gap-2">
-          <Input
-            type="number"
-            name="min_price"
-            min={0}
-            step="any"
-            inputMode="decimal"
-            placeholder="Min"
-            aria-label="Minimum price"
-            defaultValue={params.min_price ?? ""}
-            className="py-2.5"
-          />
-          <span aria-hidden="true" className="text-muted-foreground">
-            –
-          </span>
-          <Input
-            type="number"
-            name="max_price"
-            min={0}
-            step="any"
-            inputMode="decimal"
-            placeholder="Max"
-            aria-label="Maximum price"
-            defaultValue={params.max_price ?? ""}
-            className="py-2.5"
-          />
-        </div>
-      </fieldset>
-
-      <label className="flex flex-col">
-        <span className={legendClass}>Minimum discount</span>
-        <select
-          name="min_discount"
-          defaultValue={params.min_discount ?? ""}
-          className={selectClass}
-        >
-          <option value="">Any discount</option>
-          {discounts.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <div className="flex flex-col gap-2">
-        <Button type="submit" size="lg">
-          Apply filters
-        </Button>
-        <Link
-          href={dealsHref({ q: params.q, sort: params.sort })}
-          className={cn(buttonVariants({ variant: "ghost", size: "lg" }))}
-        >
-          Clear filters
-        </Link>
+          Clear all
+        </button>
       </div>
-    </form>
+      <fieldset className="m-0 border-0 p-0">
+        <legend className={legend}>Shop</legend>
+        {stores.map((s) => (
+          <label key={s.slug} className={row}>
+            <input
+              type="checkbox"
+              className={box}
+              checked={picked.length === 0 || picked.includes(s.slug)}
+              onChange={(e) => toggleStore(s.slug, e.target.checked)}
+            />
+            <span className="flex-1">{s.name}</span>
+            <span className="text-[13px] text-muted tabular-nums">
+              {s.deal_count}
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="m-0 border-0 p-0">
+        <legend className="mb-2.5 font-semibold">Price, Rs</legend>
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            set((p) => {
+              for (const k of ["min_price", "max_price"] as const) {
+                const v = String(f.get(k) ?? "").replace(/[^\d]/g, "");
+                if (v) p.set(k, v);
+                else p.delete(k);
+              }
+            });
+          }}
+        >
+          <input
+            key={`min-${params.get("min_price")}`}
+            name="min_price"
+            aria-label="Minimum price"
+            placeholder="Min"
+            inputMode="numeric"
+            defaultValue={params.get("min_price") ?? ""}
+            onBlur={(e) => setPrice("min_price", e.target.value)}
+            className={priceInput}
+          />
+          <span className="text-muted">to</span>
+          <input
+            key={`max-${params.get("max_price")}`}
+            name="max_price"
+            aria-label="Maximum price"
+            placeholder="Max"
+            inputMode="numeric"
+            defaultValue={params.get("max_price") ?? ""}
+            onBlur={(e) => setPrice("max_price", e.target.value)}
+            className={priceInput}
+          />
+          <button type="submit" className="sr-only">
+            Apply price
+          </button>
+        </form>
+      </fieldset>
+      <fieldset className="m-0 border-0 p-0">
+        <legend className={legend}>Discount</legend>
+        {DISCOUNTS.map(([label, value]) => (
+          <label key={label} className={row}>
+            <input
+              type="radio"
+              name="disc"
+              className={box}
+              checked={disc === value}
+              onChange={() =>
+                set((p) =>
+                  value
+                    ? p.set("min_discount", value)
+                    : p.delete("min_discount"),
+                )
+              }
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="m-0 border-0 p-0">
+        <legend className={legend}>Ending</legend>
+        <label className={row}>
+          <input
+            type="checkbox"
+            className={box}
+            checked={params.get("ending_within_days") === "3"}
+            onChange={(e) =>
+              set((p) =>
+                e.target.checked
+                  ? p.set("ending_within_days", "3")
+                  : p.delete("ending_within_days"),
+              )
+            }
+          />
+          In 3 days or less
+        </label>
+      </fieldset>
+    </aside>
   );
 }
 
-/** Sort dropdown: applies on change and goes back to page 1. */
-export function SortSelect({
-  params,
-  options,
-}: {
-  params: Record<string, string>;
-  /** The first option is the API default, left out of the URL. */
-  options: Option[];
-}) {
-  const router = useRouter();
-  const defaultSort = options[0]?.value;
-
+/** "Sort by" select. */
+export function SortSelect({ value }: { value: DealSort }) {
+  const { set } = useUrl();
   return (
-    <label className="flex items-center gap-2 text-body">
-      <span className="whitespace-nowrap text-muted-foreground">Sort by</span>
+    <div className="flex items-center gap-2.5">
+      <label htmlFor="dsort" className="text-[15px] text-muted">
+        Sort by
+      </label>
       <select
-        value={params.sort ?? defaultSort}
-        onChange={(event) => {
-          const sort = event.target.value;
-          router.push(
-            dealsHref({
-              ...params,
-              sort: sort === defaultSort ? undefined : sort,
-            }),
-          );
-        }}
-        className={cn(selectClass, "w-auto")}
+        id="dsort"
+        value={value}
+        onChange={(e) =>
+          set((p) =>
+            e.target.value === "discount_desc"
+              ? p.delete("sort")
+              : p.set("sort", e.target.value),
+          )
+        }
+        className="h-[42px] rounded-[10px] border border-line bg-white px-3 text-[15px] font-medium text-ink"
       >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
+        {Object.entries(SORTS).map(([v, label]) => (
+          <option key={v} value={v}>
+            {label}
           </option>
         ))}
       </select>
-    </label>
+    </div>
   );
 }

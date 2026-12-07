@@ -52,11 +52,10 @@ class DealService:
     ) -> tuple[list[Product], int]:
         """Page `page` (from 1) of matching deals, and the total across all pages.
 
-        A search's first page is logged (lower-cased, spaces collapsed) for "People search".
+        A search's first page is logged (lower-cased, spaces collapsed) for "People search",
+        unless it found nothing: typos and junk shouldn't become suggestions.
         """
-        if q and page == 1:
-            await self._deals.log_search(" ".join(q.lower().split()))
-        return await self._deals.list_deals(
+        deals, total = await self._deals.list_deals(
             q=q,
             category=category,
             store=store,
@@ -69,6 +68,9 @@ class DealService:
             offset=(page - 1) * page_size,
             limit=page_size,
         )
+        if q and page == 1 and total:
+            await self._deals.log_search(" ".join(q.lower().split()))
+        return deals, total
 
     async def get_deal(self, product_id: int) -> Product:
         """Raises `DealNotFoundError` when the product is missing or not a deal right now."""
