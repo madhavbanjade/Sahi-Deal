@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sahi_deal.db.models import Category, Product, SaleEvent, Store
+from sahi_deal.db.models import Category, Product, SaleEvent, SavedOffer, Store
 from sahi_deal.db.repositories.deals import DealRepository, DealSort
 from sahi_deal.services.errors import NotFoundError
 
@@ -72,6 +72,19 @@ class DealService:
         if deal is None:
             raise DealNotFoundError()
         return deal
+
+    async def saved_ids(self, user_id: int, products: list[Product]) -> set[int]:
+        return await self._deals.saved_ids(user_id, [p.id for p in products]) if products else set()
+
+    async def list_saved(self, user_id: int) -> list[tuple[SavedOffer, bool]]:
+        return await self._deals.list_saved(user_id)
+
+    async def save(self, user_id: int, product_id: int) -> None:
+        """Raises `DealNotFoundError` unless the product is a deal right now."""
+        await self._deals.save(user_id, await self.get_deal(product_id))
+
+    async def unsave(self, user_id: int, product_id: int) -> None:
+        await self._deals.unsave(user_id, product_id)
 
     async def list_categories(self) -> list[Category]:
         return await self._deals.list_categories()

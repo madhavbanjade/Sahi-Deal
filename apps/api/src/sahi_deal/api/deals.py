@@ -4,12 +4,13 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Depends, Path, Query, Response
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict
 
 from sahi_deal.api.auth import ErrorResponse
-from sahi_deal.api.deps import get_deal_service
+from sahi_deal.api.deps import CurrentUser, OptionalUser, get_deal_service
+from sahi_deal.db.models import Product
 from sahi_deal.services.deals import DealService, DealSort
 
 router = APIRouter(tags=["deals"])
@@ -95,6 +96,15 @@ class PricePoint(BaseModel):
     price: Decimal
 
 
+class SavedOfferResponse(BaseModel):
+    """A saved offer: its current state, the price when saved, and whether it has ended."""
+
+    offer: DealResponse
+    price_at_save: Decimal
+    saved_at: datetime
+    is_ended: bool
+
+
 class DealPage(BaseModel):
     items: list[DealResponse]
     total: int
@@ -103,11 +113,26 @@ class DealPage(BaseModel):
 
 
 DealServiceDep = Annotated[DealService, Depends(get_deal_service)]
+_NOT_SIGNED_IN: dict[int | str, dict[str, Any]] = {
+    401: {"model": ErrorResponse, "description": "Not authenticated"}
+}
+
+
+async def _responses(
+    deals: DealService, user: OptionalUser, products: list[Product]
+) -> list[DealResponse]:
+    """`products` as responses, with `is_saved` set for the signed-in user."""
+    saved = await deals.saved_ids(user.id, products) if user else set[int]()
+    return [
+        DealResponse.model_validate(p).model_copy(update={"is_saved": p.id in saved})
+        for p in products
+    ]
 
 
 @router.get("/deals", response_model=DealPage, status_code=200, operation_id="list_deals")
 async def list_deals(
     deals: DealServiceDep,
+    user: OptionalUser,
     q: Annotated[str | None, Query(max_length=100)] = None,
     category: CategorySlug | None = None,
     store: Annotated[list[str] | None, Query(max_length=20)] = None,
@@ -135,7 +160,7 @@ async def list_deals(
         page_size=page_size,
     )
     return DealPage(
-        items=[DealResponse.model_validate(d) for d in items],
+        items=await _responses(deals, user, items),
         total=total,
         page=page,
         page_size=page_size,
@@ -149,9 +174,55 @@ async def list_deals(
     operation_id="get_deal",
     responses={404: {"model": ErrorResponse, "description": "Deal not found"}},
 )
-async def get_deal(deal_id: DealId, deals: DealServiceDep) -> DealResponse:
+async def get_deal(deal_id: DealId, deals: DealServiceDep, user: OptionalUser) -> DealResponse:
     """One deal. 404 when the product is missing or no longer a deal."""
-    return DealResponse.model_validate(await deals.get_deal(deal_id))
+    return (await _responses(deals, user, [await deals.get_deal(deal_id)]))[0]
+
+
+@router.get(
+    "/me/saved",
+    response_model=list[SavedOfferResponse],
+    status_code=200,
+    operation_id="list_saved",
+    responses=_NOT_SIGNED_IN,
+)
+async def list_saved(deals: DealServiceDep, user: CurrentUser) -> list[SavedOfferResponse]:
+    """The signed-in user's saved offers, newest first, ended ones included."""
+    return [
+        SavedOfferResponse(
+            offer=DealResponse.model_validate(s.product).model_copy(update={"is_saved": True}),
+            price_at_save=s.price_at_save,
+            saved_at=s.saved_at,
+            is_ended=not live,
+        )
+        for s, live in await deals.list_saved(user.id)
+    ]
+
+
+@router.put(
+    "/me/saved/{deal_id}",
+    status_code=204,
+    response_class=Response,
+    operation_id="save_deal",
+    responses={**_NOT_SIGNED_IN, 404: {"model": ErrorResponse, "description": "Deal not found"}},
+)
+async def save_deal(deal_id: DealId, deals: DealServiceDep, user: CurrentUser) -> Response:
+    """Save a deal. Saving it again keeps the first save's price."""
+    await deals.save(user.id, deal_id)
+    return Response(status_code=204)
+
+
+@router.delete(
+    "/me/saved/{deal_id}",
+    status_code=204,
+    response_class=Response,
+    operation_id="unsave_deal",
+    responses=_NOT_SIGNED_IN,
+)
+async def unsave_deal(deal_id: DealId, deals: DealServiceDep, user: CurrentUser) -> Response:
+    """Remove a saved offer. Succeeds when it was not saved too."""
+    await deals.unsave(user.id, deal_id)
+    return Response(status_code=204)
 
 
 @router.get(

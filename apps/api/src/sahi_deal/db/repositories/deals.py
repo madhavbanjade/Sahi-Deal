@@ -8,6 +8,8 @@ from sqlalchemy import (
     ColumnElement,
     Select,
     UnaryExpression,
+    and_,
+    delete,
     distinct,
     func,
     literal,
@@ -15,7 +17,7 @@ from sqlalchemy import (
     or_,
     select,
 )
-from sqlalchemy.dialects.postgresql import distinct_on
+from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute, contains_eager, selectinload
 
@@ -25,6 +27,7 @@ from sahi_deal.db.models import (
     Product,
     SaleEvent,
     SaleEventStore,
+    SavedOffer,
     SearchLog,
     Store,
 )
@@ -160,6 +163,45 @@ class DealRepository:
 
     async def get_deal(self, product_id: int) -> Product | None:
         return await self._session.scalar(_deals().where(Product.id == product_id))
+
+    async def saved_ids(self, user_id: int, product_ids: list[int]) -> set[int]:
+        rows = await self._session.scalars(
+            select(SavedOffer.product_id).where(
+                SavedOffer.user_id == user_id, SavedOffer.product_id.in_(product_ids)
+            )
+        )
+        return set(rows)
+
+    async def list_saved(self, user_id: int) -> list[tuple[SavedOffer, bool]]:
+        """The user's saved offers, newest first, each with whether it is still a deal."""
+        rows = await self._session.execute(
+            select(SavedOffer, and_(*_deal_conditions()))
+            .join(SavedOffer.product)
+            .join(Product.store)
+            .join(Product.category)
+            .options(
+                contains_eager(SavedOffer.product).contains_eager(Product.store),
+                contains_eager(SavedOffer.product).contains_eager(Product.category),
+            )
+            .where(SavedOffer.user_id == user_id)
+            .order_by(SavedOffer.saved_at.desc(), SavedOffer.product_id.desc())
+        )
+        return [(saved, bool(live)) for saved, live in rows]
+
+    async def save(self, user_id: int, deal: Product) -> None:
+        """Keeps the first save's price when saved again."""
+        await self._session.execute(
+            insert(SavedOffer)
+            .values(user_id=user_id, product_id=deal.id, price_at_save=deal.discounted_price)
+            .on_conflict_do_nothing()
+        )
+
+    async def unsave(self, user_id: int, product_id: int) -> None:
+        await self._session.execute(
+            delete(SavedOffer).where(
+                SavedOffer.user_id == user_id, SavedOffer.product_id == product_id
+            )
+        )
 
     async def list_categories(self) -> list[Category]:
         return list(await self._session.scalars(select(Category).order_by(Category.name)))

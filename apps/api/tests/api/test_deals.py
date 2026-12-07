@@ -687,3 +687,111 @@ async def test_deals_filter_by_sale_event(
 
     assert await _ids(client, sale="winter") == [inside.id]
     assert await _ids(client, sale="ended") == []
+
+
+# --- saved offers -----------------------------------------------------------------------------
+
+
+@pytest.fixture
+async def signed_in(
+    client: httpx2.AsyncClient,
+    user_factory: Callable[..., Awaitable[Any]],
+    token_codec: Any,
+) -> httpx2.AsyncClient:
+    user = await user_factory()
+    client.cookies.set("sahi_session", token_codec.encode(user.id))
+    return client
+
+
+async def test_saved_needs_sign_in(client: httpx2.AsyncClient, make_deal: MakeDeal) -> None:
+    deal = await make_deal()
+
+    assert (await client.get("/me/saved")).status_code == 401
+    assert (await client.put(f"/me/saved/{deal.id}")).status_code == 401
+    assert (await client.delete(f"/me/saved/{deal.id}")).status_code == 401
+
+
+async def test_save_then_list_shows_the_offer_and_its_saved_price(
+    signed_in: httpx2.AsyncClient, make_deal: MakeDeal
+) -> None:
+    deal = await make_deal("Hoodie", discounted="700")
+
+    put = await signed_in.put(f"/me/saved/{deal.id}")
+    again = await signed_in.put(f"/me/saved/{deal.id}")
+    body = (await signed_in.get("/me/saved")).json()
+
+    assert (put.status_code, again.status_code) == (204, 204)
+    assert len(body) == 1
+    assert body[0]["offer"]["id"] == deal.id and body[0]["offer"]["is_saved"] is True
+    assert body[0]["price_at_save"] == "700.00"
+    assert body[0]["is_ended"] is False
+    assert body[0]["saved_at"]
+
+
+async def test_saved_offer_shows_price_moves_and_ended(
+    signed_in: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal
+) -> None:
+    cheaper, gone = await make_deal("A", discounted="700"), await make_deal("B")
+    await signed_in.put(f"/me/saved/{cheaper.id}")
+    await signed_in.put(f"/me/saved/{gone.id}")
+    cheaper.discounted_price = Decimal("650.00")
+    gone.is_active = False
+    await db.flush()
+
+    body = {i["offer"]["id"]: i for i in (await signed_in.get("/me/saved")).json()}
+
+    assert body[cheaper.id]["offer"]["discounted_price"] == "650.00"
+    assert body[cheaper.id]["price_at_save"] == "700.00"
+    assert (body[cheaper.id]["is_ended"], body[gone.id]["is_ended"]) == (False, True)
+
+
+async def test_saving_a_missing_or_ended_deal_is_404(
+    signed_in: httpx2.AsyncClient, make_deal: MakeDeal
+) -> None:
+    ended = await make_deal(is_active=False)
+
+    assert (await signed_in.put(f"/me/saved/{ended.id}")).status_code == 404
+    assert (await signed_in.put("/me/saved/987654321")).status_code == 404
+
+
+async def test_unsave_removes_it_and_is_idempotent(
+    signed_in: httpx2.AsyncClient, make_deal: MakeDeal
+) -> None:
+    deal = await make_deal()
+    await signed_in.put(f"/me/saved/{deal.id}")
+
+    first = await signed_in.delete(f"/me/saved/{deal.id}")
+    second = await signed_in.delete(f"/me/saved/{deal.id}")
+
+    assert (first.status_code, second.status_code) == (204, 204)
+    assert (await signed_in.get("/me/saved")).json() == []
+
+
+async def test_saved_lists_are_per_user(
+    signed_in: httpx2.AsyncClient,
+    make_deal: MakeDeal,
+    user_factory: Callable[..., Awaitable[Any]],
+    token_codec: Any,
+) -> None:
+    deal = await make_deal()
+    other = await user_factory()
+    await signed_in.put(
+        f"/me/saved/{deal.id}", headers={"Cookie": f"sahi_session={token_codec.encode(other.id)}"}
+    )
+
+    assert (await signed_in.get("/me/saved")).json() == []
+
+
+async def test_deals_mark_what_the_user_saved(
+    signed_in: httpx2.AsyncClient, client: httpx2.AsyncClient, make_deal: MakeDeal
+) -> None:
+    saved, other = await make_deal("A"), await make_deal("B")
+    await signed_in.put(f"/me/saved/{saved.id}")
+
+    listed = {d["id"]: d["is_saved"] for d in (await signed_in.get("/deals")).json()["items"]}
+    one = (await signed_in.get(f"/deals/{saved.id}")).json()
+
+    assert listed == {saved.id: True, other.id: False}
+    assert one["is_saved"] is True
+    signed_in.cookies.clear()
+    assert (await client.get(f"/deals/{saved.id}")).json()["is_saved"] is False
