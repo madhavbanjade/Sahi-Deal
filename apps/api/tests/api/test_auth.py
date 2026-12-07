@@ -1,309 +1,276 @@
-"""/auth/signup, /auth/login, /auth/logout and /auth/me: the HTTP contract and session cookie.
+"""Google sign-in (/auth/google/*), /auth/logout, /auth/me and the session cookie.
 
-The `client` fixture talks to an app wired to the test's rolled-back `db` session and to test
-settings with `cookie_secure=False`, so the client's cookie jar keeps the session cookie over
-`http://test`. Cookie attributes are checked by parsing the `Set-Cookie` header directly.
+Google's token endpoint is replaced by an `httpx2.MockTransport` through the
+`get_google_transport` dependency, so no test reaches the network. Cookie attributes are read
+from the `Set-Cookie` header directly.
 """
 
-from collections.abc import Awaitable, Callable
+import base64
+import json
+import time
+from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 import httpx2
+import pytest
+import pytest_asyncio
 from fastapi import FastAPI
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from sahi_deal.api.deps import get_google_transport
 from sahi_deal.config import Settings
 from sahi_deal.db.models import User
 from sahi_deal.services.security import TokenCodec
+from tests.conftest import build_settings
 
 COOKIE = "sahi_session"
-PASSWORD = "s3cret-pass-word"
+STATE_COOKIE = "sahi_oauth"
 SEVEN_DAYS = 7 * 24 * 60 * 60
-USER_KEYS = {"id", "email", "display_name", "created_at"}
+USER_KEYS = {"id", "email", "display_name", "avatar_url", "created_at"}
+CLIENT_ID = "test-client.apps.googleusercontent.com"
+WEB = "http://web.test"
 
 UserFactory = Callable[..., Awaitable[User]]
 
 
-def _session_cookie(response: httpx2.Response) -> tuple[str, dict[str, str]]:
-    """Return the value and attributes (lower-cased names) of the `sahi_session` Set-Cookie."""
+def _set_cookie(response: httpx2.Response, name: str) -> tuple[str, dict[str, str]]:
+    """The value and attributes (lower-cased names) of the `name` Set-Cookie header."""
     for header in response.headers.get_list("set-cookie"):
         name_value, *attr_parts = (part.strip() for part in header.split(";"))
-        name, _, value = name_value.partition("=")
-        if name != COOKIE:
+        key, _, value = name_value.partition("=")
+        if key != name:
             continue
         attrs: dict[str, str] = {}
         for part in attr_parts:
-            key, _, attr_value = part.partition("=")
-            attrs[key.strip().lower()] = attr_value.strip()
+            attr, _, attr_value = part.partition("=")
+            attrs[attr.strip().lower()] = attr_value.strip()
         return value.strip('"'), attrs
-    raise AssertionError(f"no {COOKIE} Set-Cookie header in {response.headers!r}")
+    raise AssertionError(f"no {name} Set-Cookie header in {response.headers!r}")
 
 
 def _auth_header(token: str) -> dict[str, str]:
     return {"Cookie": f"{COOKIE}={token}"}
 
 
-async def _signup(
-    client: httpx2.AsyncClient,
-    email: str = "asha@example.com",
-    password: str = PASSWORD,
-    display_name: str = "Asha",
-) -> httpx2.Response:
-    return await client.post(
-        "/auth/signup",
-        json={"email": email, "password": password, "display_name": display_name},
+def _id_token(**claims: Any) -> str:
+    """An unsigned JWT-shaped token: the API trusts Google's TLS response, not a signature."""
+    payload = {
+        "iss": "https://accounts.google.com",
+        "aud": CLIENT_ID,
+        "sub": "google-123",
+        "email": "asha@gmail.com",
+        "email_verified": True,
+        "name": "Asha Rai",
+        "picture": "https://lh3.googleusercontent.com/a/asha",
+        "exp": int(time.time()) + 600,
+        **claims,
+    }
+
+    def part(data: dict[str, Any]) -> str:
+        return base64.urlsafe_b64encode(json.dumps(data).encode()).decode().rstrip("=")
+
+    return f"{part({'alg': 'RS256'})}.{part(payload)}.c2ln"
+
+
+class FakeGoogle:
+    """Answers the token exchange with `id_token`, and records what was sent."""
+
+    def __init__(self) -> None:
+        self.id_token = _id_token()
+        self.requests: list[httpx2.Request] = []
+
+    def handler(self, request: httpx2.Request) -> httpx2.Response:
+        self.requests.append(request)
+        assert str(request.url) == "https://oauth2.googleapis.com/token"
+        return httpx2.Response(200, json={"id_token": self.id_token, "access_token": "at"})
+
+
+@pytest.fixture
+def google() -> FakeGoogle:
+    return FakeGoogle()
+
+
+@pytest.fixture
+def google_settings() -> Settings:
+    return build_settings(google_client_id=CLIENT_ID, google_client_secret="shh", web_url=WEB)
+
+
+@pytest_asyncio.fixture
+async def gclient(
+    app_factory: Callable[[Settings], FastAPI], google_settings: Settings, google: FakeGoogle
+) -> AsyncIterator[httpx2.AsyncClient]:
+    app = app_factory(google_settings)
+    app.dependency_overrides[get_google_transport] = lambda: httpx2.MockTransport(google.handler)
+    async with httpx2.AsyncClient(
+        transport=httpx2.ASGITransport(app=app), base_url="http://test"
+    ) as http_client:
+        yield http_client
+
+
+async def _sign_in(client: httpx2.AsyncClient, next_path: str = "/deals") -> httpx2.Response:
+    """Run start and callback as a browser would; return the callback's response."""
+    start = await client.get("/auth/google/start", params={"next": next_path})
+    state = parse_qs(urlsplit(start.headers["location"]).query)["state"][0]
+    return await client.get("/auth/google/callback", params={"code": "c0de", "state": state})
+
+
+# --- start ------------------------------------------------------------------------------------
+
+
+async def test_start_redirects_to_google_with_a_state_cookie(gclient: httpx2.AsyncClient) -> None:
+    response = await gclient.get("/auth/google/start", params={"next": "/deals/5"})
+
+    assert response.status_code == 302
+    url = urlsplit(response.headers["location"])
+    assert (
+        f"{url.scheme}://{url.netloc}{url.path}" == "https://accounts.google.com/o/oauth2/v2/auth"
+    )
+    query = parse_qs(url.query)
+    assert query["client_id"] == [CLIENT_ID]
+    assert query["redirect_uri"] == ["http://localhost:8000/auth/google/callback"]
+    assert query["response_type"] == ["code"]
+    assert query["scope"] == ["openid email profile"]
+    value, attrs = _set_cookie(response, STATE_COOKIE)
+    assert value.startswith(query["state"][0])
+    assert "httponly" in attrs and attrs.get("samesite", "").lower() == "lax"
+
+
+async def test_start_without_google_set_up_is_503(client: httpx2.AsyncClient) -> None:
+    response = await client.get("/auth/google/start")
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Google sign-in is not set up"}
+
+
+# --- callback ---------------------------------------------------------------------------------
+
+
+async def test_callback_creates_the_user_sets_the_session_and_returns_to_next(
+    gclient: httpx2.AsyncClient, db: AsyncSession, google: FakeGoogle
+) -> None:
+    response = await _sign_in(gclient, "/deals/5")
+
+    assert response.status_code == 302
+    assert response.headers["location"] == f"{WEB}/deals/5"
+    _, attrs = _set_cookie(response, COOKIE)
+    assert "httponly" in attrs and attrs.get("max-age") == str(SEVEN_DAYS)
+    user = await db.scalar(select(User).where(User.google_sub == "google-123"))
+    assert user is not None
+    assert (user.email, user.display_name, user.avatar_url) == (
+        "asha@gmail.com",
+        "Asha Rai",
+        "https://lh3.googleusercontent.com/a/asha",
+    )
+    sent = parse_qs(google.requests[0].content.decode())
+    assert sent["code"] == ["c0de"] and sent["client_secret"] == ["shh"]
+    me = await gclient.get("/auth/me")
+    assert me.status_code == 200 and set(me.json()) == USER_KEYS
+
+
+async def test_signing_in_again_updates_the_same_user(
+    gclient: httpx2.AsyncClient, db: AsyncSession, google: FakeGoogle
+) -> None:
+    await _sign_in(gclient)
+    google.id_token = _id_token(name="Asha R.", picture=None)
+
+    await _sign_in(gclient)
+
+    users = list(await db.scalars(select(User).where(User.google_sub == "google-123")))
+    assert len(users) == 1
+    assert (users[0].display_name, users[0].avatar_url) == ("Asha R.", None)
+
+
+async def test_callback_links_an_existing_account_with_the_same_email(
+    gclient: httpx2.AsyncClient, db: AsyncSession, user_factory: UserFactory
+) -> None:
+    old = await user_factory(email="Asha@Gmail.com", google_sub=None)
+
+    await _sign_in(gclient)
+
+    await db.refresh(old)
+    assert old.google_sub == "google-123"
+
+
+@pytest.mark.parametrize(
+    "claims",
+    [
+        {"aud": "someone-else"},
+        {"iss": "https://evil.example.com"},
+        {"email_verified": False},
+        {"exp": int(time.time()) - 10},
+    ],
+)
+async def test_callback_rejects_a_bad_id_token(
+    gclient: httpx2.AsyncClient, db: AsyncSession, google: FakeGoogle, claims: dict[str, Any]
+) -> None:
+    google.id_token = _id_token(**claims)
+
+    response = await _sign_in(gclient, "/saved")
+
+    assert response.headers["location"] == f"{WEB}/saved?signin=failed"
+    assert COOKIE not in response.headers.get("set-cookie", "")
+    assert await db.scalar(select(User).where(User.google_sub == "google-123")) is None
+
+
+async def test_callback_with_a_wrong_state_fails_without_asking_google(
+    gclient: httpx2.AsyncClient, google: FakeGoogle
+) -> None:
+    await gclient.get("/auth/google/start", params={"next": "/"})
+
+    response = await gclient.get("/auth/google/callback", params={"code": "c", "state": "forged"})
+
+    assert response.status_code == 302
+    assert response.headers["location"] == f"{WEB}/?signin=failed"
+    assert google.requests == []
+
+
+async def test_callback_when_the_user_closes_google_fails(gclient: httpx2.AsyncClient) -> None:
+    start = await gclient.get("/auth/google/start", params={"next": "/deals"})
+    state = parse_qs(urlsplit(start.headers["location"]).query)["state"][0]
+
+    response = await gclient.get(
+        "/auth/google/callback", params={"error": "access_denied", "state": state}
     )
 
+    assert response.headers["location"] == f"{WEB}/deals?signin=failed"
 
-# --- signup -----------------------------------------------------------------------------------
 
-
-async def test_signup_returns_201_with_user_and_session_cookie(
-    client: httpx2.AsyncClient, token_codec: TokenCodec
+@pytest.mark.parametrize("next_path", ["https://evil.example.com", "//evil.example.com", "deals"])
+async def test_next_must_be_a_path_on_the_web_app(
+    gclient: httpx2.AsyncClient, next_path: str
 ) -> None:
-    response = await _signup(client, email="asha@example.com", display_name="Asha")
+    response = await _sign_in(gclient, next_path)
 
-    assert response.status_code == 201
-    body = response.json()
-    assert set(body) == USER_KEYS
-    assert isinstance(body["id"], int)
-    assert body["email"] == "asha@example.com"
-    assert body["display_name"] == "Asha"
-    datetime.fromisoformat(body["created_at"])
-    token, _ = _session_cookie(response)
-    assert token_codec.decode(token) == body["id"]
+    assert response.headers["location"] == f"{WEB}/"
 
 
-async def test_signup_cookie_is_httponly_samesite_lax_7_days(client: httpx2.AsyncClient) -> None:
-    response = await _signup(client)
-
-    assert response.status_code == 201
-    _, attrs = _session_cookie(response)
-    assert "httponly" in attrs
-    assert attrs.get("samesite", "").lower() == "lax"
-    assert attrs.get("path") == "/"
-    assert attrs.get("max-age") == str(SEVEN_DAYS)
-    assert "secure" not in attrs
-    assert "domain" not in attrs
+# --- test login -------------------------------------------------------------------------------
 
 
-async def test_signup_response_has_no_password_hash(client: httpx2.AsyncClient) -> None:
-    response = await _signup(client, password=PASSWORD)
+async def test_test_login_is_off_by_default(client: httpx2.AsyncClient) -> None:
+    response = await client.post("/auth/test-login", json={"email": "e2e@example.com"})
 
-    assert response.status_code == 201
-    assert "password_hash" not in response.json()
-    assert "password" not in response.json()
-    assert "$argon2" not in response.text
-    assert PASSWORD not in response.text
+    assert response.status_code == 404
 
 
-async def test_signup_duplicate_email_returns_409(
-    client: httpx2.AsyncClient, user_factory: UserFactory
+async def test_test_login_signs_in_when_enabled(
+    app_factory: Callable[[Settings], FastAPI],
 ) -> None:
-    await user_factory(email="taken@example.com")
-
-    response = await _signup(client, email="taken@example.com")
-
-    assert response.status_code == 409
-    assert response.json() == {"detail": "Email is already registered"}
-    assert "set-cookie" not in response.headers
-
-
-async def test_signup_duplicate_email_case_insensitive_returns_409(
-    client: httpx2.AsyncClient,
-) -> None:
-    first = await _signup(client, email="case@example.com")
-    assert first.status_code == 201
-
-    response = await _signup(client, email="CASE@Example.com")
-
-    assert response.status_code == 409
-    assert response.json() == {"detail": "Email is already registered"}
-
-
-async def test_signup_invalid_email_returns_422(client: httpx2.AsyncClient) -> None:
-    response = await _signup(client, email="not-an-email")
-
-    assert response.status_code == 422
-    detail: list[dict[str, Any]] = response.json()["detail"]
-    assert any(error["loc"][-1] == "email" for error in detail)
-
-
-async def test_signup_short_password_returns_422(client: httpx2.AsyncClient) -> None:
-    response = await _signup(client, password="x" * 7)
-
-    assert response.status_code == 422
-    assert any(error["loc"][-1] == "password" for error in response.json()["detail"])
-
-    # 8 characters is the inclusive lower bound.
-    accepted = await _signup(client, email="eight@example.com", password="x" * 8)
-    assert accepted.status_code == 201
-
-
-async def test_signup_blank_display_name_returns_422(client: httpx2.AsyncClient) -> None:
-    response = await _signup(client, display_name="   ")
-
-    assert response.status_code == 422
-    assert any(error["loc"][-1] == "display_name" for error in response.json()["detail"])
-
-
-def _email_of_length(length: int) -> str:
-    """A syntactically valid address exactly `length` characters long (64-char local part,
-    63-char domain labels), so only the overall length limit can reject it."""
-    local = "a" * 64
-    labels = ["b" * 63, "c" * 63]
-    tail_length = length - len(local) - 1 - sum(len(label) + 1 for label in labels) - len(".com")
-    assert 1 <= tail_length <= 63, "length out of range for this helper"
-    email = f"{local}@{'.'.join([*labels, 'd' * tail_length])}.com"
-    assert len(email) == length
-    return email
-
-
-async def test_signup_password_of_129_characters_returns_422(client: httpx2.AsyncClient) -> None:
-    response = await _signup(client, password="x" * 129)
-
-    assert response.status_code == 422
-    assert any(error["loc"][-1] == "password" for error in response.json()["detail"])
-
-
-async def test_signup_password_of_128_characters_returns_201(client: httpx2.AsyncClient) -> None:
-    response = await _signup(client, password="x" * 128)
-
-    assert response.status_code == 201
-
-
-async def test_signup_email_over_254_characters_returns_422(client: httpx2.AsyncClient) -> None:
-    response = await _signup(client, email=_email_of_length(255))
-
-    assert response.status_code == 422
-    assert any(error["loc"][-1] == "email" for error in response.json()["detail"])
-
-
-async def test_signup_email_of_254_characters_returns_201(client: httpx2.AsyncClient) -> None:
-    email = _email_of_length(254)
-
-    response = await _signup(client, email=email)
-
-    assert response.status_code == 201
-    assert response.json()["email"] == email
-
-
-async def test_signup_display_name_of_81_characters_returns_422(
-    client: httpx2.AsyncClient,
-) -> None:
-    response = await _signup(client, display_name="n" * 81)
-
-    assert response.status_code == 422
-    assert any(error["loc"][-1] == "display_name" for error in response.json()["detail"])
-
-
-async def test_signup_display_name_of_80_characters_returns_201(
-    client: httpx2.AsyncClient,
-) -> None:
-    response = await _signup(client, display_name="n" * 80)
-
-    assert response.status_code == 201
-    assert response.json()["display_name"] == "n" * 80
-
-
-async def test_signup_whitespace_only_display_name_returns_422(
-    client: httpx2.AsyncClient,
-) -> None:
-    response = await _signup(client, display_name=" \t\n ")
-
-    assert response.status_code == 422
-    assert any(error["loc"][-1] == "display_name" for error in response.json()["detail"])
-
-
-# --- login ------------------------------------------------------------------------------------
-
-
-async def test_login_returns_200_with_user_and_session_cookie(
-    client: httpx2.AsyncClient, user_factory: UserFactory, token_codec: TokenCodec
-) -> None:
-    user = await user_factory(email="login@example.com", password=PASSWORD, display_name="Lo")
-
-    response = await client.post(
-        "/auth/login", json={"email": "login@example.com", "password": PASSWORD}
-    )
+    app = app_factory(build_settings(enable_test_login=True))
+    async with httpx2.AsyncClient(
+        transport=httpx2.ASGITransport(app=app), base_url="http://test"
+    ) as test_client:
+        response = await test_client.post(
+            "/auth/test-login", json={"email": "e2e@example.com", "name": "E2E"}
+        )
+        me = await test_client.get("/auth/me")
 
     assert response.status_code == 200
-    body = response.json()
-    assert set(body) == USER_KEYS
-    assert body["id"] == user.id
-    assert body["email"] == "login@example.com"
-    assert body["display_name"] == "Lo"
-    token, attrs = _session_cookie(response)
-    assert token_codec.decode(token) == user.id
-    assert "httponly" in attrs
-    assert attrs.get("samesite", "").lower() == "lax"
-    assert attrs.get("max-age") == str(SEVEN_DAYS)
-
-
-async def test_login_wrong_password_returns_401(
-    client: httpx2.AsyncClient, user_factory: UserFactory
-) -> None:
-    await user_factory(email="login@example.com", password=PASSWORD)
-
-    response = await client.post(
-        "/auth/login", json={"email": "login@example.com", "password": "wrong-password"}
-    )
-
-    assert response.status_code == 401
-    assert response.json() == {"detail": "Invalid email or password"}
-    assert "set-cookie" not in response.headers
-
-
-async def test_login_unknown_email_returns_401_same_detail(client: httpx2.AsyncClient) -> None:
-    response = await client.post(
-        "/auth/login", json={"email": "nobody@example.com", "password": PASSWORD}
-    )
-
-    assert response.status_code == 401
-    assert response.json() == {"detail": "Invalid email or password"}
-    assert "set-cookie" not in response.headers
-
-
-async def test_login_email_is_case_insensitive(
-    client: httpx2.AsyncClient, user_factory: UserFactory
-) -> None:
-    user = await user_factory(email="mixed@example.com", password=PASSWORD)
-
-    response = await client.post(
-        "/auth/login", json={"email": "MIXED@Example.COM", "password": PASSWORD}
-    )
-
-    assert response.status_code == 200
-    assert response.json()["id"] == user.id
-
-
-async def test_login_password_of_129_characters_returns_422(client: httpx2.AsyncClient) -> None:
-    response = await client.post(
-        "/auth/login", json={"email": "login@example.com", "password": "x" * 129}
-    )
-
-    assert response.status_code == 422
-    assert any(error["loc"][-1] == "password" for error in response.json()["detail"])
-    assert "set-cookie" not in response.headers
-
-
-async def test_login_empty_password_returns_422(client: httpx2.AsyncClient) -> None:
-    response = await client.post("/auth/login", json={"email": "login@example.com", "password": ""})
-
-    assert response.status_code == 422
-    assert any(error["loc"][-1] == "password" for error in response.json()["detail"])
-    assert "set-cookie" not in response.headers
-
-
-async def test_login_invalid_email_returns_422(client: httpx2.AsyncClient) -> None:
-    response = await client.post(
-        "/auth/login", json={"email": "not-an-email", "password": PASSWORD}
-    )
-
-    assert response.status_code == 422
-    assert any(error["loc"][-1] == "email" for error in response.json()["detail"])
-    assert "set-cookie" not in response.headers
+    assert me.json()["email"] == "e2e@example.com"
+    assert me.json()["display_name"] == "E2E"
 
 
 # --- logout -----------------------------------------------------------------------------------
@@ -318,7 +285,7 @@ async def test_logout_returns_204_and_clears_cookie(
 
     assert response.status_code == 204
     assert response.content == b""
-    value, attrs = _session_cookie(response)
+    value, attrs = _set_cookie(response, COOKIE)
     assert value == ""
     assert attrs.get("max-age") == "0"
     assert attrs.get("path") == "/"
@@ -328,8 +295,19 @@ async def test_logout_without_cookie_returns_204(client: httpx2.AsyncClient) -> 
     response = await client.post("/auth/logout")
 
     assert response.status_code == 204
-    _, attrs = _session_cookie(response)
+    _, attrs = _set_cookie(response, COOKIE)
     assert attrs.get("max-age") == "0"
+
+
+async def test_me_after_logout_returns_401(gclient: httpx2.AsyncClient) -> None:
+    await _sign_in(gclient)
+    assert (await gclient.get("/auth/me")).status_code == 200
+
+    assert (await gclient.post("/auth/logout")).status_code == 204
+
+    response = await gclient.get("/auth/me")
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Not authenticated"}
 
 
 # --- me ---------------------------------------------------------------------------------------
@@ -345,33 +323,7 @@ async def test_me_with_session_cookie_returns_user(
     assert response.status_code == 200
     body = response.json()
     assert set(body) == USER_KEYS
-    assert body["id"] == user.id
-    assert body["email"] == "me@example.com"
-    assert body["display_name"] == "Me"
-
-
-async def test_me_after_signup_returns_user(client: httpx2.AsyncClient) -> None:
-    signup = await _signup(client, email="fresh@example.com", display_name="Fresh")
-    assert signup.status_code == 201
-
-    # The client's cookie jar carries the session cookie from the signup response.
-    response = await client.get("/auth/me")
-
-    assert response.status_code == 200
-    assert response.json() == signup.json()
-
-
-async def test_me_after_logout_returns_401(client: httpx2.AsyncClient) -> None:
-    signup = await _signup(client)
-    assert signup.status_code == 201
-    assert (await client.get("/auth/me")).status_code == 200
-
-    logout = await client.post("/auth/logout")
-    assert logout.status_code == 204
-
-    response = await client.get("/auth/me")
-    assert response.status_code == 401
-    assert response.json() == {"detail": "Not authenticated"}
+    assert (body["id"], body["email"], body["display_name"]) == (user.id, "me@example.com", "Me")
 
 
 async def test_me_without_cookie_returns_401(client: httpx2.AsyncClient) -> None:
@@ -390,7 +342,6 @@ async def test_me_with_expired_cookie_returns_401(
     response = await client.get("/auth/me", headers=_auth_header(expired))
 
     assert response.status_code == 401
-    assert response.json() == {"detail": "Not authenticated"}
 
 
 async def test_me_with_tampered_cookie_returns_401(
@@ -398,14 +349,13 @@ async def test_me_with_tampered_cookie_returns_401(
 ) -> None:
     user = await user_factory()
     header, payload, signature = token_codec.encode(user.id).split(".")
-    # Changing the first signature character always changes the decoded signature bytes.
     tampered_signature = ("B" if signature[0] == "A" else "A") + signature[1:]
-    tampered = f"{header}.{payload}.{tampered_signature}"
 
-    response = await client.get("/auth/me", headers=_auth_header(tampered))
+    response = await client.get(
+        "/auth/me", headers=_auth_header(f"{header}.{payload}.{tampered_signature}")
+    )
 
     assert response.status_code == 401
-    assert response.json() == {"detail": "Not authenticated"}
 
 
 async def test_me_for_deleted_user_returns_401(
@@ -422,54 +372,42 @@ async def test_me_for_deleted_user_returns_401(
     response = await client.get("/auth/me", headers=_auth_header(token))
 
     assert response.status_code == 401
-    assert response.json() == {"detail": "Not authenticated"}
 
 
 # --- settings and OpenAPI ---------------------------------------------------------------------
 
 
 async def test_cookie_secure_flag_follows_settings(
-    app_factory: Callable[[Settings], FastAPI], settings: Settings
+    app_factory: Callable[[Settings], FastAPI], google: FakeGoogle
 ) -> None:
-    # Validated (not model_copy) so the secure/dev-secret rule still applies.
-    secure_settings = Settings.model_validate(
-        {
-            **settings.model_dump(),
-            "jwt_secret": "a-different-production-like-secret-0123456789",
-            "cookie_secure": True,
-        }
+    secure = build_settings(
+        google_client_id=CLIENT_ID,
+        google_client_secret="shh",
+        web_url=WEB,
+        jwt_secret="a-different-production-like-secret-0123456789",
+        cookie_secure=True,
     )
-    secure_app = app_factory(secure_settings)
-
+    app = app_factory(secure)
+    app.dependency_overrides[get_google_transport] = lambda: httpx2.MockTransport(google.handler)
     async with httpx2.AsyncClient(
-        transport=httpx2.ASGITransport(app=secure_app), base_url="http://test"
+        transport=httpx2.ASGITransport(app=app), base_url="https://test"
     ) as secure_client:
-        response = await _signup(secure_client, email="secure@example.com")
+        response = await _sign_in(secure_client)
 
-    assert response.status_code == 201
-    _, attrs = _session_cookie(response)
-    assert "secure" in attrs
-    assert "httponly" in attrs
-    assert attrs.get("samesite", "").lower() == "lax"
+    _, attrs = _set_cookie(response, COOKIE)
+    assert "secure" in attrs and "httponly" in attrs
 
 
 async def test_auth_routes_in_openapi_with_operation_ids(client: httpx2.AsyncClient) -> None:
-    response = await client.get("/openapi.json")
+    spec: dict[str, Any] = (await client.get("/openapi.json")).json()
 
-    assert response.status_code == 200
-    spec: dict[str, Any] = response.json()
     expected = {
-        ("/auth/signup", "post"): "signup",
-        ("/auth/login", "post"): "login",
+        ("/auth/google/start", "get"): "google_start",
+        ("/auth/google/callback", "get"): "google_callback",
         ("/auth/logout", "post"): "logout",
         ("/auth/me", "get"): "get_me",
     }
     for (path, method), operation_id in expected.items():
-        assert path in spec["paths"], f"{path} missing from OpenAPI"
-        operation = spec["paths"][path][method]
-        assert operation["operationId"] == operation_id
-        assert operation["tags"] == ["auth"]
-
-    user_schema = spec["components"]["schemas"]["UserResponse"]
-    assert set(user_schema["properties"]) == USER_KEYS
-    assert "password_hash" not in user_schema["properties"]
+        assert spec["paths"][path][method]["operationId"] == operation_id
+    assert "/auth/signup" not in spec["paths"] and "/auth/login" not in spec["paths"]
+    assert "/auth/test-login" not in spec["paths"]

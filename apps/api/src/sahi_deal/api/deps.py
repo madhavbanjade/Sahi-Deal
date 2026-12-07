@@ -18,6 +18,7 @@ response is sent: the transaction commits then, and an exception raised in the r
 from datetime import timedelta
 from typing import Annotated
 
+import httpx2
 from fastapi import Depends
 from fastapi.security import APIKeyCookie
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,20 +28,14 @@ from sahi_deal.db.models import User
 from sahi_deal.db.session import get_session
 from sahi_deal.services.auth import AuthService
 from sahi_deal.services.deals import DealService
-from sahi_deal.services.errors import NotAuthenticatedError
-from sahi_deal.services.security import PasswordHasher, TokenCodec
+from sahi_deal.services.errors import NotAuthenticatedError, ServiceUnavailableError
+from sahi_deal.services.google import GoogleOAuth
+from sahi_deal.services.security import TokenCodec
 
 # Reads the session cookie and documents it in OpenAPI. `auto_error=False`: a missing cookie
 # yields None and the caller decides whether that is an error. `api/auth.py` sets and clears the
 # cookie under the same `SESSION_COOKIE_NAME`.
 session_cookie = APIKeyCookie(name=SESSION_COOKIE_NAME, auto_error=False)
-
-_password_hasher = PasswordHasher()
-
-
-def get_password_hasher() -> PasswordHasher:
-    """The process-wide argon2 hasher (stateless, so it is shared)."""
-    return _password_hasher
 
 
 def get_token_codec(settings: Annotated[Settings, Depends(get_settings)]) -> TokenCodec:
@@ -55,11 +50,30 @@ def get_token_codec(settings: Annotated[Settings, Depends(get_settings)]) -> Tok
 def get_auth_service(
     # scope="function": commit (or roll back) before the response is sent; see the module docstring.
     session: Annotated[AsyncSession, Depends(get_session, scope="function")],
-    hasher: Annotated[PasswordHasher, Depends(get_password_hasher)],
     tokens: Annotated[TokenCodec, Depends(get_token_codec)],
 ) -> AuthService:
     """An `AuthService` bound to the request's session."""
-    return AuthService(session, hasher, tokens)
+    return AuthService(session, tokens)
+
+
+def get_google_transport() -> httpx2.AsyncBaseTransport | None:
+    """The HTTP transport for Google's token endpoint: the real network (tests override it)."""
+    return None
+
+
+def get_google_oauth(
+    settings: Annotated[Settings, Depends(get_settings)],
+    transport: Annotated[httpx2.AsyncBaseTransport | None, Depends(get_google_transport)],
+) -> GoogleOAuth:
+    """Raises `ServiceUnavailableError` (503) until the Google client id and secret are set."""
+    if not settings.google_client_id or settings.google_client_secret is None:
+        raise ServiceUnavailableError("Google sign-in is not set up")
+    return GoogleOAuth(
+        client_id=settings.google_client_id,
+        client_secret=settings.google_client_secret.get_secret_value(),
+        redirect_uri=settings.google_redirect_uri,
+        transport=transport,
+    )
 
 
 def get_deal_service(

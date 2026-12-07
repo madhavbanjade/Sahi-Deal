@@ -52,7 +52,7 @@ The web types are generated from the API's OpenAPI spec, in one direction only. 
 
 ## Data model (Postgres)
 
-- **users**: id, email (unique, citext), password_hash (argon2), display_name, created_at
+- **users**: id, email (unique, citext), google_sub (unique; null until the account signs in with Google), display_name, avatar_url, created_at
 - **categories**: id, slug (`clothing`, `food`, `electronics`, `beauty`), name
 - **stores**: id, name, slug, website_url, logo_url, area, scraper_key, scrape_interval_min, is_active
 - **products**: id, store_id, category_id, external_id, product_url, name, image_url, original_price, discounted_price, `discount_pct` (generated), currency `NPR`, is_active, first_seen_at, last_seen_at, `rating_avg`, `review_count` (stored on the row and updated when a review is written), `ends_at` (null: the UI shows "No end date"), description, details (jsonb)
@@ -71,7 +71,7 @@ The web types are generated from the API's OpenAPI spec, in one direction only. 
 ## Backend (FastAPI, OOP)
 
 - Layered design: routers → service classes → repository classes → SQLAlchemy async session (asyncpg). Pydantic v2 sits at the edges.
-- **Auth:** `/auth/signup`, `/auth/login`, `/auth/logout`, `/auth/me`. Passwords use argon2, and the session is one signed JWT (7-day expiry) in an httpOnly, SameSite=Lax cookie.
+- **Auth:** Google only. `/auth/google/start` redirects to Google; `/auth/google/callback` checks the state cookie, exchanges the code and signs the user in (matching by Google `sub`, then by verified email). Also `/auth/logout`, `/auth/me`. The session is one signed JWT (7-day expiry) in an httpOnly, SameSite=Lax cookie.
 - **Deals:** `GET /deals` takes:
   - `q`: trigram name search
   - filters: `category`, `store`, `min_price`, `max_price`, `min_discount`

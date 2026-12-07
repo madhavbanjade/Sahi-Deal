@@ -63,7 +63,7 @@ async def _product(
 
 
 async def _user(db: AsyncSession, email: str = "a@example.com") -> User:
-    user = User(email=email, password_hash="x", display_name="A")
+    user = User(email=email, display_name="A")
     db.add(user)
     await db.flush()
     return user
@@ -138,7 +138,7 @@ async def test_price_history_price_cannot_be_negative(db: AsyncSession) -> None:
 
 async def test_saved_offer_price_cannot_be_negative(db: AsyncSession) -> None:
     product = await _product(db)
-    user = User(email="a@example.com", password_hash="x", display_name="A")
+    user = User(email="a@example.com", display_name="A")
     db.add(user)
     await db.flush()
     db.add(SavedOffer(user_id=user.id, product_id=product.id, price_at_save=Decimal("-1")))

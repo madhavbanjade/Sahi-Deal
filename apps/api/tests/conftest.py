@@ -3,7 +3,7 @@
 - `migrated_db` / `db`: a migrated test database and a session rolled back after each test.
 - `settings`, `app_factory`, `app`, `client`: the API wired to the `db` session and to test
   settings (a known JWT secret, `cookie_secure=False`) through dependency overrides.
-- `user_factory`, `user_password`, `token_codec`: users and session tokens for auth tests.
+- `user_factory`, `token_codec`: users and session tokens for auth tests.
 
 Modules that may not exist yet (repositories, the auth router) are imported inside fixture
 bodies, so the test files still collect and each test fails on its own.
@@ -28,10 +28,9 @@ from sahi_deal.config import Settings, get_settings
 from sahi_deal.db.models import User
 from sahi_deal.db.session import get_session
 from sahi_deal.main import create_app
-from sahi_deal.services.security import PasswordHasher, TokenCodec
+from sahi_deal.services.security import TokenCodec
 
 TEST_JWT_SECRET = "test-only-jwt-secret-for-the-api-suite-0123456789"
-DEFAULT_USER_PASSWORD = "correct horse battery staple"
 
 API_DIR = Path(__file__).resolve().parents[1]
 
@@ -143,34 +142,32 @@ async def client(app: FastAPI) -> AsyncIterator[httpx2.AsyncClient]:
         yield http_client
 
 
-@pytest.fixture
-def user_password() -> str:
-    """The password `user_factory` gives users unless told otherwise."""
-    return DEFAULT_USER_PASSWORD
+_NO_SUB = object()
 
 
 @pytest.fixture
 def user_factory(db: AsyncSession) -> Callable[..., Awaitable[User]]:
-    """Async callable that creates a user through `UserRepository` with a real argon2 hash.
+    """Async callable that creates a (Google) user.
 
-    Keyword arguments: `email` (default: unique), `password` (default: `user_password`),
-    `display_name` (default: "Test User").
+    Keyword arguments: `email` (default: unique), `display_name` (default: "Test User"),
+    `google_sub` (default: unique; None for an account that has never signed in with Google).
     """
-    hasher = PasswordHasher()
 
     async def create(
         *,
         email: str | None = None,
-        password: str = DEFAULT_USER_PASSWORD,
         display_name: str = "Test User",
+        google_sub: object = _NO_SUB,
     ) -> User:
-        from sahi_deal.db.repositories.users import UserRepository
-
-        return await UserRepository(db).create(
+        user = User(
             email=email or f"user-{uuid4().hex[:12]}@example.com",
-            password_hash=hasher.hash(password),
             display_name=display_name,
+            google_sub=f"sub-{uuid4().hex}" if google_sub is _NO_SUB else google_sub,
         )
+        db.add(user)
+        await db.flush()
+        await db.refresh(user)
+        return user
 
     return create
 

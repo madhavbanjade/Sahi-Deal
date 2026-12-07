@@ -1,33 +1,8 @@
-"""Password hashing (argon2id) and the session token codec (signed JWT)."""
+"""The session token codec (signed JWT)."""
 
 from datetime import UTC, datetime, timedelta
 
-import argon2
 import jwt
-from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
-
-
-class PasswordHasher:
-    """Hashes and verifies passwords with argon2id (argon2-cffi's recommended parameters)."""
-
-    def __init__(self) -> None:
-        self._hasher = argon2.PasswordHasher()
-
-    def hash(self, password: str) -> str:
-        """Return an encoded argon2id hash (salt and parameters included) of `password`."""
-        return self._hasher.hash(password)
-
-    def verify(self, password_hash: str, password: str) -> bool:
-        """Return whether `password` matches `password_hash`; a malformed hash is a mismatch."""
-        try:
-            return self._hasher.verify(password_hash, password)
-        except (VerifyMismatchError, InvalidHashError, VerificationError):
-            return False
-
-    def needs_rehash(self, password_hash: str) -> bool:
-        """Return whether `password_hash` was made with parameters other than the current ones."""
-        return self._hasher.check_needs_rehash(password_hash)
-
 
 # Largest user id (the `users.id` BIGINT column) and its length in decimal digits.
 _MAX_USER_ID = 2**63 - 1
