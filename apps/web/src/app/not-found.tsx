@@ -72,7 +72,7 @@ async function Picks() {
   const { items } = await getDeals({ sort: "discount_desc", page_size: 4 });
   if (items.length === 0) return null;
   return (
-    <section className="mx-auto max-w-[1100px] px-4 pt-12 pb-[72px] sm:px-8">
+    <section className="mx-auto max-w-content px-4 pt-12 pb-[72px] sm:px-8">
       <h2 className="m-0 font-display text-[22px] font-medium">
         People are looking at these right now
       </h2>
@@ -111,7 +111,7 @@ export default function NotFound() {
   return (
     <SiteShell>
       <div className="border-b border-sand bg-cream-2">
-        <div className="mx-auto flex max-w-[1100px] flex-wrap items-center gap-x-[72px] gap-y-10 px-4 pt-[72px] pb-[88px] sm:px-8">
+        <div className="mx-auto flex max-w-content flex-wrap items-center gap-x-[72px] gap-y-10 px-4 pt-[72px] pb-[88px] sm:px-8">
           <div className="stage mx-auto flex-none">
             <div className="tilt [animation-duration:8s]">
               <Tag404 />

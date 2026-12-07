@@ -8,32 +8,18 @@ import {
   EndingSoon,
   HowItWorks,
 } from "@/components/home/sections";
-import type { Schemas } from "@/lib/api";
 import {
   CATEGORIES,
   getCategoryStats,
-  getCompare,
   getDeals,
   getPopularSearches,
   getSaleEvents,
   getStores,
   parseCategory,
+  pickCompare,
 } from "@/lib/deals";
 
 import Loading from "./loading";
-
-/** The first of `deals` that more than one shop sells, else the first that matched at all. */
-async function pickCompare(
-  deals: Schemas["DealResponse"][],
-): Promise<Schemas["CompareResponse"] | null> {
-  let fallback: Schemas["CompareResponse"] | null = null;
-  for (const d of deals) {
-    const c = await getCompare({ product_id: d.id });
-    if (c && c.offers.length > 1) return c;
-    fallback ??= c;
-  }
-  return fallback;
-}
 
 // Its own boundary, not only loading.tsx: navigations inside (site) keep that one mounted.
 export default function Home() {

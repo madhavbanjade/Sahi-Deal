@@ -77,6 +77,7 @@
   --empty-line: #d8cfbd; /* ended / no-end-date chip */
   --red-ink: #7d1d17;
   --on-forest-list: #d5e3de;
+  --tip-muted: #b9c4c0;
   --scrim: rgba(15, 26, 23, 0.55);
   /* Google's sign-in button spec */
   --google-line: #c9ccca;
@@ -155,6 +156,7 @@
   --color-empty-line: var(--empty-line);
   --color-red-ink: var(--red-ink);
   --color-on-forest-list: var(--on-forest-list);
+  --color-tip-muted: var(--tip-muted);
   --color-scrim: var(--scrim);
   --color-google-line: var(--google-line);
   --color-google-ink: var(--google-ink);
@@ -168,7 +170,6 @@
   --font-logo: var(--logo);
 
   /* The boards' widths and wide breakpoint (float cards and doodles appear at 1180px). */
-  --container-page: 80rem; /* 1280px header */
   --container-content: 75rem; /* 1200px sections */
   --breakpoint-wide: 73.75rem; /* 1180px */
 }

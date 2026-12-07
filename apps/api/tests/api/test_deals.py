@@ -497,7 +497,6 @@ async def test_a_search_is_logged_for_popular_searches(
     assert list(await db.scalars(select(SearchLog.q))) == ["running shoes"]
 
 
-
 async def test_a_search_with_no_results_is_not_logged(
     client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal
 ) -> None:
@@ -506,6 +505,7 @@ async def test_a_search_with_no_results_is_not_logged(
     await _ids(client, q="zzzqqq")
 
     assert list(await db.scalars(select(SearchLog.q))) == []
+
 
 # Redesign: category stats, shop counts, popular searches
 

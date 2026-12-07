@@ -15,11 +15,7 @@ export function AppShell({ header, footer, children }: AppShellProps) {
         Skip to content
       </a>
       {header}
-      <main
-        id="main"
-        tabIndex={-1}
-        className="flex-1 outline-none"
-      >
+      <main id="main" tabIndex={-1} className="flex-1 outline-none">
         {children}
       </main>
       {footer}

@@ -117,6 +117,19 @@ export async function getCompare(
   }
 }
 
+/** The first of `deals` that more than one shop sells, else the first that matched at all. */
+export async function pickCompare(
+  deals: Schemas["DealResponse"][],
+): Promise<Schemas["CompareResponse"] | null> {
+  let fallback: Schemas["CompareResponse"] | null = null;
+  for (const d of deals) {
+    const c = await getCompare({ product_id: d.id });
+    if (c && c.offers.length > 1) return c;
+    fallback ??= c;
+  }
+  return fallback;
+}
+
 /** The daily lowest price over the last 30 days. */
 export async function getPriceHistory(
   id: number,

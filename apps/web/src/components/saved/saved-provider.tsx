@@ -64,7 +64,16 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
       const { response } = await browserApi.PUT("/me/saved/{deal_id}", {
         params: { path: { deal_id: deal.id } },
       });
-      if (!response.ok) {
+      if (response.status === 401) {
+        // Clicked before the first load told us they're signed out.
+        setSaved(deal.id, false);
+        setSignedIn(false);
+        setDialog({
+          title: "Sign in to save this offer",
+          next: here({ save: String(deal.id) }),
+          failed: false,
+        });
+      } else if (!response.ok) {
         setSaved(deal.id, false);
         setToast({ kind: "error" });
       } else if (!quiet) setToast({ kind: "saved" });
@@ -120,7 +129,8 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
 
   const toggle = useCallback(
     (deal: Deal) => {
-      if (!signedIn) {
+      // null: still loading; save() asks for sign-in if the API says 401.
+      if (signedIn === false) {
         askSignIn(undefined, here({ save: String(deal.id) }));
         return;
       }

@@ -15,10 +15,10 @@ export async function SiteHeader() {
   ]);
   const sale = sales[0];
   return (
-    <header className="border-b border-forest-2 bg-forest text-white">
+    <header className="sticky top-0 z-30 border-b border-forest-2 bg-forest text-white">
       <nav
         aria-label="Main"
-        className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-x-6 gap-y-4 px-4 py-3.5 sm:px-8"
+        className="mx-auto flex max-w-content flex-wrap items-center justify-between gap-x-6 gap-y-4 px-4 py-3.5 sm:px-8"
       >
         <Logo />
         <ul className="m-0 flex list-none flex-wrap items-center justify-center p-0">

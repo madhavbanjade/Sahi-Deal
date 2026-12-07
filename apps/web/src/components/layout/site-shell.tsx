@@ -9,8 +9,8 @@ import { SavedProvider } from "@/components/saved/saved-provider";
 
 // Header and footer list categories and the running sale (60 s cache), so they stream like pages do.
 const headerFallback = (
-  <header className="border-b border-forest-2 bg-forest text-white">
-    <div className="mx-auto flex min-h-[70px] max-w-page items-center px-4 py-3.5 sm:px-8">
+  <header className="sticky top-0 z-30 border-b border-forest-2 bg-forest text-white">
+    <div className="mx-auto flex min-h-[70px] max-w-content items-center px-4 py-3.5 sm:px-8">
       <Logo />
     </div>
   </header>
