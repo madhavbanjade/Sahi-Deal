@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sahi_deal.db.models import Category, Product, Store
+from sahi_deal.db.models import Category, Product, SaleEvent, Store
 from sahi_deal.db.repositories.deals import DealRepository, DealSort
 from sahi_deal.services.errors import NotFoundError
 
@@ -41,6 +41,7 @@ class DealService:
         max_price: Decimal | None,
         min_discount: Decimal | None,
         ending_within_days: int | None,
+        sale: str | None,
         sort: DealSort,
         page: int,
         page_size: int,
@@ -59,6 +60,7 @@ class DealService:
             max_price=max_price,
             min_discount=min_discount,
             ending_within_days=ending_within_days,
+            sale=sale,
             sort=sort,
             offset=(page - 1) * page_size,
             limit=page_size,
@@ -106,3 +108,6 @@ class DealService:
         """The daily lowest price over the last 30 days across the product's compared offers."""
         _, offers = await self.compare(product_id=product_id, q=None)
         return await self._deals.daily_lowest([o.id for o in offers], HISTORY_DAYS)
+
+    async def sale_events(self, top: int) -> list[tuple[SaleEvent, int, list[Product]]]:
+        return await self._deals.running_sale_events(top)

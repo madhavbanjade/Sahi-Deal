@@ -81,6 +81,15 @@ class CompareResponse(BaseModel):
     offers: list[DealResponse]
 
 
+class SaleEventResponse(BaseModel):
+    slug: str
+    name: str
+    ends_at: datetime
+    store_count: int
+    deal_count: int
+    top_offers: list[DealResponse]
+
+
 class PricePoint(BaseModel):
     day: date
     price: Decimal
@@ -106,6 +115,7 @@ async def list_deals(
     max_price: Price = None,
     min_discount: Annotated[Decimal | None, Query(ge=0, le=100)] = None,
     ending_within_days: Annotated[int | None, Query(ge=1, le=30)] = None,
+    sale: Annotated[str | None, Query(max_length=80)] = None,
     sort: DealSort = "discount_desc",
     page: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 24,
@@ -119,6 +129,7 @@ async def list_deals(
         max_price=max_price,
         min_discount=min_discount,
         ending_within_days=ending_within_days,
+        sale=sale,
         sort=sort,
         page=page,
         page_size=page_size,
@@ -260,3 +271,24 @@ async def compare_prices(
 async def get_price_history(deal_id: DealId, deals: DealServiceDep) -> list[PricePoint]:
     """The lowest price across the compared shops for each of the last 30 days that has data."""
     return [PricePoint(day=d, price=p) for d, p in await deals.history(deal_id)]
+
+
+@router.get(
+    "/sale-events",
+    response_model=list[SaleEventResponse],
+    status_code=200,
+    operation_id="list_sale_events",
+)
+async def list_sale_events(deals: DealServiceDep) -> list[SaleEventResponse]:
+    """Sale events still running, ending soonest first, each with its 3 biggest discounts."""
+    return [
+        SaleEventResponse(
+            slug=e.slug,
+            name=e.name,
+            ends_at=e.ends_at,
+            store_count=len(e.stores),
+            deal_count=n,
+            top_offers=[DealResponse.model_validate(o) for o in offers],
+        )
+        for e, n, offers in await deals.sale_events(top=3)
+    ]

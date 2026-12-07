@@ -17,9 +17,17 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import InstrumentedAttribute, contains_eager
+from sqlalchemy.orm import InstrumentedAttribute, contains_eager, selectinload
 
-from sahi_deal.db.models import Category, PriceHistory, Product, SearchLog, Store
+from sahi_deal.db.models import (
+    Category,
+    PriceHistory,
+    Product,
+    SaleEvent,
+    SaleEventStore,
+    SearchLog,
+    Store,
+)
 from sahi_deal.db.repositories.products import KATHMANDU_TODAY
 
 # Two names this similar (pg_trgm `similarity`) are taken as the same product in another shop.
@@ -58,6 +66,20 @@ def _deal_conditions() -> tuple[ColumnElement[bool] | InstrumentedAttribute[bool
     )
 
 
+def _running_sale_store_ids(slug: str | None = None, event_id: int | None = None) -> Select[int]:
+    """Store ids in a sale event that has not ended, chosen by slug or id."""
+    stmt = (
+        select(SaleEventStore.store_id)
+        .join(SaleEvent, SaleEvent.id == SaleEventStore.sale_event_id)
+        .where(SaleEvent.ends_at > func.now())
+    )
+    if slug is not None:
+        stmt = stmt.where(SaleEvent.slug == slug)
+    if event_id is not None:
+        stmt = stmt.where(SaleEvent.id == event_id)
+    return stmt
+
+
 def _deals() -> Select[Product]:
     """Products that show as deals, with store and category loaded."""
     return (
@@ -92,6 +114,7 @@ class DealRepository:
         max_price: Decimal | None,
         min_discount: Decimal | None,
         ending_within_days: int | None,
+        sale: str | None,
         sort: DealSort,
         offset: int,
         limit: int,
@@ -118,6 +141,8 @@ class DealRepository:
             stmt = stmt.where(Product.discounted_price <= max_price)
         if min_discount is not None:
             stmt = stmt.where(Product.discount_pct >= min_discount)
+        if sale:
+            stmt = stmt.where(Product.store_id.in_(_running_sale_store_ids(sale)))
         if ending_within_days is not None:
             stmt = stmt.where(Product.ends_at <= func.now() + ending_within_days * _DAY)
 
@@ -240,3 +265,23 @@ class DealRepository:
             .order_by(PriceHistory.day)
         )
         return [(d, p) for d, p in rows]
+
+    async def running_sale_events(self, top: int) -> list[tuple[SaleEvent, int, list[Product]]]:
+        """Sale events not yet ended, soonest end first: each with its deal count and top deals."""
+        events = await self._session.scalars(
+            select(SaleEvent)
+            .options(selectinload(SaleEvent.stores))
+            .where(SaleEvent.ends_at > func.now())
+            .order_by(SaleEvent.ends_at, SaleEvent.id)
+        )
+        result: list[tuple[SaleEvent, int, list[Product]]] = []
+        for event in events:
+            stmt = _deals().where(Product.store_id.in_(_running_sale_store_ids(event_id=event.id)))
+            count = await self._session.scalar(
+                stmt.with_only_columns(func.count(), maintain_column_froms=True)
+            )
+            offers = await self._session.scalars(
+                stmt.order_by(*_ORDER_BY["discount_desc"]).limit(top)
+            )
+            result.append((event, count or 0, list(offers)))
+        return result

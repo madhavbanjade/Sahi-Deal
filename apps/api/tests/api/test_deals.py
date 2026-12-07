@@ -10,7 +10,14 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sahi_deal.db.models import Category, PriceHistory, Product, SearchLog, Store
+from sahi_deal.db.models import (
+    Category,
+    PriceHistory,
+    Product,
+    SaleEvent,
+    SearchLog,
+    Store,
+)
 
 MakeDeal = Callable[..., Awaitable[Product]]
 
@@ -631,3 +638,52 @@ async def test_history_is_the_daily_lowest_across_matched_shops(
         {"day": d1.isoformat(), "price": "2900.00"},
         {"day": d2.isoformat(), "price": "2800.00"},
     ]
+
+
+# Redesign: sale events
+
+
+async def _event(
+    db: AsyncSession, now: datetime, slug: str, stores: list[Store], ends_in_days: float
+) -> SaleEvent:
+    event = SaleEvent(
+        slug=slug, name=slug.title(), ends_at=now + timedelta(days=ends_in_days), stores=stores
+    )
+    db.add(event)
+    await db.flush()
+    return event
+
+
+async def test_sale_events_list_running_events_with_their_top_offers(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal, store: Store, now: datetime
+) -> None:
+    beta = await _store(db, "beta")
+    big = await make_deal("Big", original="1000", discounted="500")
+    small = await make_deal("Small", original="1000", discounted="900")
+    await make_deal("Elsewhere", original="1000", discounted="100", in_store=beta)
+    await _event(db, now, "winter", [store], ends_in_days=2)
+    await _event(db, now, "year-end", [store, beta], ends_in_days=6)
+    await _event(db, now, "ended", [store], ends_in_days=-1)
+
+    response = await client.get("/sale-events")
+
+    assert response.status_code == 200
+    events = response.json()
+    assert [e["slug"] for e in events] == ["winter", "year-end"]
+    winter = events[0]
+    assert (winter["name"], winter["store_count"], winter["deal_count"]) == ("Winter", 1, 2)
+    assert [o["id"] for o in winter["top_offers"]] == [big.id, small.id]
+    assert events[1]["deal_count"] == 3
+
+
+async def test_deals_filter_by_sale_event(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal, store: Store, now: datetime
+) -> None:
+    beta = await _store(db, "beta")
+    inside = await make_deal("In")
+    await make_deal("Out", in_store=beta)
+    await _event(db, now, "winter", [store], ends_in_days=2)
+    await _event(db, now, "ended", [beta], ends_in_days=-1)
+
+    assert await _ids(client, sale="winter") == [inside.id]
+    assert await _ids(client, sale="ended") == []
