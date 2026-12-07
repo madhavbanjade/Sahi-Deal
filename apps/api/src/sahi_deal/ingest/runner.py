@@ -40,6 +40,7 @@ async def ingest(session: AsyncSession, store_id: int, products: list[ScrapedPro
     products_repo = ProductRepository(session)
     await products_repo.upsert_scraped(store_id, rows)
     await products_repo.deactivate_missing(store_id, list(by_id))
+    await products_repo.record_prices(store_id)
     return len(rows)
 
 

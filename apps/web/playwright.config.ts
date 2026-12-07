@@ -37,6 +37,8 @@ export default defineConfig({
       env: {
         DATABASE_URL: databaseUrl,
         CORS_ORIGINS: JSON.stringify([`http://localhost:${WEB_PORT}`]),
+        // POST /auth/test-login: sign in without Google (saved.spec.ts).
+        ENABLE_TEST_LOGIN: "true",
       },
       // Locally, an existing server on this port is reused as-is (3100/8100).
       reuseExistingServer: !process.env.CI,

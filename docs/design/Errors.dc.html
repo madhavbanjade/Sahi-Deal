@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Error messages</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&amp;family=Bricolage+Grotesque:opsz,wght@12..96,400..700&amp;family=DM+Sans:opsz,wght@9..40,400..700&amp;display=swap" rel="stylesheet">
+        <style>
+          :root {
+            --bg: #f7f6f1;
+            --surface: #ffffff;
+            --line: #e6e4dc;
+            --ink: #14211e;
+            --muted: #55625e;
+            --forest: #0f3b33;
+            --forest-2: #16493f;
+            --green: #127a63;
+            --green-hi: #0e6a55;
+            --mint: #e3f0ea;
+            --mustard: #f3b63f;
+            --mustard-ink: #3a2a05;
+            --mustard-soft: #fcefd2;
+            --red: #b3261e;
+            --red-soft: #fbe4e1;
+            --night: #16201e;
+            --display: "Bricolage Grotesque", system-ui, sans-serif;
+            --body: "DM Sans", system-ui, sans-serif;--logo:"Fredoka",system-ui,sans-serif;
+          }
+          html,
+          body {
+            overflow-x: clip;
+          }
+          body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: var(--body);
+          }
+          a {
+            color: inherit;
+          }
+          a:focus-visible,
+          button:focus-visible,
+          input:focus-visible {
+            outline: 3px solid var(--mustard);
+            outline-offset: 2px;
+          }
+          .btn {
+            transition:
+              background-color 0.15s ease-out,
+              transform 0.1s ease-out;
+          }
+          .btn:active {
+            transform: translateY(1px);
+          }
+          .btn-g:hover {
+            background: var(--green-hi) !important;
+          }
+          .btn-o:hover {
+            background: var(--mint) !important;
+          }
+          .lift {
+            transition:
+              transform 0.2s ease-out,
+              border-color 0.2s ease-out;
+          }
+          .lift:hover {
+            transform: translateY(-4px);
+            border-color: var(--green) !important;
+          }
+          .rise {
+            animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+          }
+          .d1 {
+            animation-delay: 0.08s;
+          }
+          .d2 {
+            animation-delay: 0.16s;
+          }
+          .d3 {
+            animation-delay: 0.24s;
+          }
+          .d4 {
+            animation-delay: 0.32s;
+          }
+          .row {
+            animation: slide 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+          }
+          .drift {
+            animation: drift 9s ease-in-out infinite alternate;
+          }
+          .drift2 {
+            animation-duration: 12s;
+            animation-direction: alternate-reverse;
+          }
+          .tick {
+            stroke-dasharray: 40;
+            animation: draw 0.8s 0.4s ease-out both;
+          }
+          .coin{animation:fall linear infinite}
+          .flip{animation:flip 2.6s ease-in-out infinite}
+          .floatup{animation:floatup linear infinite}
+          .belt{animation:belt 38s linear infinite}
+          @keyframes fall{from{transform:translateY(-720px)}to{transform:translateY(720px)}}
+          @keyframes flip{50%{transform:scaleX(.25)}}
+          @keyframes floatup{from{transform:translateY(0) rotate(-10deg);opacity:0}12%{opacity:1}85%{opacity:1}to{transform:translateY(-640px) rotate(10deg);opacity:0}}
+          @keyframes belt{to{transform:translateX(-50%)}}
+          .bob{animation:bob 5s ease-in-out infinite alternate}
+          @keyframes bob{to{translate:0 -14px}}
+          .float-card{display:none}
+          @media (min-width:1180px){.float-card{display:block}}
+          .squig path{stroke-dasharray:420;animation:squig 1.1s .7s ease-out both}
+          @keyframes squig{from{stroke-dashoffset:420}}
+          .stage{perspective:700px}
+          .tilt{transform-style:preserve-3d;animation:tilt 6s ease-in-out infinite alternate}
+          @keyframes tilt{from{transform:rotateY(-24deg) rotateX(12deg) translateY(0)}to{transform:rotateY(24deg) rotateX(-8deg) translateY(-10px)}}
+          .ink{stroke-dasharray:700;animation:ink 2.4s .3s ease-out both}
+          @keyframes ink{from{stroke-dashoffset:700}}
+          .fillin{animation:fillin .9s 1.5s ease-out both}
+          @keyframes fillin{from{opacity:0}}
+          .twinkle{transform-box:fill-box;transform-origin:center;animation:twinkle 2.4s ease-in-out infinite}
+          @keyframes twinkle{50%{transform:scale(.45) rotate(45deg);opacity:.35}}
+          .doodle{display:none}
+          @media (min-width:1180px){.doodle{display:block}}
+          .cycle{opacity:0;animation:cycle 12s ease-in-out infinite both}
+          @keyframes cycle{0%{opacity:0;transform:translateY(22px) scale(.96)}4%{opacity:1;transform:none}30%{opacity:1;transform:none}35%{opacity:0;transform:translateY(-22px) scale(.96)}100%{opacity:0;transform:translateY(-22px)}}
+          .pulse{animation:pulse 1.6s ease-in-out infinite}
+          @keyframes pulse{50%{opacity:.3;transform:scale(.7)}}
+          .logo-bounce{animation:lbounce 1.4s ease-in-out infinite}
+          @keyframes lbounce{50%{transform:translateY(-4px)}}
+          .logo-zap{animation:lzap 2s ease-in-out infinite}
+          @keyframes lzap{0%,70%,100%{transform:scale(1)}80%{transform:scale(1.18) rotate(-8deg)}90%{transform:scale(.95)}}
+          .logo-wiggle{animation:lwiggle 1.8s ease-in-out infinite}
+          @keyframes lwiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+          .logo-spin svg{animation:lspin 5s linear infinite}
+          @keyframes lspin{to{transform:rotate(360deg)}}
+          .logo-swing{transform-origin:50% 0;animation:lswing 2.2s ease-in-out infinite}
+          @keyframes lswing{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+          .navlink{transition:background-color .15s ease-out,color .15s ease-out}
+          .navlink:hover{background:var(--forest-2)}
+          .navhot{animation:hotglow 2.4s ease-in-out infinite}
+          .navhot:hover{background:#ffc95c !important}
+          @keyframes hotglow{50%{box-shadow:0 0 0 6px rgba(243,182,63,.18)}}
+          .savebtn:hover{background:#a83d10 !important}
+          .cattab{transition:color .15s ease-out}
+          .cattab:hover{color:var(--ink) !important}
+          .peek .peekname{text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:text-decoration-color .15s ease-out}
+          .peek:hover .peekname{text-decoration-color:currentColor}
+          .textlink:hover{color:var(--ink) !important}
+          .textlink:hover{text-decoration-thickness:3px !important}
+          .shot svg{transition:transform .35s ease-out}
+          a:hover .shot svg,.lift:hover .shot svg{transform:scale(1.06) rotate(-2deg)}
+          .flink{transition:color .15s ease-out}
+          .flink:hover{color:var(--mustard) !important;text-decoration:underline !important;text-underline-offset:4px}
+          .fsocial:hover{border-color:var(--mustard) !important;color:var(--mustard) !important}
+          .fbtn:hover{background:#ffc95c !important}
+          .bfrow{transition:background-color .15s ease-out}
+          .bfrow:hover{background:#FFF4E0}
+          .bflink:hover{text-decoration:underline !important;text-underline-offset:5px}
+          .caret{animation:caret 1s steps(1) infinite}
+          @keyframes caret{50%{opacity:0}}
+          .salerow{transition:background-color .15s ease-out,border-color .15s ease-out}
+          .salerow:hover{border-color:#4a5a56 !important}
+          .gobtn:hover{background:var(--green-hi) !important}
+          .ghost:hover{background:var(--ink) !important;color:#ffffff !important}
+          .srow{transition:background-color .15s ease-out}
+          .srow:hover{background:#FFF8EC}
+          .xbtn:hover{color:var(--red) !important;background:var(--red-soft) !important}
+          .tlink:hover{text-decoration-thickness:3px !important}
+          .swingtag{transform-origin:50% 8%;animation:swingtag 3.2s ease-in-out infinite}
+          @keyframes swingtag{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+          @keyframes rise {
+            from {
+              opacity: 0;
+              transform: translateY(18px);
+            }
+          }
+          @keyframes slide {
+            from {
+              opacity: 0;
+              transform: translateX(-16px);
+            }
+          }
+          @keyframes drift {
+            to {
+              transform: translate(18px, -22px) rotate(8deg);
+            }
+          }
+          @keyframes draw {
+            from {
+              stroke-dashoffset: 40;
+            }
+          }
+          .swing{transform-box:fill-box;transform-origin:20% 30%;animation:swing 1.6s .5s cubic-bezier(.3,1.6,.5,1) both}@keyframes swing{from{transform:rotate(18deg)}}.btn-d:hover{background:var(--forest-2) !important}
+          @media (prefers-reduced-motion: reduce) {
+            .cycle:first-child { opacity: 1 !important; }
+            * {
+              animation: none !important;
+              transition: none !important;
+            }
+          }
+        </style>
+      </helmet>
+      <div style="width: 1440px; box-sizing: border-box; padding: 64px 72px 72px; background: var(--bg)">
+        <h1 style="margin: 0; font: 500 44px/1.1 var(--display); letter-spacing: -0.02em">Error and status messages</h1>
+        <p style="margin: 10px 0 0; max-width: 64ch; font-size: 17px; line-height: 1.55; color: var(--muted)">How Sahi Deal talks when something goes wrong: say what happened in plain words, say whose problem it is, and always give one clear next step.</p>
+        <div style="margin-top: 40px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 24px">
+          <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+            <figcaption style="font: 600 13px var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted)">No search results</figcaption>
+            <div style="flex: 1; padding: 24px; border-radius: 18px; background: #ffffff; border: 1px solid var(--line)"><p style="margin: 0; font-size: 14px; color: var(--muted)">Results for "iphone 18 pro max"</p>
+   <h3 style="margin: 8px 0 0; font: 500 22px var(--display)">No offers for this yet.</h3>
+   <p style="margin: 8px 0 0; color: var(--muted); line-height: 1.55">No shop we track is selling it on sale right now. Check the spelling, or try something broader.</p>
+   <p style="margin: 14px 0 0; font-size: 14px">Try: <a href="#">iphone</a>, <a href="#">5G phones</a>, <a href="#">Phone Bazaar offers</a></p></div>
+          </figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+            <figcaption style="font: 600 13px var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted)">Offer ended</figcaption>
+            <div style="flex: 1; padding: 24px; border-radius: 18px; background: #ffffff; border: 1px solid var(--line)"><div style="display: flex; gap: 12px; padding: 14px 16px; border-radius: 12px; background: #f1eee7"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; color: var(--muted)"><path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M12 11v6 M12 7.5h.01" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"></path></svg><div><b style="font-weight: 600">This offer ended on [DATE].</b><p style="margin: 4px 0 0; font-size: 14px; color: var(--muted); line-height: 1.5">Kapadaa no longer sells the kurta set at Rs 1,850. The cheapest price now is Rs 2,050 at Mudita.</p></div></div>
+   <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px"><button type="button" class="btn gobtn" style="min-height: 42px; padding: 0 16px; border-radius: 10px; font: 600 15px var(--display); cursor: pointer; border: 1px solid var(--green); background: var(--green); color: #ffffff">See today's prices</button><button type="button" class="btn ghost" style="min-height: 42px; padding: 0 16px; border-radius: 10px; font: 600 15px var(--display); cursor: pointer; border: 1px solid var(--ink); background: transparent; color: var(--ink)">Similar offers</button></div></div>
+          </figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+            <figcaption style="font: 600 13px var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted)">Shop not responding</figcaption>
+            <div style="flex: 1; padding: 24px; border-radius: 18px; background: #ffffff; border: 1px solid var(--line)"><div style="display: flex; gap: 12px"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; color: #b26a00"><path d="M12 3l10 18H2z M12 10v5 M12 18h.01" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"></path></svg><div><h3 style="margin: 0; font: 500 20px var(--display)">Kapadaa's website isn't answering.</h3><p style="margin: 6px 0 0; color: var(--muted); line-height: 1.55">It's a problem on their side, not yours. The price we last saw was Rs 1,850, two hours ago.</p></div></div>
+   <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px"><button type="button" class="btn gobtn" style="min-height: 42px; padding: 0 16px; border-radius: 10px; font: 600 15px var(--display); cursor: pointer; border: 1px solid var(--green); background: var(--green); color: #ffffff">Try again</button><button type="button" class="btn ghost" style="min-height: 42px; padding: 0 16px; border-radius: 10px; font: 600 15px var(--display); cursor: pointer; border: 1px solid var(--ink); background: transparent; color: var(--ink)">Other shops</button></div></div>
+          </figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+            <figcaption style="font: 600 13px var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted)">Price changed</figcaption>
+            <div style="flex: 1; padding: 24px; border-radius: 18px; background: #ffffff; border: 1px solid var(--line)"><div style="display: flex; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--mustard-soft); border: 1px solid #f0d48f"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; color: #7A4F06"><path d="M12 3l10 18H2z M12 10v5 M12 18h.01" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"></path></svg><div><b style="font-weight: 600">The price went up since our last check.</b><p style="margin: 4px 0 0; font-size: 14px; color: #5c4210; line-height: 1.5">Rs 1,850 two hours ago, now <b>Rs 2,050</b> on Kapadaa. Mudita still has it for Rs 2,050 too.</p></div></div></div>
+          </figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+            <figcaption style="font: 600 13px var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted)">Something went wrong</figcaption>
+            <div style="flex: 1; padding: 24px; border-radius: 18px; background: #ffffff; border: 1px solid var(--line)"><h3 style="margin: 0; font: 500 22px var(--display)">We couldn't load the offers.</h3>
+   <p style="margin: 8px 0 0; color: var(--muted); line-height: 1.55">Something broke on our side. Try again in a moment. If it keeps happening, tell us and quote the code below.</p>
+   <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px"><button type="button" class="btn gobtn" style="min-height: 42px; padding: 0 16px; border-radius: 10px; font: 600 15px var(--display); cursor: pointer; border: 1px solid var(--green); background: var(--green); color: #ffffff">Try again</button><code style="font-size: 13px; color: var(--muted)">Error 500, ref 7F3K-29</code></div></div>
+          </figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+            <figcaption style="font: 600 13px var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted)">Offline</figcaption>
+            <div style="flex: 1; padding: 24px; border-radius: 18px; background: #ffffff; border: 1px solid var(--line)"><div role="status" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--ink); color: #ffffff"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; color: var(--mustard)"><path d="M2 8.5a15 15 0 0 1 20 0 M5 12a10 10 0 0 1 14 0 M8.5 15.5a5 5 0 0 1 7 0 M12 19h.01 M3 3l18 18" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"></path></svg><span style="flex: 1; font-size: 15px">You're offline. Prices on this page may be out of date.</span><button type="button" style="min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--mustard); font: 600 14px var(--display); cursor: pointer">Retry</button></div>
+   <p style="margin: 12px 0 0; font-size: 14px; color: var(--muted)">Shown as a bar at the bottom of the screen until the connection is back.</p></div>
+          </figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+            <figcaption style="font: 600 13px var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted)">Form errors</figcaption>
+            <div style="flex: 1; padding: 24px; border-radius: 18px; background: #ffffff; border: 1px solid var(--line)"><label for="ee" style="display: block; font-size: 14px; font-weight: 600">Email</label>
+   <input id="ee" value="ram@gmail" aria-invalid="true" aria-describedby="ee-msg" style="margin-top: 6px; width: 100%; box-sizing: border-box; height: 46px; padding: 0 14px; border: 1.5px solid var(--red); border-radius: 10px; background: #fffafa; color: var(--ink); font: 400 16px var(--body)" />
+   <p id="ee-msg" style="margin: 6px 0 0; display: flex; gap: 6px; font-size: 14px; color: var(--red)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; color: var(--red)"><path d="M12 3l10 18H2z M12 10v5 M12 18h.01" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"></path></svg>Add the end of your email, like ram@gmail.com</p>
+   <label for="pp" style="display: block; margin-top: 14px; font-size: 14px; font-weight: 600">Alert me below (Rs)</label>
+   <input id="pp" value="abc" aria-invalid="true" aria-describedby="pp-msg" style="margin-top: 6px; width: 100%; box-sizing: border-box; height: 46px; padding: 0 14px; border: 1.5px solid var(--red); border-radius: 10px; background: #fffafa; color: var(--ink); font: 400 16px var(--body)" />
+   <p id="pp-msg" style="margin: 6px 0 0; font-size: 14px; color: var(--red)">Use numbers only, like 2700</p></div>
+          </figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+            <figcaption style="font: 600 13px var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted)">Saved toast</figcaption>
+            <div style="flex: 1; padding: 24px; border-radius: 18px; background: #ffffff; border: 1px solid var(--line)"><div style="display: flex; flex-direction: column; gap: 10px">
+   <div role="status" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 16px; border-radius: 12px; background: var(--ink); color: #ffffff; font-size: 15px"><span style="flex: 1">Saved. We'll tell you if the price drops.</span><a href="Saved.dc.html" style="color: var(--mustard); font-weight: 600">View saved</a></div>
+   <div role="status" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 16px; border-radius: 12px; background: var(--ink); color: #ffffff; font-size: 15px"><span style="flex: 1">Removed from saved offers.</span><button type="button" style="min-height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--mustard); color: var(--mustard-ink); font: 600 14px var(--display); cursor: pointer">Undo</button></div></div></div>
+          </figure>
+        </div>
+      </div>
+    </x-dc>
+    <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+      class Component extends DCLogic { renderVals() { return {}; } }
+    </script>
+  </body>
+</html>

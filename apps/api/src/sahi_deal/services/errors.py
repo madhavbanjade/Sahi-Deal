@@ -21,12 +21,6 @@ class NotAuthenticatedError(DomainError):
     default_detail = "Not authenticated"
 
 
-class InvalidCredentialsError(NotAuthenticatedError):
-    """Email or password is wrong (401). Never says which one."""
-
-    default_detail = "Invalid email or password"
-
-
 class ForbiddenError(DomainError):
     """Signed in, but not allowed to act on this resource (403)."""
 
@@ -45,7 +39,7 @@ class ConflictError(DomainError):
     default_detail = "Conflict with existing data"
 
 
-class EmailTakenError(ConflictError):
-    """An account with this email already exists (409)."""
+class ServiceUnavailableError(DomainError):
+    """A feature is not configured on this server (503)."""
 
-    default_detail = "Email is already registered"
+    default_detail = "Service unavailable"

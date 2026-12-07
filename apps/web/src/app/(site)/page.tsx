@@ -1,30 +1,73 @@
 import { Suspense } from "react";
 
-import { CategoryTiles } from "@/components/home/category-tiles";
+import { CategoryExplorer } from "@/components/home/category-explorer";
 import { Hero } from "@/components/home/hero";
+import { SalesRunning } from "@/components/home/sales-running";
 import {
-  TopDiscounts,
-  TopDiscountsHeader,
-  TopDiscountsSkeleton,
-} from "@/components/home/top-discounts";
-import { Container } from "@/components/layout/container";
+  CompareBlock,
+  EndingSoon,
+  HowItWorks,
+} from "@/components/home/sections";
+import {
+  CATEGORIES,
+  getCategoryStats,
+  getDeals,
+  getPopularSearches,
+  getSaleEvents,
+  getStores,
+  parseCategory,
+  pickCompare,
+} from "@/lib/deals";
 
+import Loading from "./loading";
+
+// Its own boundary, not only loading.tsx: navigations inside (site) keep that one mounted.
 export default function Home() {
   return (
+    <Suspense fallback={<Loading />}>
+      <HomeView />
+    </Suspense>
+  );
+}
+
+async function HomeView() {
+  const [popular, top, stores, stats, ending, sales] = await Promise.all([
+    getPopularSearches(4),
+    getDeals({ sort: "discount_desc", page_size: 6 }),
+    getStores(),
+    getCategoryStats(),
+    getDeals({ sort: "ending_soon", ending_within_days: 30, page_size: 8 }),
+    getSaleEvents(),
+  ]);
+  const [explorer, compare] = await Promise.all([
+    Promise.all(
+      stats.map(async (c) => {
+        const slug = parseCategory(c.slug);
+        const deals = slug
+          ? (await getDeals({ category: slug, page_size: 4 })).items
+          : [];
+        return { ...c, blurb: slug ? CATEGORIES[slug].blurb : "", deals };
+      }),
+    ),
+    pickCompare(top.items),
+  ]);
+  // Until people have searched, suggest the categories themselves.
+  const chips =
+    popular.length > 0 ? popular : stats.map((c) => c.name).slice(0, 4);
+
+  return (
     <>
-      <Hero />
-      <Container className="flex flex-col gap-10 pt-10 pb-12 sm:gap-16 sm:pt-12 sm:pb-18">
-        <CategoryTiles />
-        <section
-          aria-labelledby="top-discounts-title"
-          className="flex flex-col gap-5"
-        >
-          <TopDiscountsHeader />
-          <Suspense fallback={<TopDiscountsSkeleton />}>
-            <TopDiscounts />
-          </Suspense>
-        </section>
-      </Container>
+      <Hero popular={chips} top={top.items} stores={stores} />
+      <div className="mx-auto max-w-content px-4 sm:px-8">
+        <CategoryExplorer categories={explorer} />
+        {compare ? <CompareBlock compare={compare} /> : null}
+        {ending.items.length > 0 ? <EndingSoon deals={ending.items} /> : null}
+        {sales.length > 0 ? <SalesRunning events={sales} /> : null}
+        <HowItWorks
+          term={(chips[0] ?? "running shoes").toLowerCase()}
+          offers={compare?.offers ?? top.items.slice(0, 3)}
+        />
+      </div>
     </>
   );
 }

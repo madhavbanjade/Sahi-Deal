@@ -2,12 +2,13 @@
 
 from typing import Any
 
-from sqlalchemy import String, all_, bindparam, func, update
+from sqlalchemy import String, all_, bindparam, func, select, update
 from sqlalchemy.dialects.postgresql import ARRAY, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sahi_deal.db.models import Product
+from sahi_deal.db.models import PriceHistory, Product
 
+KATHMANDU_TODAY = func.date(func.timezone("Asia/Kathmandu", func.now()))
 # Keeps each INSERT well under Postgres' 32,767 bind-parameter limit.
 _BATCH = 1000
 _SCRAPED_FIELDS = (
@@ -56,4 +57,19 @@ class ProductRepository:
                 != all_(bindparam("seen", seen_external_ids, type_=ARRAY(String))),
             )
             .values(is_active=False)
+        )
+
+    async def record_prices(self, store_id: int) -> None:
+        """Keep today's (Kathmandu date) lowest price for each of the store's active products."""
+        stmt = insert(PriceHistory).from_select(
+            ["product_id", "day", "price"],
+            select(Product.id, KATHMANDU_TODAY, Product.discounted_price).where(
+                Product.store_id == store_id, Product.is_active
+            ),
+        )
+        await self._session.execute(
+            stmt.on_conflict_do_update(
+                index_elements=[PriceHistory.product_id, PriceHistory.day],
+                set_={"price": func.least(PriceHistory.price, stmt.excluded.price)},
+            )
         )

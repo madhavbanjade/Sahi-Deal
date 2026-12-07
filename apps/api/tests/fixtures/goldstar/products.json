@@ -1,0 +1,56 @@
+[
+  {
+    "id": 27299,
+    "name": "G10 L2102",
+    "permalink": "https://goldstarshoes.com/product/g10-l2102/",
+    "is_in_stock": true,
+    "prices": {
+      "price": "3500",
+      "regular_price": "3500",
+      "sale_price": "3500",
+      "currency_code": "NPR",
+      "currency_minor_unit": 0
+    },
+    "images": [
+      {
+        "src": "https://goldstarshoes.com/wp-content/uploads/2025/09/C_M09747-2-1-scaled-2.webp"
+      }
+    ]
+  },
+  {
+    "id": 27281,
+    "name": "AX -3",
+    "permalink": "https://goldstarshoes.com/product/ax-1/",
+    "is_in_stock": true,
+    "prices": {
+      "price": "2000",
+      "regular_price": "2700",
+      "sale_price": "2000",
+      "currency_code": "NPR",
+      "currency_minor_unit": 0
+    },
+    "images": [
+      {
+        "src": "https://goldstarshoes.com/wp-content/uploads/2025/09/C_M09551-2-1-1-scaled.webp"
+      }
+    ]
+  },
+  {
+    "id": 22962,
+    "name": "AX-1/A",
+    "permalink": "https://goldstarshoes.com/product/ax-1-a-coffee/",
+    "is_in_stock": false,
+    "prices": {
+      "price": "3000",
+      "regular_price": "3000",
+      "sale_price": "3000",
+      "currency_code": "NPR",
+      "currency_minor_unit": 0
+    },
+    "images": [
+      {
+        "src": "https://goldstarshoes.com/wp-content/uploads/2025/09/C_M09584-2-1-scaled-2.webp"
+      }
+    ]
+  }
+]

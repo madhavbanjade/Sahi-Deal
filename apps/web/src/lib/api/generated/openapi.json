@@ -27,37 +27,32 @@
         }
       }
     },
-    "/auth/signup": {
-      "post": {
+    "/auth/google/start": {
+      "get": {
         "tags": [
           "auth"
         ],
-        "summary": "Signup",
-        "description": "Create an account and sign it in.",
-        "operationId": "signup",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SignupRequest"
-              }
+        "summary": "Google Start",
+        "description": "Send the browser to Google's account chooser; it comes back to /auth/google/callback.",
+        "operationId": "google_start",
+        "parameters": [
+          {
+            "name": "next",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "/",
+              "title": "Next"
             }
-          },
-          "required": true
-        },
+          }
+        ],
         "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserResponse"
-                }
-              }
-            }
+          "302": {
+            "description": "Successful Response"
           },
-          "409": {
-            "description": "Email is already registered",
+          "503": {
+            "description": "Google sign-in is not set up",
             "content": {
               "application/json": {
                 "schema": {
@@ -79,44 +74,83 @@
         }
       }
     },
-    "/auth/login": {
-      "post": {
+    "/auth/google/callback": {
+      "get": {
         "tags": [
           "auth"
         ],
-        "summary": "Login",
-        "description": "Sign in with email and password.",
-        "operationId": "login",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LoginRequest"
-              }
+        "summary": "Google Callback",
+        "description": "Finish sign-in and return to the page it started from (`?signin=failed` on failure).",
+        "operationId": "google_callback",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
             }
           },
-          "required": true
-        },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            }
+          },
+          {
+            "name": "sahi_oauth",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sahi Oauth"
+            }
+          }
+        ],
         "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Invalid email or password",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
+          "302": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -191,6 +225,11 @@
         "summary": "List Deals",
         "description": "Deals: active, discounted and seen recently. `q` matches names, typos included.",
         "operationId": "list_deals",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "q",
@@ -219,7 +258,8 @@
                   "enum": [
                     "clothing",
                     "food",
-                    "electronics"
+                    "electronics",
+                    "beauty"
                   ],
                   "type": "string"
                 },
@@ -237,8 +277,11 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string",
-                  "maxLength": 80
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 20
                 },
                 {
                   "type": "null"
@@ -309,6 +352,41 @@
             }
           },
           {
+            "name": "ending_within_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 30,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ending Within Days"
+            }
+          },
+          {
+            "name": "sale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sale"
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -317,7 +395,8 @@
                 "discount_desc",
                 "price_asc",
                 "price_desc",
-                "newest"
+                "newest",
+                "ending_soon"
               ],
               "type": "string",
               "default": "discount_desc",
@@ -381,6 +460,11 @@
         "summary": "Get Deal",
         "description": "One deal. 404 when the product is missing or no longer a deal.",
         "operationId": "get_deal",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "deal_id",
@@ -428,6 +512,161 @@
         }
       }
     },
+    "/me/saved": {
+      "get": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "List Saved",
+        "description": "The signed-in user's saved offers, newest first, ended ones included.",
+        "operationId": "list_saved",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedOfferResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Saved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/me/saved/{deal_id}": {
+      "put": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Save Deal",
+        "description": "Save a deal. Saving it again keeps the first save's price.",
+        "operationId": "save_deal",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Deal Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Deal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Unsave Deal",
+        "description": "Remove a saved offer. Succeeds when it was not saved too.",
+        "operationId": "unsave_deal",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Deal Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/categories": {
       "get": {
         "tags": [
@@ -453,13 +692,39 @@
         }
       }
     },
+    "/categories/stats": {
+      "get": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "List Category Stats",
+        "description": "Every category with its current deal count, shop count and average discount.",
+        "operationId": "list_category_stats",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryStatsResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Category Stats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/stores": {
       "get": {
         "tags": [
           "deals"
         ],
         "summary": "List Stores",
-        "description": "Active stores.",
+        "description": "Active stores with how many deals each has now.",
         "operationId": "list_stores",
         "responses": {
           "200": {
@@ -468,10 +733,433 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/StoreResponse"
+                    "$ref": "#/components/schemas/StoreWithCountResponse"
                   },
                   "type": "array",
                   "title": "Response List Stores"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/searches/popular": {
+      "get": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "List Popular Searches",
+        "description": "The most frequent searches of the last 7 days, most frequent first.",
+        "operationId": "list_popular_searches",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "default": 6,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response List Popular Searches"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/deals/{deal_id}/similar": {
+      "get": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "List Similar Deals",
+        "description": "Deals in the same category with the most similar names.",
+        "operationId": "list_similar_deals",
+        "parameters": [
+          {
+            "name": "deal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Deal Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 12,
+              "minimum": 1,
+              "default": 4,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DealResponse"
+                  },
+                  "title": "Response List Similar Deals"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Deal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/compare": {
+      "get": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Compare Prices",
+        "description": "A product (by id, or the best match for `q`) in every shop that sells it, cheapest first.",
+        "operationId": "compare_prices",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No offers for this yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/compare/{deal_id}/history": {
+      "get": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Get Price History",
+        "description": "The lowest price across the compared shops for each of the last 30 days that has data.",
+        "operationId": "get_price_history",
+        "parameters": [
+          {
+            "name": "deal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Deal Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PricePoint"
+                  },
+                  "title": "Response Get Price History"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Deal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sale-events": {
+      "get": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "List Sale Events",
+        "description": "Sale events still running, ending soonest first, each with its 3 biggest discounts.",
+        "operationId": "list_sale_events",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SaleEventResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Sale Events"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/newsletter": {
+      "post": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Subscribe",
+        "description": "Add an email to the weekly deals email. Already subscribed is fine.",
+        "operationId": "subscribe",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewsletterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/price-alerts": {
+      "post": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Create Price Alert",
+        "description": "Email me when any shop sells this below `below_price`. Saved now, sent later.",
+        "operationId": "create_price_alert",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceAlertRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Product not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/deals/{deal_id}/reports": {
+      "post": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Report Offer",
+        "description": "Report a wrong offer (price, link or end date), with an optional note.",
+        "operationId": "report_offer",
+        "parameters": [
+          {
+            "name": "deal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Deal Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Product not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -499,6 +1187,72 @@
           "name"
         ],
         "title": "CategoryResponse"
+      },
+      "CategoryStatsResponse": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "deal_count": {
+            "type": "integer",
+            "title": "Deal Count"
+          },
+          "store_count": {
+            "type": "integer",
+            "title": "Store Count"
+          },
+          "avg_discount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Discount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "deal_count",
+          "store_count",
+          "avg_discount"
+        ],
+        "title": "CategoryStatsResponse"
+      },
+      "CompareResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "$ref": "#/components/schemas/CategoryResponse"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/DealResponse"
+            },
+            "type": "array",
+            "title": "Offers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "category",
+          "offers"
+        ],
+        "title": "CompareResponse",
+        "description": "One product across shops: every shop's offer, cheapest first."
       },
       "DealPage": {
         "properties": {
@@ -597,11 +1351,53 @@
             "format": "date-time",
             "title": "Last Seen At"
           },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
           "category": {
             "$ref": "#/components/schemas/CategoryResponse"
           },
           "store": {
             "$ref": "#/components/schemas/StoreResponse"
+          },
+          "is_saved": {
+            "type": "boolean",
+            "title": "Is Saved",
+            "default": false
           }
         },
         "type": "object",
@@ -618,6 +1414,9 @@
           "review_count",
           "first_seen_at",
           "last_seen_at",
+          "ends_at",
+          "description",
+          "details",
           "category",
           "store"
         ],
@@ -666,30 +1465,22 @@
         "title": "HealthResponse",
         "description": "The API process is up."
       },
-      "LoginRequest": {
+      "NewsletterRequest": {
         "properties": {
           "email": {
             "type": "string",
             "maxLength": 254,
             "format": "email",
             "title": "Email"
-          },
-          "password": {
-            "type": "string",
-            "maxLength": 128,
-            "minLength": 1,
-            "title": "Password"
           }
         },
         "type": "object",
         "required": [
-          "email",
-          "password"
+          "email"
         ],
-        "title": "LoginRequest",
-        "description": "Credentials for an existing account."
+        "title": "NewsletterRequest"
       },
-      "SignupRequest": {
+      "PriceAlertRequest": {
         "properties": {
           "email": {
             "type": "string",
@@ -697,27 +1488,140 @@
             "format": "email",
             "title": "Email"
           },
-          "password": {
-            "type": "string",
-            "maxLength": 128,
-            "minLength": 8,
-            "title": "Password"
+          "product_id": {
+            "type": "integer",
+            "maximum": 9.223372036854776e+18,
+            "minimum": 1.0,
+            "title": "Product Id"
           },
-          "display_name": {
-            "type": "string",
-            "maxLength": 80,
-            "minLength": 1,
-            "title": "Display Name"
+          "below_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Below Price"
           }
         },
         "type": "object",
         "required": [
           "email",
-          "password",
-          "display_name"
+          "product_id",
+          "below_price"
         ],
-        "title": "SignupRequest",
-        "description": "A new account. The password is kept exactly as typed (never stripped)."
+        "title": "PriceAlertRequest"
+      },
+      "PricePoint": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "price"
+        ],
+        "title": "PricePoint"
+      },
+      "ReportRequest": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "title": "ReportRequest"
+      },
+      "SaleEventResponse": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "store_count": {
+            "type": "integer",
+            "title": "Store Count"
+          },
+          "deal_count": {
+            "type": "integer",
+            "title": "Deal Count"
+          },
+          "top_offers": {
+            "items": {
+              "$ref": "#/components/schemas/DealResponse"
+            },
+            "type": "array",
+            "title": "Top Offers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "ends_at",
+          "store_count",
+          "deal_count",
+          "top_offers"
+        ],
+        "title": "SaleEventResponse"
+      },
+      "SavedOfferResponse": {
+        "properties": {
+          "offer": {
+            "$ref": "#/components/schemas/DealResponse"
+          },
+          "price_at_save": {
+            "type": "string",
+            "title": "Price At Save"
+          },
+          "saved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Saved At"
+          },
+          "is_ended": {
+            "type": "boolean",
+            "title": "Is Ended"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer",
+          "price_at_save",
+          "saved_at",
+          "is_ended"
+        ],
+        "title": "SavedOfferResponse",
+        "description": "A saved offer: its current state, the price when saved, and whether it has ended."
       },
       "StoreResponse": {
         "properties": {
@@ -766,6 +1670,58 @@
         ],
         "title": "StoreResponse"
       },
+      "StoreWithCountResponse": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "website_url": {
+            "type": "string",
+            "title": "Website Url"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "deal_count": {
+            "type": "integer",
+            "title": "Deal Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "website_url",
+          "logo_url",
+          "area",
+          "deal_count"
+        ],
+        "title": "StoreWithCountResponse"
+      },
       "UserResponse": {
         "properties": {
           "id": {
@@ -780,6 +1736,17 @@
             "type": "string",
             "title": "Display Name"
           },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -791,10 +1758,11 @@
           "id",
           "email",
           "display_name",
+          "avatar_url",
           "created_at"
         ],
         "title": "UserResponse",
-        "description": "A user as the API shows it. Never includes the password hash."
+        "description": "A user as the API shows it."
       },
       "ValidationError": {
         "properties": {

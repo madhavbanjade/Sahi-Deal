@@ -27,36 +27,6 @@ def _codec(secret: str = SECRET) -> Any:
     return _security().TokenCodec(secret=secret, algorithm=ALGORITHM, ttl=TTL)
 
 
-def test_hash_password_is_argon2id_and_not_plaintext() -> None:
-    hasher = _security().PasswordHasher()
-
-    password_hash = hasher.hash(PASSWORD)
-
-    assert password_hash.startswith("$argon2id$")
-    assert password_hash != PASSWORD
-    assert PASSWORD not in password_hash
-
-
-def test_verify_password_accepts_correct_password() -> None:
-    hasher = _security().PasswordHasher()
-    password_hash = hasher.hash(PASSWORD)
-
-    assert hasher.verify(password_hash, PASSWORD) is True
-
-
-def test_verify_password_rejects_wrong_password() -> None:
-    hasher = _security().PasswordHasher()
-    password_hash = hasher.hash(PASSWORD)
-
-    assert hasher.verify(password_hash, "wrong password") is False
-
-
-def test_verify_password_returns_false_for_malformed_hash() -> None:
-    hasher = _security().PasswordHasher()
-
-    assert hasher.verify("not-an-argon2-hash", PASSWORD) is False
-
-
 def test_token_round_trip_returns_user_id() -> None:
     codec = _codec()
 

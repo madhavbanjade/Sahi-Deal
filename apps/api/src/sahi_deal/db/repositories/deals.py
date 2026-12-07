@@ -1,5 +1,6 @@
 """Read queries behind the public deal listing, deal detail, categories and stores."""
 
+from datetime import date
 from decimal import Decimal
 from typing import Any, Literal
 
@@ -7,47 +8,92 @@ from sqlalchemy import (
     ColumnElement,
     Select,
     UnaryExpression,
+    and_,
+    delete,
+    distinct,
     func,
     literal,
     literal_column,
     or_,
     select,
 )
+from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import contains_eager
+from sqlalchemy.orm import InstrumentedAttribute, contains_eager, selectinload
 
-from sahi_deal.db.models import Category, Product, Store
+from sahi_deal.db.models import (
+    Category,
+    NewsletterSubscriber,
+    OfferReport,
+    PriceAlert,
+    PriceHistory,
+    Product,
+    SaleEvent,
+    SaleEventStore,
+    SavedOffer,
+    SearchLog,
+    Store,
+)
+from sahi_deal.db.repositories.products import KATHMANDU_TODAY
+
+# Two names this similar (pg_trgm `similarity`) are taken as the same product in another shop.
+COMPARE_THRESHOLD = 0.45
+# A compare search anchors on a product whose name contains the query this closely.
+_ANCHOR_THRESHOLD = 0.6
 
 # pg_trgm's default (0.6) misses one-letter typos such as "samsng" for "Samsung" (0.57).
 _WORD_SIMILARITY_THRESHOLD = "0.4"
 
-DealSort = Literal["discount_desc", "price_asc", "price_desc", "newest"]
+DealSort = Literal["discount_desc", "price_asc", "price_desc", "newest", "ending_soon"]
 
 _ORDER_BY: dict[DealSort, tuple[UnaryExpression[Any], ...]] = {
     "discount_desc": (Product.discount_pct.desc(), Product.id.asc()),
     "price_asc": (Product.discounted_price.asc(), Product.id.asc()),
     "price_desc": (Product.discounted_price.desc(), Product.id.asc()),
     "newest": (Product.first_seen_at.desc(), Product.id.desc()),
+    "ending_soon": (Product.ends_at.asc().nulls_last(), Product.id.asc()),
 }
+_DAY: ColumnElement[Any] = literal_column("interval '1 day'")
+
+
+def _deal_conditions() -> tuple[ColumnElement[bool] | InstrumentedAttribute[bool], ...]:
+    """The deal predicate (docs/architecture.md); the query must join `Store`.
+
+    Not stale means seen within two scrape intervals of the store. An offer with a past
+    `ends_at` has ended; one with no `ends_at` has no known end.
+    """
+    stale_after = 2 * Store.scrape_interval_min * literal_column("interval '1 minute'")
+    return (
+        Product.is_active,
+        Store.is_active,
+        Product.discounted_price < Product.original_price,
+        Product.last_seen_at > func.now() - stale_after,
+        or_(Product.ends_at.is_(None), Product.ends_at > func.now()),
+    )
+
+
+def _running_sale_store_ids(slug: str | None = None, event_id: int | None = None) -> Select[int]:
+    """Store ids in a sale event that has not ended, chosen by slug or id."""
+    stmt = (
+        select(SaleEventStore.store_id)
+        .join(SaleEvent, SaleEvent.id == SaleEventStore.sale_event_id)
+        .where(SaleEvent.ends_at > func.now())
+    )
+    if slug is not None:
+        stmt = stmt.where(SaleEvent.slug == slug)
+    if event_id is not None:
+        stmt = stmt.where(SaleEvent.id == event_id)
+    return stmt
 
 
 def _deals() -> Select[Product]:
-    """Products that show as deals (docs/architecture.md), with store and category loaded.
-
-    Not stale means seen within two scrape intervals of the store.
-    """
-    stale_after = 2 * Store.scrape_interval_min * literal_column("interval '1 minute'")
+    """Products that show as deals, with store and category loaded."""
     return (
         select(Product)
         .join(Product.store)
         .join(Product.category)
         .options(contains_eager(Product.store), contains_eager(Product.category))
-        .where(
-            Product.is_active,
-            Store.is_active,
-            Product.discounted_price < Product.original_price,
-            Product.last_seen_at > func.now() - stale_after,
-        )
+        .where(*_deal_conditions())
     )
 
 
@@ -69,10 +115,12 @@ class DealRepository:
         *,
         q: str | None,
         category: str | None,
-        store: str | None,
+        store: list[str] | None,
         min_price: Decimal | None,
         max_price: Decimal | None,
         min_discount: Decimal | None,
+        ending_within_days: int | None,
+        sale: str | None,
         sort: DealSort,
         offset: int,
         limit: int,
@@ -92,13 +140,17 @@ class DealRepository:
         if category:
             stmt = stmt.where(Category.slug == category)
         if store:
-            stmt = stmt.where(Store.slug == store)
+            stmt = stmt.where(Store.slug.in_(store))
         if min_price is not None:
             stmt = stmt.where(Product.discounted_price >= min_price)
         if max_price is not None:
             stmt = stmt.where(Product.discounted_price <= max_price)
         if min_discount is not None:
             stmt = stmt.where(Product.discount_pct >= min_discount)
+        if sale:
+            stmt = stmt.where(Product.store_id.in_(_running_sale_store_ids(sale)))
+        if ending_within_days is not None:
+            stmt = stmt.where(Product.ends_at <= func.now() + ending_within_days * _DAY)
 
         total = await self._session.scalar(
             stmt.with_only_columns(func.count(), maintain_column_froms=True)
@@ -108,13 +160,196 @@ class DealRepository:
         )
         return list(page), total or 0
 
+    async def log_search(self, q: str) -> None:
+        self._session.add(SearchLog(q=q))
+        await self._session.flush()
+
     async def get_deal(self, product_id: int) -> Product | None:
         return await self._session.scalar(_deals().where(Product.id == product_id))
+
+    async def saved_ids(self, user_id: int, product_ids: list[int]) -> set[int]:
+        rows = await self._session.scalars(
+            select(SavedOffer.product_id).where(
+                SavedOffer.user_id == user_id, SavedOffer.product_id.in_(product_ids)
+            )
+        )
+        return set(rows)
+
+    async def list_saved(self, user_id: int) -> list[tuple[SavedOffer, bool]]:
+        """The user's saved offers, newest first, each with whether it is still a deal."""
+        rows = await self._session.execute(
+            select(SavedOffer, and_(*_deal_conditions()))
+            .join(SavedOffer.product)
+            .join(Product.store)
+            .join(Product.category)
+            .options(
+                contains_eager(SavedOffer.product).contains_eager(Product.store),
+                contains_eager(SavedOffer.product).contains_eager(Product.category),
+            )
+            .where(SavedOffer.user_id == user_id)
+            .order_by(SavedOffer.saved_at.desc(), SavedOffer.product_id.desc())
+        )
+        return [(saved, bool(live)) for saved, live in rows]
+
+    async def save(self, user_id: int, deal: Product) -> None:
+        """Keeps the first save's price when saved again."""
+        await self._session.execute(
+            insert(SavedOffer)
+            .values(user_id=user_id, product_id=deal.id, price_at_save=deal.discounted_price)
+            .on_conflict_do_nothing()
+        )
+
+    async def product_exists(self, product_id: int) -> bool:
+        return await self._session.get(Product, product_id) is not None
+
+    async def subscribe(self, email: str) -> None:
+        await self._session.execute(
+            insert(NewsletterSubscriber).values(email=email).on_conflict_do_nothing()
+        )
+
+    async def set_price_alert(self, email: str, product_id: int, below_price: Decimal) -> None:
+        stmt = insert(PriceAlert).values(
+            email=email, product_id=product_id, below_price=below_price
+        )
+        await self._session.execute(
+            stmt.on_conflict_do_update(
+                index_elements=[PriceAlert.email, PriceAlert.product_id],
+                set_={"below_price": stmt.excluded.below_price},
+            )
+        )
+
+    async def add_report(self, product_id: int, note: str | None) -> None:
+        self._session.add(OfferReport(product_id=product_id, note=note))
+        await self._session.flush()
+
+    async def unsave(self, user_id: int, product_id: int) -> None:
+        await self._session.execute(
+            delete(SavedOffer).where(
+                SavedOffer.user_id == user_id, SavedOffer.product_id == product_id
+            )
+        )
 
     async def list_categories(self) -> list[Category]:
         return list(await self._session.scalars(select(Category).order_by(Category.name)))
 
-    async def list_active_stores(self) -> list[Store]:
-        return list(
-            await self._session.scalars(select(Store).where(Store.is_active).order_by(Store.name))
+    async def category_stats(self) -> list[tuple[Category, int, int, Decimal | None]]:
+        """Each category with its deal count, store count and average discount (2 dp)."""
+        deals = (
+            select(
+                Product.category_id,
+                func.count().label("deals"),
+                func.count(distinct(Product.store_id)).label("stores"),
+                func.round(func.avg(Product.discount_pct), 2).label("avg"),
+            )
+            .join(Product.store)
+            .where(*_deal_conditions())
+            .group_by(Product.category_id)
+            .subquery()
         )
+        rows = await self._session.execute(
+            select(
+                Category,
+                func.coalesce(deals.c.deals, 0),
+                func.coalesce(deals.c.stores, 0),
+                deals.c.avg,
+            )
+            .outerjoin(deals, deals.c.category_id == Category.id)
+            .order_by(Category.name)
+        )
+        return [(c, n, s, a) for c, n, s, a in rows]
+
+    async def list_active_stores(self) -> list[tuple[Store, int]]:
+        """Active stores with their deal counts, by name."""
+        deals = (
+            select(Product.store_id, func.count().label("deals"))
+            .join(Product.store)
+            .where(*_deal_conditions())
+            .group_by(Product.store_id)
+            .subquery()
+        )
+        rows = await self._session.execute(
+            select(Store, func.coalesce(deals.c.deals, 0))
+            .outerjoin(deals, deals.c.store_id == Store.id)
+            .where(Store.is_active)
+            .order_by(Store.name)
+        )
+        return [(s, n) for s, n in rows]
+
+    async def popular_searches(self, limit: int) -> list[str]:
+        """The most frequent searches of the last 7 days."""
+        n = func.count()
+        return list(
+            await self._session.scalars(
+                select(SearchLog.q)
+                .where(SearchLog.at > func.now() - 7 * _DAY)
+                .group_by(SearchLog.q)
+                .order_by(n.desc(), SearchLog.q)
+                .limit(limit)
+            )
+        )
+
+    async def similar(self, deal: Product, limit: int) -> list[Product]:
+        """Other deals in `deal`'s category, the most similar names first."""
+        sim = func.similarity(Product.name, deal.name)
+        return list(
+            await self._session.scalars(
+                _deals()
+                .where(Product.category_id == deal.category_id, Product.id != deal.id)
+                .order_by(sim.desc(), Product.discount_pct.desc(), Product.id)
+                .limit(limit)
+            )
+        )
+
+    async def best_match(self, q: str) -> Product | None:
+        """The deal whose name best contains `q`, if any is close enough."""
+        sim = func.word_similarity(q, Product.name)
+        return await self._session.scalar(
+            _deals().where(sim >= _ANCHOR_THRESHOLD).order_by(sim.desc(), Product.id).limit(1)
+        )
+
+    async def same_product(self, deal: Product) -> list[Product]:
+        """`deal` and the closest-named deal of its category in every other shop, cheapest first.
+
+        shortcut: name similarity alone pairs products; a shared barcode/model field would be exact.
+        """
+        sim = func.similarity(Product.name, deal.name)
+        rows = await self._session.scalars(
+            _deals()
+            .where(Product.category_id == deal.category_id, sim >= COMPARE_THRESHOLD)
+            .ext(distinct_on(Product.store_id))
+            .order_by(Product.store_id, sim.desc(), Product.discounted_price, Product.id)
+        )
+        return sorted(rows, key=lambda p: (p.discounted_price, p.id))
+
+    async def daily_lowest(self, product_ids: list[int], days: int) -> list[tuple[date, Decimal]]:
+        """The lowest recorded price per Kathmandu day across `product_ids`, last `days` days."""
+        rows = await self._session.execute(
+            select(PriceHistory.day, func.min(PriceHistory.price))
+            .where(
+                PriceHistory.product_id.in_(product_ids),
+                PriceHistory.day > KATHMANDU_TODAY - days,
+            )
+            .group_by(PriceHistory.day)
+            .order_by(PriceHistory.day)
+        )
+        return [(d, p) for d, p in rows]
+
+    async def running_sale_events(self, top: int) -> list[tuple[SaleEvent, int, list[Product]]]:
+        """Sale events not yet ended, soonest end first: each with its deal count and top deals."""
+        events = await self._session.scalars(
+            select(SaleEvent)
+            .options(selectinload(SaleEvent.stores))
+            .where(SaleEvent.ends_at > func.now())
+            .order_by(SaleEvent.ends_at, SaleEvent.id)
+        )
+        result: list[tuple[SaleEvent, int, list[Product]]] = []
+        for event in events:
+            stmt = _deals().where(Product.store_id.in_(_running_sale_store_ids(event_id=event.id)))
+            count = await self._session.scalar(
+                stmt.with_only_columns(func.count(), maintain_column_froms=True)
+            )
+            offers = await self._session.scalars(
+                stmt.order_by(*_ORDER_BY["discount_desc"]).limit(top)
+            )
+            result.append((event, count or 0, list(offers)))
+        return result

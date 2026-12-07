@@ -1,27 +1,56 @@
-import { Container } from "@/components/layout/container";
+import Link from "next/link";
+
+import { HeartIcon } from "@/components/layout/icons";
 import { Logo } from "@/components/layout/logo";
+import { getCategories, getSaleEvents } from "@/lib/deals";
 
-type SiteHeaderProps = {
-  /** Search box. Middle of the bar from `sm`, own full-width row below it. */
-  search?: React.ReactNode;
-  /** Signed-in user menu or sign-in link (Phase 5). Right end of the bar. */
-  auth?: React.ReactNode;
-};
+const pill =
+  "inline-flex min-h-[42px] items-center gap-2 rounded-full font-display text-base no-underline";
 
-export function SiteHeader({ search, auth }: SiteHeaderProps) {
+/** Forest bar: logo, category links, the running sale (if any) and "Saved offers". */
+export async function SiteHeader() {
+  const [categories, sales] = await Promise.all([
+    getCategories(),
+    getSaleEvents(),
+  ]);
+  const sale = sales[0];
   return (
-    <header className="border-b border-border bg-surface">
-      <Container className="flex min-h-16 flex-wrap items-center gap-x-6 gap-y-3 py-3 sm:min-h-19">
+    <header className="sticky top-0 z-30 border-b border-forest-2 bg-forest text-white">
+      <nav
+        aria-label="Main"
+        className="mx-auto flex max-w-content flex-wrap items-center justify-between gap-x-6 gap-y-4 px-4 py-3.5 sm:px-8"
+      >
         <Logo />
-        {search ? (
-          <div className="order-last w-full sm:order-none sm:w-auto sm:min-w-0 sm:flex-1">
-            {search}
-          </div>
-        ) : null}
-        {auth ? (
-          <div className="ml-auto flex shrink-0 items-center gap-2">{auth}</div>
-        ) : null}
-      </Container>
+        <ul className="m-0 flex list-none flex-wrap items-center justify-center p-0">
+          {categories.map((c) => (
+            <li key={c.slug}>
+              <Link
+                href={`/deals?category=${c.slug}`}
+                className={`navlink ${pill} px-[11px] font-medium text-white`}
+              >
+                {c.name}
+              </Link>
+            </li>
+          ))}
+          {sale ? (
+            <li>
+              <Link
+                href={`/deals?sale=${sale.slug}`}
+                className={`navhot ${pill} ml-[11px] bg-mustard px-4 font-semibold text-mustard-ink`}
+              >
+                {sale.name}
+              </Link>
+            </li>
+          ) : null}
+        </ul>
+        <Link
+          href="/saved"
+          className="btn savebtn inline-flex min-h-11 items-center gap-2 rounded-full bg-rust px-[18px] font-display text-base font-semibold text-white no-underline shadow-[0_6px_16px_rgba(0,0,0,0.25)]"
+        >
+          <HeartIcon />
+          Saved offers
+        </Link>
+      </nav>
     </header>
   );
 }

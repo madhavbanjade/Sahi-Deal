@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sahi Deal home</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&amp;family=Bricolage+Grotesque:opsz,wght@12..96,400..700&amp;family=DM+Sans:opsz,wght@9..40,400..700&amp;display=swap" rel="stylesheet">
+        <style>
+          :root {
+            --bg: #f7f6f1;
+            --surface: #ffffff;
+            --line: #e6e4dc;
+            --ink: #14211e;
+            --muted: #55625e;
+            --forest: #0f3b33;
+            --forest-2: #16493f;
+            --green: #127a63;
+            --green-hi: #0e6a55;
+            --mint: #e3f0ea;
+            --mustard: #f3b63f;
+            --mustard-ink: #3a2a05;
+            --mustard-soft: #fcefd2;
+            --red: #b3261e;
+            --red-soft: #fbe4e1;
+            --night: #16201e;
+            --display: "Bricolage Grotesque", system-ui, sans-serif;
+            --body: "DM Sans", system-ui, sans-serif;--logo:"Fredoka",system-ui,sans-serif;
+          }
+          html,
+          body {
+            overflow-x: clip;
+          }
+          body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: var(--body);
+          }
+          a {
+            color: inherit;
+          }
+          a:focus-visible,
+          button:focus-visible,
+          input:focus-visible {
+            outline: 3px solid var(--mustard);
+            outline-offset: 2px;
+          }
+          .btn {
+            transition:
+              background-color 0.15s ease-out,
+              transform 0.1s ease-out;
+          }
+          .btn:active {
+            transform: translateY(1px);
+          }
+          .btn-g:hover {
+            background: var(--green-hi) !important;
+          }
+          .btn-o:hover {
+            background: var(--mint) !important;
+          }
+          .lift {
+            transition:
+              transform 0.2s ease-out,
+              border-color 0.2s ease-out;
+          }
+          .lift:hover {
+            transform: translateY(-4px);
+            border-color: var(--green) !important;
+          }
+          .rise {
+            animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+          }
+          .d1 {
+            animation-delay: 0.08s;
+          }
+          .d2 {
+            animation-delay: 0.16s;
+          }
+          .d3 {
+            animation-delay: 0.24s;
+          }
+          .d4 {
+            animation-delay: 0.32s;
+          }
+          .row {
+            animation: slide 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+          }
+          .drift {
+            animation: drift 9s ease-in-out infinite alternate;
+          }
+          .drift2 {
+            animation-duration: 12s;
+            animation-direction: alternate-reverse;
+          }
+          .tick {
+            stroke-dasharray: 40;
+            animation: draw 0.8s 0.4s ease-out both;
+          }
+          .coin{animation:fall linear infinite}
+          .flip{animation:flip 2.6s ease-in-out infinite}
+          .floatup{animation:floatup linear infinite}
+          .belt{animation:belt 38s linear infinite}
+          @keyframes fall{from{transform:translateY(-720px)}to{transform:translateY(720px)}}
+          @keyframes flip{50%{transform:scaleX(.25)}}
+          @keyframes floatup{from{transform:translateY(0) rotate(-10deg);opacity:0}12%{opacity:1}85%{opacity:1}to{transform:translateY(-640px) rotate(10deg);opacity:0}}
+          @keyframes belt{to{transform:translateX(-50%)}}
+          .bob{animation:bob 5s ease-in-out infinite alternate}
+          @keyframes bob{to{translate:0 -14px}}
+          .float-card{display:none}
+          @media (min-width:1180px){.float-card{display:block}}
+          .squig path{stroke-dasharray:420;animation:squig 1.1s .7s ease-out both}
+          @keyframes squig{from{stroke-dashoffset:420}}
+          .stage{perspective:700px}
+          .tilt{transform-style:preserve-3d;animation:tilt 6s ease-in-out infinite alternate}
+          @keyframes tilt{from{transform:rotateY(-24deg) rotateX(12deg) translateY(0)}to{transform:rotateY(24deg) rotateX(-8deg) translateY(-10px)}}
+          .ink{stroke-dasharray:700;animation:ink 2.4s .3s ease-out both}
+          @keyframes ink{from{stroke-dashoffset:700}}
+          .fillin{animation:fillin .9s 1.5s ease-out both}
+          @keyframes fillin{from{opacity:0}}
+          .twinkle{transform-box:fill-box;transform-origin:center;animation:twinkle 2.4s ease-in-out infinite}
+          @keyframes twinkle{50%{transform:scale(.45) rotate(45deg);opacity:.35}}
+          .doodle{display:none}
+          @media (min-width:1180px){.doodle{display:block}}
+          .cycle{opacity:0;animation:cycle 12s ease-in-out infinite both}
+          @keyframes cycle{0%{opacity:0;transform:translateY(22px) scale(.96)}4%{opacity:1;transform:none}30%{opacity:1;transform:none}35%{opacity:0;transform:translateY(-22px) scale(.96)}100%{opacity:0;transform:translateY(-22px)}}
+          .pulse{animation:pulse 1.6s ease-in-out infinite}
+          @keyframes pulse{50%{opacity:.3;transform:scale(.7)}}
+          .logo-bounce{animation:lbounce 1.4s ease-in-out infinite}
+          @keyframes lbounce{50%{transform:translateY(-4px)}}
+          .logo-zap{animation:lzap 2s ease-in-out infinite}
+          @keyframes lzap{0%,70%,100%{transform:scale(1)}80%{transform:scale(1.18) rotate(-8deg)}90%{transform:scale(.95)}}
+          .logo-wiggle{animation:lwiggle 1.8s ease-in-out infinite}
+          @keyframes lwiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+          .logo-spin svg{animation:lspin 5s linear infinite}
+          @keyframes lspin{to{transform:rotate(360deg)}}
+          .logo-swing{transform-origin:50% 0;animation:lswing 2.2s ease-in-out infinite}
+          @keyframes lswing{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+          .navlink{transition:background-color .15s ease-out,color .15s ease-out}
+          .navlink:hover{background:var(--forest-2)}
+          .navhot{animation:hotglow 2.4s ease-in-out infinite}
+          .navhot:hover{background:#ffc95c !important}
+          @keyframes hotglow{50%{box-shadow:0 0 0 6px rgba(243,182,63,.18)}}
+          .savebtn:hover{background:#a83d10 !important}
+          .cattab{transition:color .15s ease-out}
+          .cattab:hover{color:var(--ink) !important}
+          .peek .peekname{text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:text-decoration-color .15s ease-out}
+          .peek:hover .peekname{text-decoration-color:currentColor}
+          .textlink:hover{color:var(--ink) !important}
+          .textlink:hover{text-decoration-thickness:3px !important}
+          .shot svg{transition:transform .35s ease-out}
+          a:hover .shot svg,.lift:hover .shot svg{transform:scale(1.06) rotate(-2deg)}
+          .flink{transition:color .15s ease-out}
+          .flink:hover{color:var(--mustard) !important;text-decoration:underline !important;text-underline-offset:4px}
+          .fsocial:hover{border-color:var(--mustard) !important;color:var(--mustard) !important}
+          .fbtn:hover{background:#ffc95c !important}
+          .bfrow{transition:background-color .15s ease-out}
+          .bfrow:hover{background:#FFF4E0}
+          .bflink:hover{text-decoration:underline !important;text-underline-offset:5px}
+          .caret{animation:caret 1s steps(1) infinite}
+          @keyframes caret{50%{opacity:0}}
+          .salerow{transition:background-color .15s ease-out,border-color .15s ease-out}
+          .salerow:hover{border-color:#4a5a56 !important}
+          @keyframes rise {
+            from {
+              opacity: 0;
+              transform: translateY(18px);
+            }
+          }
+          @keyframes slide {
+            from {
+              opacity: 0;
+              transform: translateX(-16px);
+            }
+          }
+          @keyframes drift {
+            to {
+              transform: translate(18px, -22px) rotate(8deg);
+            }
+          }
+          @keyframes draw {
+            from {
+              stroke-dashoffset: 40;
+            }
+          }
+          .swing{transform-box:fill-box;transform-origin:20% 30%;animation:swing 1.6s .5s cubic-bezier(.3,1.6,.5,1) both}@keyframes swing{from{transform:rotate(18deg)}}.btn-d:hover{background:var(--forest-2) !important}
+          @media (prefers-reduced-motion: reduce) {
+            .cycle:first-child { opacity: 1 !important; }
+            * {
+              animation: none !important;
+              transition: none !important;
+            }
+          }
+        </style>
+      </helmet>
+      <div style="min-height: 100vh">
+        <header style="background: var(--forest); color: #ffffff; border-bottom: 1px solid var(--forest-2)"><nav aria-label="Main" style="max-width: 1280px; margin: 0 auto; padding: 14px 32px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px 24px"><a href="Main.dc.html" aria-label="Sahi Deal home" style="display: flex; align-items: baseline; gap: 8px; text-decoration: none"><span aria-hidden="true" style="font: 700 34px/1 var(--logo); color: #F5A524; text-shadow: 0 2px 0 #A93C0F">Sahi</span><span aria-hidden="true" style="display: flex; align-items: baseline"><svg width="38" height="44" viewBox="0 0 130 150" aria-hidden="true" style="margin-right: -2px"><path d="M18 38 H70 C108 38 124 66 124 92 C124 120 106 146 70 146 H18 Z M46 66 H68 C84 66 94 78 94 92 C94 108 84 118 68 118 H46 Z" style="fill: #F5A524; fill-rule: evenodd"></path><path d="M18 38 H36 V146 H18 Z" style="fill: #DA8512"></path><path d="M18 38 H70 L67 48 H18 Z" style="fill: #DA8512"></path><path d="M44 46 C44 6 82 6 82 46" style="fill: none; stroke: #FFF1D6; stroke-width: 9; stroke-linecap: round"></path><g class="swing"><path d="M44 46 C30 70 6 92 17 127" style="fill: none; stroke: #FFF1D6; stroke-width: 4; stroke-linecap: round"></path><g transform="rotate(-14 30 128)"><path d="M8 118 L18 108 H56 V140 H18 Z" style="fill: #FFF1D6; stroke: #FFF1D6; stroke-width: 3; stroke-linejoin: round"></path><text x="37" y="131" text-anchor="middle" style="font: 700 20px var(--logo); fill: #0F3B33">%</text></g></g></svg><span style="font: 700 34px/1 var(--logo); color: #F5A524; text-shadow: 0 2px 0 #A93C0F">eal</span></span></a><ul style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0; list-style: none; margin: 0; padding: 0"><li><a class="navlink" href="Deals.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 11px; border-radius: 999px; color: #ffffff; font: 500 16px var(--display); text-decoration: none">Clothing</a></li><li><a class="navlink" href="Deals.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 11px; border-radius: 999px; color: #ffffff; font: 500 16px var(--display); text-decoration: none">Food</a></li><li><a class="navlink" href="Deals.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 11px; border-radius: 999px; color: #ffffff; font: 500 16px var(--display); text-decoration: none">Electronics</a></li><li><a class="navlink" href="Deals.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 11px; border-radius: 999px; color: #ffffff; font: 500 16px var(--display); text-decoration: none">Beauty &amp; Cosmetics</a></li><li><a class="navhot" href="Deals.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px; margin-left: 11px; border-radius: 999px; background: var(--mustard); color: var(--mustard-ink); font: 600 16px var(--display); text-decoration: none">Black Friday</a></li></ul><a class="btn savebtn" href="Saved.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #C94C17; color: #ffffff; font: 600 16px var(--display); text-decoration: none; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25)"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round"></path></svg>Saved offers</a></nav></header>
+
+        <section style="position: relative; overflow: hidden; background: {{heroBg}}; color: var(--ink); width: 1440px; height: 441px">
+          <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none">
+            <svg width="0" height="0" style="position: absolute" aria-hidden="true"><defs><filter id="sketchy"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="2.6"></feDisplacementMap></filter><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke: #14211e; stroke-width: 1.1; opacity: 0.35"></line></pattern></defs></svg><div class="doodle stage" style="position: absolute; left: 13%; top: 5%; width: 150px; height: 118px"><div class="tilt" style="width: 100%; height: 100%; animation-delay: 0s"><svg viewBox="0 0 140 110" width="100%" height="100%"><g class="fillin"><rect x="50" y="10" width="28" height="22" transform="rotate(-8 64 21)" style="fill: #E2581E"></rect><path d="M86 30 V16 H108 V30 Z" style="fill: #FFF1D6"></path><path d="M22 30 H128 L116 74 H36 Z" style="fill: #F5A524"></path><path d="M22 30 H128 L116 74 H36 Z" style="fill: url(#hatch)"></path></g><g style="filter: url(#sketchy); fill: none; stroke: #14211e; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round"><path class="ink" d="M4 14 H18 L36 74 H116 M22 30 H128 L116 74"></path><path class="ink" d="M50 32 L54 74 M70 30 L72 74 M92 30 L90 74 M110 30 L104 74 M26 44 H124 M31 58 H120"></path><path class="ink" d="M36 74 L40 86 H112"></path><circle class="ink" cx="48" cy="96" r="8"></circle><circle class="ink" cx="104" cy="96" r="8"></circle><path class="ink" d="M49 32 L46 12 L74 8 L78 28 M86 30 V16 H108 V30 M92 16 C92 7 102 7 102 16"></path></g></svg></div></div><div class="doodle stage" style="position: absolute; right: 13%; top: 6%; width: 120px; height: 120px"><div class="tilt" style="width: 100%; height: 100%; animation-delay: -3s"><svg viewBox="0 0 120 120" width="100%" height="100%"><g class="fillin"><path d="M60 20 L100 40 L60 60 L20 40 Z" style="fill: #F5A524"></path><path d="M20 40 L60 60 V100 L20 80 Z" style="fill: #E2581E"></path><path d="M60 60 L100 40 V80 L60 100 Z" style="fill: #C9471A"></path><path d="M60 60 L100 40 V80 L60 100 Z" style="fill: url(#hatch)"></path><path d="M40 30 L80 50 M80 30 L40 50 M40 50 V90 M80 50 V90" style="fill: none; stroke: #FFF1D6; stroke-width: 6"></path></g><g style="filter: url(#sketchy); fill: none; stroke: #14211e; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round"><path class="ink" d="M60 20 L100 40 L60 60 L20 40 Z M20 40 V80 L60 100 L100 80 V40 M60 60 V100"></path><path class="ink" d="M60 40 C42 20 30 34 60 40 C90 20 98 34 60 40"></path></g></svg></div></div><div class="doodle stage" style="position: absolute; left: 17%; bottom: 96px; width: 96px; height: 96px"><div class="tilt" style="width: 100%; height: 100%; animation-delay: -1.5s"><svg viewBox="0 0 120 120" width="100%" height="100%"><g class="fillin"><circle cx="48" cy="48" r="30" style="fill: #FFF1D6"></circle><path d="M72 72 L104 104" style="stroke: #E2581E; stroke-width: 12; stroke-linecap: round"></path><text x="48" y="60" text-anchor="middle" style="font: 700 34px var(--display); fill: #E2581E">%</text><path d="M30 38 A20 20 0 0 1 44 26" style="fill: none; stroke: #ffffff; stroke-width: 4; stroke-linecap: round"></path></g><g style="filter: url(#sketchy); fill: none; stroke: #14211e; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round"><circle class="ink" cx="48" cy="48" r="30"></circle><circle class="ink" cx="48" cy="48" r="36"></circle><path class="ink" d="M74 74 L108 108"></path></g></svg></div></div><div class="doodle stage" style="position: absolute; left: 23%; top: 30%; width: 30px; height: 30px"><div class="tilt" style="width: 100%; height: 100%; animation-delay: 0s"><svg viewBox="-12 -12 24 24" width="100%" height="100%"><path class="twinkle" d="M0 -10 C2 -2 2 -2 10 0 C2 2 2 2 0 10 C-2 2 -2 2 -10 0 C-2 -2 -2 -2 0 -10 Z" style="fill: #F5A524; stroke: #14211e; stroke-width: 1.4; animation-delay: 0s"></path></svg></div></div><div class="doodle stage" style="position: absolute; right: 22%; top: 26%; width: 38px; height: 38px"><div class="tilt" style="width: 100%; height: 100%; animation-delay: 0s"><svg viewBox="-12 -12 24 24" width="100%" height="100%"><path class="twinkle" d="M0 -10 C2 -2 2 -2 10 0 C2 2 2 2 0 10 C-2 2 -2 2 -10 0 C-2 -2 -2 -2 0 -10 Z" style="fill: #F5A524; stroke: #14211e; stroke-width: 1.4; animation-delay: -0.8s"></path></svg></div></div><div class="doodle stage" style="position: absolute; right: 24%; bottom: 120px; width: 26px; height: 26px"><div class="tilt" style="width: 100%; height: 100%; animation-delay: 0s"><svg viewBox="-12 -12 24 24" width="100%" height="100%"><path class="twinkle" d="M0 -10 C2 -2 2 -2 10 0 C2 2 2 2 0 10 C-2 2 -2 2 -10 0 C-2 -2 -2 -2 0 -10 Z" style="fill: #F5A524; stroke: #14211e; stroke-width: 1.4; animation-delay: -1.6s"></path></svg></div></div>
+            <sc-for list="{{coins}}" as="c" hint-placeholder-count="10">
+              <span class="coin" style="position: absolute; left: {{c.x}}; top: {{c.y}}; width: {{c.s}}px; height: {{c.s}}px; opacity: {{c.o}}; filter: {{c.blur}}; animation-duration: {{c.dur}}; animation-delay: {{c.delay}}">
+                <svg class="flip" viewBox="0 0 40 40" width="100%" height="100%" style="animation-delay: {{c.delay}}"><circle cx="20" cy="20" r="19" style="fill: var(--mustard)"></circle><circle cx="20" cy="20" r="14.5" style="fill: none; stroke: #c98a14; stroke-width: 2"></circle><text x="20" y="24.5" text-anchor="middle" style="font: 700 12px var(--display); fill: var(--mustard-ink)">Rs</text></svg>
+              </span>
+            </sc-for>
+            <sc-for list="{{tags}}" as="t" hint-placeholder-count="5">
+              <span class="floatup" style="position: absolute; left: {{t.x}}; bottom: -56px; animation-duration: {{t.dur}}; animation-delay: {{t.delay}}">
+                <span style="position: relative; display: inline-block; padding: 7px 14px 7px 24px; background: #E2581E; color: #ffffff; font: 700 16px var(--display); border-radius: 4px 8px 8px 4px; clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%)"><span style="position: absolute; left: 9px; top: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: #ffffff"></span>{{t.label}}</span>
+              </span>
+            </sc-for>
+            <sc-for list="{{stacks}}" as="st" hint-placeholder-count="2">
+            <div class="bob float-card" style="position: absolute; {{st.pos}}; width: 236px; height: 200px; transform: rotate({{st.rot}}); animation-delay: {{st.bob}}">
+              <sc-for list="{{st.cards}}" as="o" hint-placeholder-count="3">
+                <div class="cycle" style="position: absolute; left: 0; top: 0; width: 236px; box-sizing: border-box; padding: 16px; background: #ffffff; border: 1px solid #ecd9b4; border-radius: 18px; box-shadow: 0 18px 44px rgba(120, 72, 10, 0.18); text-align: left; animation-delay: {{o.delay}}">
+                  <div style="display: flex; align-items: center; gap: 8px">
+                    <span style="display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: {{o.chipBg}}; color: {{o.chipInk}}; font: 600 15px var(--display)">{{o.initial}}</span>
+                    <span style="font-size: 14px; font-weight: 600; color: var(--ink)">{{o.label}}</span>
+                    <span style="margin-left: auto; padding: 2px 8px; border-radius: 999px; background: var(--mustard-soft); color: #7A4F06; font-size: 11px; font-weight: 600">{{o.kind}}</span>
+                  </div>
+                  <div style="margin-top: 12px; font: 600 28px/1.05 var(--display); color: {{o.bigInk}}">{{o.big}}</div>
+                  <div style="margin-top: 6px; font-size: 14px; line-height: 1.4; color: var(--muted)">{{o.detail}}</div>
+                  <div style="margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px; background: var(--mint); color: var(--green-hi); font-size: 12px; font-weight: 600"><span class="pulse" style="width: 7px; height: 7px; border-radius: 50%; background: var(--green)"></span>{{o.note}}</div>
+                </div>
+              </sc-for>
+            </div>
+            </sc-for>
+            <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 70px; background: #ffffff; border-top: 1px solid #ecd9b4; overflow: hidden; display: flex; align-items: center">
+              <div class="belt" style="display: flex; gap: 14px; width: max-content; padding-left: 14px">
+                <sc-for list="{{belt}}" as="b" hint-placeholder-count="8">
+                  <span style="flex: none; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 18px 0 6px; border-radius: 999px; background: {{b.bg}}; border: 1px solid {{b.line}}; font-size: 14px; white-space: nowrap; color: var(--ink)"><span class="{{b.anim}}" style="display: grid; place-items: center; width: 34px; height: 34px; border-radius: {{b.shape}}; background: {{b.color}}; animation-delay: {{b.delay}}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{b.icon}}" style="fill: none; stroke: #ffffff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"></path></svg></span><b style="font: 600 16px var(--display)">{{b.brand}}</b><span style="color: var(--muted)">{{b.text}}</span><span style="padding: 2px 8px; border-radius: 999px; background: var(--ink); color: #ffffff; font-size: 12px; font-weight: 600">{{b.tag}}</span></span>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+          <div style="
+              position: relative;
+              max-width: 860px;
+              margin: 0 auto;
+              padding: 72px 32px 148px;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              text-align: center;
+            ">
+                        <h1 class="rise d1" style="
+                margin: 26px 0 0;
+                font: 500 clamp(44px, 6vw, 72px)/1 var(--display);
+                letter-spacing: -0.01em;
+                overflow-wrap: break-word;
+                min-width: 0;
+              ">
+              What's <span style="position: relative; display: inline-block; color: #E2581E">cheap<svg class="squig" viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; bottom: -14px; width: 100%; height: 18px"><path d="M4 12 C 40 2, 70 18, 110 9 S 180 2, 220 11 S 280 16, 296 6" style="fill: none; stroke: var(--mustard); stroke-width: 7; stroke-linecap: round"></path></svg></span> today?
+            </h1>
+            
+            <form class="rise d3" role="search" style="
+                margin-top: 36px;
+                width: 100%;
+                max-width: 680px;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                padding: 8px;
+                background: var(--surface);
+                border: 1px solid #ecd9b4;
+                box-shadow: 0 10px 30px rgba(120, 72, 10, 0.12);
+                border-radius: 14px;
+                box-sizing: border-box;
+              ">
+              <label for="q" style="
+                  position: absolute;
+                  width: 1px;
+                  height: 1px;
+                  overflow: hidden;
+                  clip: rect(0 0 0 0);
+                ">What do you want to buy?</label>
+              <span style="
+                  flex: 1 1 260px;
+                  display: flex;
+                  align-items: center;
+                  gap: 10px;
+                  padding-left: 12px;
+                  color: var(--muted);
+                ">
+                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" style="fill: none; stroke: currentColor; stroke-width: 2"></circle>
+                  <path d="M16.5 16.5L21 21" style="
+                      stroke: currentColor;
+                      stroke-width: 2;
+                      stroke-linecap: round;
+                    "></path>
+                </svg>
+                <input id="q" type="search" placeholder="What do you want to buy? e.g. running shoes" style="
+                    flex: 1;
+                    min-width: 0;
+                    height: 48px;
+                    border: 0;
+                    background: transparent;
+                    color: var(--ink);
+                    font: 400 17px var(--body);
+                  ">
+              </span>
+              <button type="submit" class="btn btn-g" style="
+                  flex: 0 0 auto;
+                  min-height: 52px;
+                  padding: 0 26px;
+                  border: 0;
+                  border-radius: 10px;
+                  background: var(--green);
+                  color: #ffffff;
+                  font: 700 17px var(--display);
+                  cursor: pointer;
+                ">
+                Find best price
+              </button>
+            </form>
+            <div class="rise d4" style="
+                margin-top: 22px;
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                align-items: center;
+                gap: 8px;
+                font-size: 14px;
+              ">
+              <span style="color: var(--muted); margin-right: 4px">People search:</span>
+              <sc-for list="{{popular}}" as="p" hint-placeholder-count="4"><a class="btn" href="Deals.dc.html" style="
+                    display: inline-flex;
+                    align-items: center;
+                    min-height: 36px;
+                    padding: 0 14px;
+                    border: 1px solid #d8c39b; background: #ffffff;
+                    border-radius: 999px;
+                    text-decoration: none;
+                    font-weight: 500;
+                  ">{{p}}</a></sc-for>
+            </div>
+          </div>
+        </section>
+
+        <main style="max-width: 1200px; margin: 0 auto; padding: 0 32px">
+          <section style="padding: 72px 0 0">
+            <h2 style="margin: 0; font: 500 36px/1.1 var(--display); letter-spacing: -0.01em">What are you looking for?</h2>
+            <div role="tablist" aria-label="Categories" style="margin-top: 20px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 28px; border-bottom: 1px solid var(--line)">
+              <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+                <button type="button" role="tab" class="cattab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.name}} <span style="font: 500 13px var(--body); color: var(--muted); font-variant-numeric: tabular-nums">{{t.count}}</span></button>
+              </sc-for>
+              <button type="button" class="textlink" onClick="{{toggleCats}}" aria-expanded="{{catsOpen}}" style="margin-left: auto; min-height: 48px; padding: 0; border: 0; background: transparent; color: var(--muted); font: 500 15px var(--body); cursor: pointer">{{viewLabel}}</button>
+            </div>
+            <div role="tabpanel" style="display: flex; flex-wrap: wrap; gap: 28px 48px; padding-top: 28px">
+              <div style="flex: 1 1 240px; max-width: 300px">
+                <span style="display: block; font: 500 28px/1.1 var(--display); color: {{cur.ink}}">{{cur.name}}</span>
+                <span style="display: block; margin-top: 6px; font-size: 15px; color: var(--muted)">{{cur.what}}</span>
+                <dl style="margin: 20px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 15px">
+                  <dt style="color: var(--muted)">Offers</dt><dd style="margin: 0; font-weight: 600; font-variant-numeric: tabular-nums">{{cur.count}}</dd>
+                  <dt style="color: var(--muted)">Shops</dt><dd style="margin: 0; font-weight: 600">{{cur.stores}}</dd>
+                  <dt style="color: var(--muted)">Avg. saving</dt><dd style="margin: 0; font-weight: 600">{{cur.avg}}%</dd>
+                </dl>
+                <a href="Deals.dc.html" class="textlink" style="display: inline-block; margin-top: 20px; font-weight: 600; color: var(--ink); text-decoration-color: #E2581E; text-decoration-thickness: 2px; text-underline-offset: 6px">See all {{cur.name}} offers</a>
+              </div>
+              <ul style="flex: 999 1 560px; min-width: 0; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 20px">
+                <sc-for list="{{cur.items}}" as="d" hint-placeholder-count="4">
+                  <li>
+                    <a class="peek" href="Detail.dc.html" style="display: block; text-decoration: none; color: var(--ink)">
+                      <span class="shot" style="display: grid; place-items: center; aspect-ratio: 1 / 1; border-radius: 10px; background: {{d.bg}}; overflow: hidden"><span style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.75); color: #6f685b; font: 500 12px var(--body)"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z M12 10a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z" style="fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round"></path></svg>Product photo</span></span>
+                      <span style="display: block; margin-top: 10px; font-size: 13px; color: var(--muted)">{{d.store}}</span>
+                      <span class="peekname" style="display: block; margin-top: 2px; font-size: 15px; font-weight: 500; line-height: 1.35">{{d.name}}</span>
+                      <span style="display: flex; align-items: baseline; gap: 8px; margin-top: 4px"><span style="font: 600 18px var(--display); font-variant-numeric: tabular-nums">{{d.now}}</span><s style="font-size: 13px; color: var(--muted)">{{d.was}}</s></span>
+                    </a>
+                  </li>
+                </sc-for>
+              </ul>
+            </div>
+          </section>
+
+          <section style="padding: 72px 0 0">
+            <div style="
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                align-items: end;
+                gap: 12px;
+                margin-bottom: 22px;
+              ">
+              <div>
+                <h2 style="
+                    margin: 0;
+                    font: 500 32px var(--display);
+                    letter-spacing: -0.025em;
+                  ">
+                  Compare prices in one look
+                </h2>
+                <p style="margin: 6px 0 0; color: var(--muted)">
+                  Same product, every store. The cheapest is at the top.
+                </p>
+              </div>
+              <a href="Compare.dc.html" style="font-size: 15px; font-weight: 600; color: var(--green)">Compare another product</a>
+            </div>
+            <div style="
+                display: flex;
+                flex-wrap: wrap;
+                background: var(--surface);
+                border: 1px solid var(--line);
+                border-radius: 16px;
+                overflow: hidden;
+              ">
+              <div style="
+                  flex: 1 1 280px;
+                  padding: 24px;
+                  border-right: 1px solid var(--line);
+                  display: flex;
+                  flex-direction: column;
+                  gap: 8px;
+                ">
+                <div class="shot" style="aspect-ratio: 4 / 3; border-radius: 12px; background: {{earbuds.bg}}; display: grid; place-items: center; overflow: hidden; margin-bottom: 12px"><span style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.75); color: #6f685b; font: 500 12px var(--body)"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z M12 10a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z" style="fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round"></path></svg>Product photo</span></div>
+                <span style="font-size: 14px; color: var(--muted)">Electronics</span>
+                <span style="font: 700 22px/1.2 var(--display)">Wireless earbuds, model [X]</span>
+                <span style="font-size: 14px; color: var(--muted)">Found in 4 stores</span>
+              </div>
+              <ol style="
+                  flex: 999 1 520px;
+                  list-style: none;
+                  margin: 0;
+                  padding: 8px 24px;
+                ">
+                <sc-for list="{{compare}}" as="r" hint-placeholder-count="4">
+                  <li class="row" style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); animation-delay: {{r.delay}}">
+                    <span style="
+                        flex: 1 1 140px;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 4px;
+                      "><span style="font-weight: 600">{{r.store}}</span>
+                      <sc-if value="{{r.best}}" hint-placeholder-val="{{ false }}"><span style="
+                            align-self: flex-start;
+                            padding: 2px 8px;
+                            border-radius: 999px;
+                            background: var(--mint);
+                            color: var(--green-hi);
+                            font-size: 12px;
+                            font-weight: 600;
+                          ">Lowest price</span></sc-if></span>
+                    <span style="
+                        display: flex;
+                        flex-direction: column;
+                        min-width: 96px;
+                      "><span style="
+                          font: 700 20px var(--display);
+                          font-variant-numeric: tabular-nums;
+                        ">{{r.now}}</span><s style="font-size: 13px; color: var(--muted)">Rs 3,999</s></span>
+                    <span style="{{r.chip}}">{{r.left}}</span>
+                    <a class="btn btn-o" href="Detail.dc.html" style="
+                        display: inline-flex;
+                        align-items: center;
+                        min-height: 44px;
+                        padding: 0 16px;
+                        border: 1px solid var(--ink);
+                        border-radius: 10px;
+                        font-size: 14px;
+                        font-weight: 600;
+                        text-decoration: none;
+                      ">Go to store</a>
+                  </li>
+                </sc-for>
+              </ol>
+            </div>
+          </section>
+
+          <section style="padding: 72px 0 0">
+            <div style="
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                align-items: end;
+                gap: 12px;
+                margin-bottom: 22px;
+              ">
+              <div>
+                <h2 style="
+                    margin: 0;
+                    font: 500 32px var(--display);
+                    letter-spacing: -0.025em;
+                  ">
+                  Ending soon
+                </h2>
+                <p style="margin: 6px 0 0; color: var(--muted)">
+                  Grab these before the offer runs out.
+                </p>
+              </div>
+              <a href="Deals.dc.html" style="font-size: 15px; font-weight: 600; color: var(--green)">See all offers</a>
+            </div>
+            <div style="
+                display: grid;
+                grid-template-columns: repeat(
+                  auto-fill,
+                  minmax(min(100%, 250px), 1fr)
+                );
+                gap: 18px;
+              ">
+              <sc-for list="{{ending}}" as="d" hint-placeholder-count="8">
+                <article class="lift rise" style="display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; min-width: 0; animation-delay: {{d.delay}}">
+                  <div class="shot" style="position: relative; aspect-ratio: 4 / 3; background: {{d.tint}}; display: grid; place-items: center; overflow: hidden"><span style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.75); color: #6f685b; font: 500 12px var(--body)"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z M12 10a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z" style="fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round"></path></svg>Product photo</span>
+                    <span style="
+                        position: absolute;
+                        left: 12px;
+                        top: 12px;
+                        padding: 5px 10px;
+                        border-radius: 999px;
+                        background: var(--mustard);
+                        color: var(--mustard-ink);
+                        font: 700 14px var(--display);
+                      ">{{d.off}} off</span>
+                    <span style="{{d.chip}}">{{d.left}}</span>
+                  </div>
+                  <div style="
+                      padding: 16px;
+                      display: flex;
+                      flex-direction: column;
+                      gap: 6px;
+                    ">
+                    <span style="
+                        display: flex;
+                        align-items: center;
+                        gap: 6px;
+                        font-size: 13px;
+                        color: var(--green-hi);
+                        font-weight: 500;
+                      "><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12l5 5L20 7" style="
+                            fill: none;
+                            stroke: currentColor;
+                            stroke-width: 3;
+                            stroke-linecap: round;
+                            stroke-linejoin: round;
+                          "></path></svg>{{d.store}}, verified</span>
+                    <span style="font-weight: 600; font-size: 16px">{{d.name}}</span>
+                    <span style="display: flex; align-items: baseline; gap: 8px"><span style="
+                          font: 700 22px var(--display);
+                          font-variant-numeric: tabular-nums;
+                        ">{{d.now}}</span><s style="font-size: 14px; color: var(--muted)">{{d.was}}</s></span>
+                    <a class="btn btn-g" href="Detail.dc.html" style="
+                        margin-top: 8px;
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+                        min-height: 46px;
+                        border-radius: 10px;
+                        background: var(--green);
+                        color: #ffffff;
+                        font: 700 16px var(--display);
+                        text-decoration: none;
+                      ">View offer</a>
+                  </div>
+                </article>
+              </sc-for>
+            </div>
+          </section>
+
+          <section aria-labelledby="sales-title" style="position: relative; margin-top: 80px; border-radius: 22px; background: #141a19; color: #ffffff; overflow: hidden">
+            <div aria-hidden="true" style="position: absolute; inset: 0; opacity: 0.06; background-image: repeating-linear-gradient(135deg, #ffffff 0 2px, transparent 2px 22px)"></div>
+            <div style="position: relative; display: flex; flex-wrap: wrap; gap: 32px 48px; padding: 44px 48px">
+              <div style="flex: 1 1 360px; min-width: 0">
+                <p style="margin: 0; display: inline-flex; align-items: center; gap: 8px; font: 500 15px var(--body); color: var(--mustard)"><span class="pulse" style="width: 8px; height: 8px; border-radius: 50%; background: var(--mustard)"></span>Sales running now</p>
+                <h2 id="sales-title" style="margin: 8px 0 0; font: 500 clamp(30px, 3.4vw, 42px)/1.08 var(--display); letter-spacing: -0.01em">Every sale event, in one place.</h2>
+                <p style="margin: 10px 0 0; max-width: 44ch; color: #b9c4c0; line-height: 1.55">Shops run sales all year: festivals, year-end clearances, weekend food deals. Pick one to see its best offers.</p>
+                <div role="tablist" aria-label="Sale events" style="margin-top: 22px; display: flex; flex-direction: column; gap: 8px">
+                  <sc-for list="{{sales}}" as="e" hint-placeholder-count="3">
+                    <button type="button" role="tab" class="salerow" aria-selected="{{e.sel}}" onClick="{{e.pick}}" style="{{e.style}}">
+                      <span style="min-width: 0; text-align: left"><span style="display: block; font: 500 18px var(--display)">{{e.name}}</span><span style="display: block; margin-top: 2px; font-size: 13px; color: #9fb0ab">{{e.shops}} shops, {{e.count}} offers</span></span>
+                      <span style="{{e.chip}}">{{e.ends}}</span>
+                    </button>
+                  </sc-for>
+                </div>
+              </div>
+              <div role="tabpanel" style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; justify-content: center">
+                <span style="font-size: 13px; color: #9fb0ab">Top offers in {{sale.name}}</span>
+                <ol style="list-style: none; margin: 10px 0 0; padding: 0; border-radius: 16px; background: #ffffff; color: var(--ink); overflow: hidden">
+                  <sc-for list="{{sale.items}}" as="b" hint-placeholder-count="3">
+                    <li><a class="bfrow" href="Detail.dc.html" style="display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink)">
+                      <span style="display: grid; place-items: center; width: 54px; height: 54px; border-radius: 10px; background: {{b.bg}}; color: #6f685b"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z M12 10a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z" style="fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round"></path></svg></span>
+                      <span style="min-width: 0"><span style="display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{b.name}}</span><span style="font-size: 13px; color: var(--muted)">{{b.store}}</span></span>
+                      <span style="text-align: right"><span style="display: block; font: 600 18px var(--display); font-variant-numeric: tabular-nums">{{b.now}}</span><span style="font-size: 13px; font-weight: 600; color: #C94C17">{{b.off}} off</span></span>
+                    </a></li>
+                  </sc-for>
+                </ol>
+                <a class="bflink" href="Deals.dc.html" style="display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; color: var(--mustard); font: 600 16px var(--display); text-decoration: none">See all {{sale.name}} offers<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"></path></svg></a>
+              </div>
+            </div>
+          </section>
+
+          <section aria-labelledby="how-title" style="padding: 88px 0 96px">
+            <h2 id="how-title" style="margin: 0; font: 500 36px/1.1 var(--display); letter-spacing: -0.01em">How Sahi Deal works</h2>
+            <p style="margin: 10px 0 0; color: var(--muted)">Three steps, about a minute.</p>
+            <ol style="list-style: none; margin: 36px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 40px; border-top: 1.5px solid var(--ink)">
+              <li style="padding-top: 22px">
+                <span style="font: 500 64px/1 var(--display); color: #C94C17; font-variant-numeric: tabular-nums">01</span>
+                <h3 style="margin: 14px 0 6px; font: 500 22px var(--display)">Search what you want</h3>
+                <p style="margin: 0; color: var(--muted); line-height: 1.55">Type a product name, or pick a category.</p>
+                <div aria-hidden="true" style="margin-top: 18px; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: #ffffff; color: var(--muted); font-size: 15px"><svg width="16" height="16" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" style="fill: none; stroke: currentColor; stroke-width: 2"></circle><path d="M16.5 16.5L21 21" style="stroke: currentColor; stroke-width: 2; stroke-linecap: round"></path></svg><span style="color: var(--ink)">running shoes</span><span class="caret" style="width: 2px; height: 18px; background: var(--ink)"></span></div>
+              </li>
+              <li style="padding-top: 22px">
+                <span style="font: 500 64px/1 var(--display); color: #C94C17; font-variant-numeric: tabular-nums">02</span>
+                <h3 style="margin: 14px 0 6px; font: 500 22px var(--display)">See the lowest price</h3>
+                <p style="margin: 0; color: var(--muted); line-height: 1.55">Every shop's offer, cheapest first, with the days left.</p>
+                <div aria-hidden="true" style="margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; background: #ffffff; font-size: 14px; overflow: hidden">
+                  <div style="display: flex; justify-content: space-between; padding: 9px 14px; background: var(--mustard-soft); font-weight: 600"><span>Pasal Plus</span><span>Rs 4,250</span></div>
+                  <div style="display: flex; justify-content: space-between; padding: 9px 14px; color: var(--muted); border-top: 1px solid var(--line)"><span>Kapadaa</span><span>Rs 4,690</span></div>
+                  <div style="display: flex; justify-content: space-between; padding: 9px 14px; color: var(--muted); border-top: 1px solid var(--line)"><span>Gharelu Mart</span><span>Rs 4,999</span></div>
+                </div>
+              </li>
+              <li style="padding-top: 22px">
+                <span style="font: 500 64px/1 var(--display); color: #C94C17; font-variant-numeric: tabular-nums">03</span>
+                <h3 style="margin: 14px 0 6px; font: 500 22px var(--display)">Buy from the shop</h3>
+                <p style="margin: 0; color: var(--muted); line-height: 1.55">Tap Go to store and pay on the shop's own website. We never take a cut of your price.</p>
+                <div aria-hidden="true" style="margin-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: #ffffff; font-size: 14px"><span><b style="font-weight: 600">Rs 4,250</b> <span style="color: var(--muted)">at Pasal Plus</span></span><span style="padding: 8px 14px; border-radius: 9px; background: var(--green); color: #ffffff; font: 600 14px var(--display)">Go to store</span></div>
+              </li>
+            </ol>
+          </section>
+        </main>
+
+        <footer style="background: var(--forest); color: #ffffff">
+          <div style="max-width: 1200px; margin: 0 auto; padding: 56px 32px 0">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; padding: 28px 32px; border-radius: 20px; background: var(--forest-2)">
+              <div style="max-width: 460px">
+                <h2 style="margin: 0; font: 500 28px/1.15 var(--display)">The week's lowest prices, every Friday.</h2>
+                <p style="margin: 8px 0 0; color: #c3d5cf; line-height: 1.5">One short email with the biggest price drops we found. No spam, unsubscribe any time.</p>
+              </div>
+              <form style="flex: 1 1 360px; max-width: 460px; display: flex; flex-wrap: wrap; gap: 8px">
+                <label for="fmail" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Email address</label>
+                <input id="fmail" type="email" autocomplete="email" placeholder="you@example.com" style="flex: 1 1 220px; min-width: 0; height: 50px; padding: 0 16px; border: 1px solid #2f6a5c; border-radius: 12px; background: var(--forest); color: #ffffff; font: 400 16px var(--body)" />
+                <button type="button" class="btn fbtn" style="min-height: 50px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--mustard); color: var(--mustard-ink); font: 600 16px var(--display); cursor: pointer">Send me deals</button>
+              </form>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 40px 32px; padding: 56px 0 48px">
+              <div style="flex: 2 1 280px; max-width: 340px">
+                <span role="img" aria-label="Sahi Deal" style="display: flex; align-items: baseline; gap: 10px"><span aria-hidden="true" style="font: 700 40px/1 var(--logo); color: #F5A524; text-shadow: 0 2px 0 #A93C0F">Sahi</span><span aria-hidden="true" style="display: flex; align-items: baseline"><svg width="45" height="52" viewBox="0 0 130 150" aria-hidden="true" style="margin-right: -2px"><path d="M18 38 H70 C108 38 124 66 124 92 C124 120 106 146 70 146 H18 Z M46 66 H68 C84 66 94 78 94 92 C94 108 84 118 68 118 H46 Z" style="fill: #F5A524; fill-rule: evenodd"></path><path d="M18 38 H36 V146 H18 Z" style="fill: #DA8512"></path><path d="M18 38 H70 L67 48 H18 Z" style="fill: #DA8512"></path><path d="M44 46 C44 6 82 6 82 46" style="fill: none; stroke: #FFF1D6; stroke-width: 9; stroke-linecap: round"></path><g class="swing"><path d="M44 46 C30 70 6 92 17 127" style="fill: none; stroke: #FFF1D6; stroke-width: 4; stroke-linecap: round"></path><g transform="rotate(-14 30 128)"><path d="M8 118 L18 108 H56 V140 H18 Z" style="fill: #FFF1D6; stroke: #FFF1D6; stroke-width: 3; stroke-linejoin: round"></path><text x="37" y="131" text-anchor="middle" style="font: 700 20px var(--logo); fill: #0F3B33">%</text></g></g></svg><span style="font: 700 40px/1 var(--logo); color: #F5A524; text-shadow: 0 2px 0 #A93C0F">eal</span></span></span>
+                <p style="margin: 16px 0 0; color: #c3d5cf; line-height: 1.6">We compare offers from shops across Nepal so you always see the lowest price first. Offers are removed as soon as they end.</p>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px"><a class="fsocial" href="#" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid #2f6a5c; border-radius: 999px; color: #e6efec; font-size: 14px; text-decoration: none">Facebook</a><a class="fsocial" href="#" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid #2f6a5c; border-radius: 999px; color: #e6efec; font-size: 14px; text-decoration: none">Instagram</a><a class="fsocial" href="#" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid #2f6a5c; border-radius: 999px; color: #e6efec; font-size: 14px; text-decoration: none">TikTok</a></div>
+              </div>
+              <nav aria-label="Shop" style="flex: 1 1 150px; min-width: 0"><h3 style="margin: 0 0 14px; font: 600 13px var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: #8fb3a8">Shop</h3><ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px"><li><a class="flink" href="Deals.dc.html" style="color: #e6efec; text-decoration: none; font-size: 15px">Clothing</a></li><li><a class="flink" href="Deals.dc.html" style="color: #e6efec; text-decoration: none; font-size: 15px">Food</a></li><li><a class="flink" href="Deals.dc.html" style="color: #e6efec; text-decoration: none; font-size: 15px">Electronics</a></li><li><a class="flink" href="Deals.dc.html" style="color: #e6efec; text-decoration: none; font-size: 15px">Beauty &amp; Cosmetics</a></li><li><a class="flink" href="Deals.dc.html" style="color: #e6efec; text-decoration: none; font-size: 15px">Black Friday</a></li><li><a class="flink" href="Main.dc.html" style="color: #e6efec; text-decoration: none; font-size: 15px">All categories</a></li></ul></nav>
+              <nav aria-label="Sahi Deal" style="flex: 1 1 150px; min-width: 0"><h3 style="margin: 0 0 14px; font: 600 13px var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: #8fb3a8">Sahi Deal</h3><ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px"><li><a class="flink" href="#" style="color: #e6efec; text-decoration: none; font-size: 15px">About us</a></li><li><a class="flink" href="#" style="color: #e6efec; text-decoration: none; font-size: 15px">How it works</a></li><li><a class="flink" href="#" style="color: #e6efec; text-decoration: none; font-size: 15px">For stores</a></li><li><a class="flink" href="#" style="color: #e6efec; text-decoration: none; font-size: 15px">Advertise with us</a></li><li><a class="flink" href="#" style="color: #e6efec; text-decoration: none; font-size: 15px">Careers</a></li></ul></nav>
+              <nav aria-label="Help" style="flex: 1 1 150px; min-width: 0"><h3 style="margin: 0 0 14px; font: 600 13px var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: #8fb3a8">Help</h3><ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px"><li><a class="flink" href="#" style="color: #e6efec; text-decoration: none; font-size: 15px">Report a wrong offer</a></li><li><a class="flink" href="#" style="color: #e6efec; text-decoration: none; font-size: 15px">Contact us</a></li><li><a class="flink" href="#" style="color: #e6efec; text-decoration: none; font-size: 15px">FAQ</a></li><li><a class="flink" href="#" style="color: #e6efec; text-decoration: none; font-size: 15px">Privacy policy</a></li><li><a class="flink" href="#" style="color: #e6efec; text-decoration: none; font-size: 15px">Terms of use</a></li></ul></nav>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 22px 0 28px; border-top: 1px solid #24574b; font-size: 14px; color: #a9c2ba">
+              <span>© 2026 Sahi Deal, Kathmandu, Nepal</span>
+              <span>Prices come from each shop's own website. Please check the price there before you pay.</span>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"heroBg":{"editor":"color","default":"#FFF4E0"},"$preview":{"width":1440,"height":3700}}'
+    >
+      class Component extends DCLogic {
+        constructor(p) { super(p); this.state = { catsOpen: false, active: 0, t: 0 }; }
+        componentDidMount() {
+          const still = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (still) { this.setState({ t: 1 }); return; }
+          const start = performance.now();
+          const step = (now) => {
+            const t = Math.min(1, (now - start) / 1600);
+            this.setState({ t });
+            if (t < 1) this.raf = requestAnimationFrame(step);
+          };
+          this.raf = requestAnimationFrame(step);
+        }
+        componentWillUnmount() { if (this.raf) cancelAnimationFrame(this.raf); if (this.tick) clearInterval(this.tick); }
+        renderVals() {
+          const saleData = [
+            ['Year-end sale', 64, '2,140', 'Ends in 6 days', 3, [['32-inch smart TV', 'Gharelu Mart', 'Rs 24,999', '22%', '#E6EBF4'], ['Winter puffer jacket', 'Kapadaa', 'Rs 3,499', '42%', '#E8EEF7'], ['Non-stick pan set', 'Gharelu Mart', 'Rs 2,390', '37%', '#F5E7E3']]],
+            ['Winter clearance', 23, '486', 'Ends in 2 days', 2, [['Wool scarf, grey', 'Pasal Plus', 'Rs 690', '37%', '#EEEFEF'], ['Double blanket', 'Pasal Plus', 'Rs 3,200', '29%', '#F6EAE3'], ["Men's running shoes", 'Pasal Plus', 'Rs 4,250', '35%', '#FBEDE4']]],
+            ['Weekend food deals', 18, '212', 'Ends today', 0, [['Momo family pack', 'Momo Ghar', 'Rs 650', '28%', '#F6EEE3'], ['Large pizza and drink', 'Momo Ghar', 'Rs 899', '33%', '#FBEEDD'], ['Burger combo for two', 'Pasal Plus', 'Rs 780', '26%', '#FBEEDD']]]
+          ];
+          const pickSale = Math.min(this.state.sale || 0, saleData.length - 1);
+          const sales = saleData.map(([name, shops, count, ends, days], i) => {
+            const on = i === pickSale;
+            return { name, shops, count, ends, sel: String(on), pick: () => this.setState({ sale: i }),
+              style: 'display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 16px; border-radius: 14px; cursor: pointer; color: #ffffff; font: inherit; ' + (on ? 'background: #222b29; border: 1px solid var(--mustard)' : 'background: transparent; border: 1px solid #2f3a37'),
+              chip: 'flex: none; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; ' + (days <= 0 ? 'background: #4a1f1a; color: #ffb4a8' : days <= 2 ? 'background: #4a3a12; color: var(--mustard)' : 'background: #1e3b33; color: #9ee0c8') };
+          });
+          const cs = saleData[pickSale];
+          const sale = { name: cs[0], items: cs[5].map(([name, store, now, off, bg]) => ({ name, store, now, off, bg })) };
+          const LIB = {"Winter puffer jacket": {"art": [{"d": "M30 30 L42 22 H58 L70 30 L78 62 L68 64 L66 44 V82 H34 V44 L32 64 L22 62 Z", "f": "#2f5d8a"}, {"d": "M50 24 V82 M34 52 H66 M34 66 H66", "f": "none"}], "bg": "#E8EEF7"}, "Cotton kurta set, indigo": {"art": [{"d": "M34 24 L44 20 Q50 27 56 20 L66 24 L76 36 L68 42 L64 38 V82 H36 V38 L32 42 L24 36 Z", "f": "#33427a"}, {"d": "M44 20 Q50 27 56 20 M50 26 V44", "f": "none"}, {"d": "M38 70 H62 V76 H38 Z", "f": "#242f57"}], "bg": "#ECEBF5"}, "Men's running shoes": {"art": [{"d": "M16 64 Q18 48 30 48 L42 52 Q54 40 64 50 L80 58 Q88 62 86 68 H16 Z", "f": "#e2581e"}, {"d": "M16 68 H86 V74 H16 Z", "f": "#efa383"}, {"d": "M38 52 L42 60 M46 48 L50 56", "f": "none"}], "bg": "#FBEDE4"}, "Wool scarf, grey": {"art": [{"d": "M30 22 H70 V36 Q50 44 30 36 Z", "f": "#8a8f94"}, {"d": "M38 38 H52 V80 H38 Z", "f": "#8a8f94"}, {"d": "M38 72 H52 M38 76 H52 M30 29 H70", "f": "none"}], "bg": "#EEEFEF"}, "Large pizza and drink": {"art": [{"d": "M50 20 A30 30 0 1 1 49.9 20 Z", "f": "#E8A24A"}, {"d": "M50 26 A24 24 0 1 1 49.9 26 Z", "f": "#D2533A"}, {"d": "M42 38 a4 4 0 1 0 0.1 0 M60 44 a4 4 0 1 0 0.1 0 M46 60 a4 4 0 1 0 0.1 0 M62 62 a3 3 0 1 0 0.1 0", "f": "#F6E7C1"}, {"d": "M50 20 V80 M24 40 L76 60", "f": "none"}], "bg": "#FBEEDD"}, "Large pizza and drink combo": {"art": [{"d": "M50 20 A30 30 0 1 1 49.9 20 Z", "f": "#E8A24A"}, {"d": "M50 26 A24 24 0 1 1 49.9 26 Z", "f": "#D2533A"}, {"d": "M42 38 a4 4 0 1 0 0.1 0 M60 44 a4 4 0 1 0 0.1 0 M46 60 a4 4 0 1 0 0.1 0 M62 62 a3 3 0 1 0 0.1 0", "f": "#F6E7C1"}, {"d": "M50 20 V80 M24 40 L76 60", "f": "none"}], "bg": "#FBEEDD"}, "Momo family pack": {"art": [{"d": "M12 66 A38 13 0 1 0 88 66 A38 13 0 1 0 12 66 Z", "f": "#ffffff"}, {"d": "M26 64 Q34 40 44 62 Z M42 62 Q52 36 62 60 Z M58 64 Q68 42 76 62 Z", "f": "#F3E6CF"}, {"d": "M34 48 L36 56 M52 42 L52 52 M68 48 L66 56", "f": "none"}], "bg": "#F6EEE3"}, "Burger combo for two": {"art": [{"d": "M22 50 Q50 14 78 50 Z", "f": "#E0A04A"}, {"d": "M20 52 H80 V58 H20 Z", "f": "#6aa84f"}, {"d": "M22 58 H78 V66 H22 Z", "f": "#6b3b22"}, {"d": "M22 66 H78 Q76 78 50 78 Q24 78 22 66 Z", "f": "#E0A04A"}], "bg": "#FBEEDD"}, "Thakali set, veg": {"art": [{"d": "M12 58 A38 16 0 1 0 88 58 A38 16 0 1 0 12 58 Z", "f": "#d9d4c8"}, {"d": "M30 52 A8 5 0 1 0 46 52 A8 5 0 1 0 30 52 Z", "f": "#f2c14e"}, {"d": "M50 50 A9 6 0 1 0 68 50 A9 6 0 1 0 50 50 Z", "f": "#ffffff"}, {"d": "M40 62 A8 5 0 1 0 56 62 A8 5 0 1 0 40 62 Z", "f": "#7fb069"}], "bg": "#F1EEE6"}, "Bluetooth speaker": {"art": [{"d": "M34 20 H66 Q72 20 72 26 V78 Q72 84 66 84 H34 Q28 84 28 78 V26 Q28 20 34 20 Z", "f": "#3b8a74"}, {"d": "M50 44 A13 13 0 1 1 49.9 44 Z", "f": "#2b2622"}, {"d": "M50 28 A5 5 0 1 1 49.9 28 Z", "f": "#2b2622"}], "bg": "#E4F0EC"}, "Wireless earbuds": {"art": [{"d": "M26 52 Q26 34 50 34 Q74 34 74 52 V66 Q74 78 60 78 H40 Q26 78 26 66 Z", "f": "#ffffff"}, {"d": "M26 54 H74", "f": "none"}, {"d": "M38 22 a6 6 0 1 0 0.1 0 M62 22 a6 6 0 1 0 0.1 0", "f": "#ffffff"}], "bg": "#E6EBF2"}, "32-inch smart TV": {"art": [{"d": "M14 24 H86 V68 H14 Z", "f": "#2b2622"}, {"d": "M18 28 H82 V64 H18 Z", "f": "#4b6fa8"}, {"d": "M44 68 H56 L60 78 H40 Z", "f": "#2b2622"}], "bg": "#E6EBF4"}, "Power bank 20,000 mAh": {"art": [{"d": "M30 26 H70 Q75 26 75 31 V77 Q75 82 70 82 H30 Q25 82 25 77 V31 Q25 26 30 26 Z", "f": "#3d3d3d"}, {"d": "M40 72 H60", "f": "none"}, {"d": "M44 36 H56 V44 H44 Z", "f": "#2b2b2b"}], "bg": "#ECECEA"}, "Vitamin C face serum": {"art": [{"d": "M38 42 Q38 36 44 36 H56 Q62 36 62 42 V80 Q62 85 57 85 H43 Q38 85 38 80 Z", "f": "#f0a030"}, {"d": "M44 20 H56 V36 H44 Z", "f": "#2b2622"}, {"d": "M41 52 H59 V70 H41 Z", "f": "#ffffff"}], "bg": "#FBF0DE"}, "Matte lipstick set": {"art": [{"d": "M30 54 H46 V84 H30 Z M54 50 H70 V84 H54 Z", "f": "#d4a64a"}, {"d": "M33 54 V36 L43 30 V54 Z M57 50 V32 L67 26 V50 Z", "f": "#b8284e"}], "bg": "#F8E6EC"}, "Sunscreen SPF 50": {"art": [{"d": "M38 42 Q38 36 44 36 H56 Q62 36 62 42 V80 Q62 85 57 85 H43 Q38 85 38 80 Z", "f": "#f3d36b"}, {"d": "M44 20 H56 V36 H44 Z", "f": "#2b2622"}, {"d": "M41 52 H59 V70 H41 Z", "f": "#ffffff"}], "bg": "#FBF4DC"}, "Herbal shampoo, 400 ml": {"art": [{"d": "M38 42 Q38 36 44 36 H56 Q62 36 62 42 V80 Q62 85 57 85 H43 Q38 85 38 80 Z", "f": "#6aa84f"}, {"d": "M44 20 H56 V36 H44 Z", "f": "#2b2622"}, {"d": "M41 52 H59 V70 H41 Z", "f": "#ffffff"}], "bg": "#E9F3DC"}, "Laptop backpack": {"art": [{"d": "M30 34 Q30 20 50 20 Q70 20 70 34 V80 Q70 85 65 85 H35 Q30 85 30 80 Z", "f": "#2b3a36"}, {"d": "M36 56 H64 V76 H36 Z", "f": "#1e2926"}, {"d": "M44 20 Q50 12 56 20", "f": "none"}], "bg": "#E7EBEA"}, "Non-stick pan set": {"art": [{"d": "M14 58 A24 11 0 1 0 62 58 A24 11 0 1 0 14 58 Z", "f": "#2b2622"}, {"d": "M20 56 A18 7 0 1 0 56 56 A18 7 0 1 0 20 56 Z", "f": "#c0392b"}, {"d": "M61 55 L88 46 L90 51 L63 61 Z", "f": "#6b3b22"}], "bg": "#F5E7E3"}, "Basmati rice, 5 kg": {"art": [{"d": "M30 30 Q50 24 70 30 L76 80 Q50 88 24 80 Z", "f": "#d8b88a"}, {"d": "M36 32 Q50 40 64 32", "f": "none"}, {"d": "M38 52 H62 V68 H38 Z", "f": "#2f7a63"}], "bg": "#F3EDE1"}, "Sunflower oil, 1 l": {"art": [{"d": "M38 42 Q38 36 44 36 H56 Q62 36 62 42 V80 Q62 85 57 85 H43 Q38 85 38 80 Z", "f": "#f3c63f"}, {"d": "M44 20 H56 V36 H44 Z", "f": "#2b2622"}, {"d": "M41 52 H59 V70 H41 Z", "f": "#ffffff"}], "bg": "#FBF4DC"}, "Tea, 500 g": {"art": [{"d": "M30 30 H70 V82 H30 Z", "f": "#b8402a"}, {"d": "M30 30 L38 22 H78 L70 30 Z", "f": "#d79589"}, {"d": "M70 30 L78 22 V74 L70 82 Z", "f": "#842e1e"}, {"d": "M38 46 H62 V62 H38 Z", "f": "#ffffff"}], "bg": "#F6E8E2"}, "Lentils, 1 kg": {"art": [{"d": "M30 30 Q50 24 70 30 L76 80 Q50 88 24 80 Z", "f": "#d8b88a"}, {"d": "M36 32 Q50 40 64 32", "f": "none"}, {"d": "M38 52 H62 V68 H38 Z", "f": "#e2581e"}], "bg": "#F3EDE1"}, "Mid-range 5G phone": {"art": [{"d": "M36 14 H64 Q69 14 69 19 V81 Q69 86 64 86 H36 Q31 86 31 81 V19 Q31 14 36 14 Z", "f": "#2b2622"}, {"d": "M35 22 H65 V76 H35 Z", "f": "#5b8cd6"}], "bg": "#E9EDF7"}, "Fast charger 33 W": {"art": [{"d": "M30 26 H70 Q75 26 75 31 V77 Q75 82 70 82 H30 Q25 82 25 77 V31 Q25 26 30 26 Z", "f": "#f4f4f2"}, {"d": "M40 72 H60", "f": "none"}, {"d": "M44 36 H56 V44 H44 Z", "f": "#afafae"}], "bg": "#ECECEA"}, "Phone cover": {"art": [{"d": "M36 14 H64 Q69 14 69 19 V81 Q69 86 64 86 H36 Q31 86 31 81 V19 Q31 14 36 14 Z", "f": "#2b2622"}, {"d": "M35 22 H65 V76 H35 Z", "f": "#e2581e"}], "bg": "#FBEDE4"}, "Screen guard": {"art": [{"d": "M36 14 H64 Q69 14 69 19 V81 Q69 86 64 86 H36 Q31 86 31 81 V19 Q31 14 36 14 Z", "f": "#2b2622"}, {"d": "M35 22 H65 V76 H35 Z", "f": "#cfe0f5"}], "bg": "#EEF2F7"}, "Double blanket": {"art": [{"d": "M18 44 H82 V56 H18 Z", "f": "#c46b4a"}, {"d": "M20 56 H80 V68 H20 Z", "f": "#dead9b"}, {"d": "M22 68 H78 V80 H22 Z", "f": "#c46b4a"}], "bg": "#F6EAE3"}, "Electric kettle": {"art": [{"d": "M30 42 Q30 32 40 32 H60 Q70 32 70 42 V80 H30 Z", "f": "#cfd5d3"}, {"d": "M70 44 Q86 50 70 68", "f": "none"}, {"d": "M30 48 L16 38 L19 34 L31 42 Z", "f": "#cfd5d3"}, {"d": "M42 24 H58 V32 H42 Z", "f": "#2b2622"}], "bg": "#EEF0EF"}, "Storage jars, set of 6": {"art": [{"d": "M22 42 H46 V82 H22 Z M54 34 H78 V82 H54 Z", "f": "#e8eef0"}, {"d": "M22 36 H46 V42 H22 Z M54 28 H78 V34 H54 Z", "f": "#b07a45"}, {"d": "M26 58 H42 V82 H26 Z M58 52 H74 V82 H58 Z", "f": "#e8b04a"}], "bg": "#F4EFE6"}, "Building blocks set": {"art": [{"d": "M20 56 H44 V80 H20 Z", "f": "#e2581e"}, {"d": "M48 56 H72 V80 H48 Z", "f": "#2856a8"}, {"d": "M34 32 H58 V56 H34 Z", "f": "#f3b63f"}], "bg": "#FBF2E0"}, "School bag": {"art": [{"d": "M30 34 Q30 20 50 20 Q70 20 70 34 V80 Q70 85 65 85 H35 Q30 85 30 80 Z", "f": "#2856a8"}, {"d": "M36 56 H64 V76 H36 Z", "f": "#1c3d78"}, {"d": "M44 20 Q50 12 56 20", "f": "none"}], "bg": "#E8EEF8"}, "Baby wipes, pack of 3": {"art": [{"d": "M24 38 L50 28 L76 38 V74 L50 84 L24 74 Z", "f": "#8fc7e8"}, {"d": "M24 38 L50 48 L76 38 L50 28 Z", "f": "#c1e0f2"}, {"d": "M50 48 V84", "f": "none"}], "bg": "#EAF4FA"}, "Colouring kit": {"art": [{"d": "M26 30 L32 22 L38 30 V80 H26 Z", "f": "#d2533a"}, {"d": "M42 30 L48 22 L54 30 V80 H42 Z", "f": "#2856a8"}, {"d": "M58 30 L64 22 L70 30 V80 H58 Z", "f": "#6aa84f"}], "bg": "#FAF1E4"}, "Yoga mat": {"art": [{"d": "M18 44 H70 V70 H18 Z", "f": "#7b5ea7"}, {"d": "M70 44 A13 13 0 1 1 69.9 44 Z", "f": "#b6a6ce"}, {"d": "M70 52 A5 5 0 1 1 69.9 52 Z", "f": "#584378"}], "bg": "#EFEAF6"}, "Dumbbells, 2 x 5 kg": {"art": [{"d": "M16 40 H30 V72 H16 Z M70 40 H84 V72 H70 Z", "f": "#2b2622"}, {"d": "M30 52 H70 V60 H30 Z", "f": "#9aa3a0"}], "bg": "#ECECEA"}, "Football, size 5": {"art": [{"d": "M50 22 A30 30 0 1 1 49.9 22 Z", "f": "#ffffff"}, {"d": "M50 40 L59 46 L56 57 H44 L41 46 Z", "f": "#2b2622"}, {"d": "M50 22 V40 M59 46 L78 40 M56 57 L66 74 M44 57 L34 74 M41 46 L22 40", "f": "none"}], "bg": "#E4F0EC"}, "Running shorts": {"art": [{"d": "M28 26 H72 L76 76 H54 L50 46 L46 76 H24 Z", "f": "#2b3a36"}, {"d": "M28 32 H72", "f": "none"}], "bg": "#E7EBEA"}, "Kathmandu to Pokhara bus": {"art": [{"d": "M14 30 Q14 24 20 24 H80 Q86 24 86 30 V70 H14 Z", "f": "#e2581e"}, {"d": "M20 30 H38 V46 H20 Z M42 30 H60 V46 H42 Z M64 30 H80 V46 H64 Z", "f": "#cfe0f5"}, {"d": "M30 66 a7 7 0 1 0 0.1 0 M70 66 a7 7 0 1 0 0.1 0", "f": "#2b2622"}], "bg": "#E9F0F7"}, "Hotel night, Pokhara": {"art": [{"d": "M14 54 H86 V72 H14 Z", "f": "#ffffff"}, {"d": "M14 32 H22 V82 H14 Z M80 50 H86 V82 H80 Z", "f": "#6b3b22"}, {"d": "M26 44 H44 V54 H26 Z", "f": "#ffffff"}], "bg": "#EEEAF4"}, "Chitwan jungle tour": {"art": [{"d": "M50 16 L74 50 H26 Z M50 32 L78 64 H22 Z", "f": "#3f8a4f"}, {"d": "M46 64 H54 V82 H46 Z", "f": "#6b3b22"}], "bg": "#E6F1E4"}, "Airport pick-up": {"art": [{"d": "M14 60 Q16 48 28 46 L38 34 H64 L76 46 Q86 48 86 60 V70 H14 Z", "f": "#f3b63f"}, {"d": "M42 38 H52 V46 H34 Z M56 38 H63 L71 46 H56 Z", "f": "#cfe0f5"}, {"d": "M30 70 a7 7 0 1 0 0.1 0 M70 70 a7 7 0 1 0 0.1 0", "f": "#2b2622"}], "bg": "#EEF0F3"}, "Notebook pack of 6": {"art": [{"d": "M28 20 H70 Q74 20 74 24 V84 H32 Q28 84 28 80 Z", "f": "#2856a8"}, {"d": "M28 20 H36 V84 H32 Q28 84 28 80 Z", "f": "#1c3d78"}, {"d": "M44 34 H66 V46 H44 Z", "f": "#ffffff"}], "bg": "#E8EEF8"}, "Paperback novel": {"art": [{"d": "M28 20 H70 Q74 20 74 24 V84 H32 Q28 84 28 80 Z", "f": "#b8402a"}, {"d": "M28 20 H36 V84 H32 Q28 84 28 80 Z", "f": "#842e1e"}, {"d": "M44 34 H66 V46 H44 Z", "f": "#ffffff"}], "bg": "#F6E8E2"}, "Watercolour set": {"art": [{"d": "M50 22 Q82 22 82 52 Q82 66 68 66 Q60 66 60 74 Q60 82 48 82 Q18 82 18 52 Q18 22 50 22 Z", "f": "#d8b88a"}, {"d": "M34 44 a5 5 0 1 0 0.1 0", "f": "#d2533a"}, {"d": "M50 34 a5 5 0 1 0 0.1 0", "f": "#2856a8"}, {"d": "M66 44 a5 5 0 1 0 0.1 0", "f": "#f3b63f"}], "bg": "#F6F0E6"}, "Gel pens, set of 10": {"art": [{"d": "M28 26 L34 20 L72 72 L66 78 Z", "f": "#d2533a"}, {"d": "M42 22 L48 18 L80 64 L74 70 Z", "f": "#2856a8"}, {"d": "M20 34 L26 30 L60 82 L54 86 Z", "f": "#6aa84f"}], "bg": "#EEF0F5"}, "Bluetooth speaker ": {"art": [{"d": "M34 20 H66 Q72 20 72 26 V78 Q72 84 66 84 H34 Q28 84 28 78 V26 Q28 20 34 20 Z", "f": "#3b8a74"}, {"d": "M50 44 A13 13 0 1 1 49.9 44 Z", "f": "#2b2622"}, {"d": "M50 28 A5 5 0 1 1 49.9 28 Z", "f": "#2b2622"}], "bg": "#E4F0EC"}};
+          const ease = (x) => 1 - Math.pow(1 - x, 3);
+          const fmt = (n) => n.toLocaleString('en-IN');
+          const catData = [
+            ['Clothing', 'Jackets, kurtas, shoes, winter wear', 1284, 32, 46, [['Winter puffer jacket', 'Kapadaa', 'Rs 3,499', 'Rs 5,999'], ['Cotton kurta set, indigo', 'Kapadaa', 'Rs 1,850', 'Rs 2,600'], ["Men's running shoes", 'Pasal Plus', 'Rs 4,250', 'Rs 6,500'], ['Wool scarf, grey', 'Pasal Plus', 'Rs 690', 'Rs 1,100']]],
+            ['Food', 'Pizza, momo, family combos', 642, 18, 38, [['Large pizza and drink', 'Momo Ghar', 'Rs 899', 'Rs 1,350'], ['Momo family pack', 'Momo Ghar', 'Rs 650', 'Rs 900'], ['Burger combo for two', 'Pasal Plus', 'Rs 780', 'Rs 1,050'], ['Thakali set, veg', 'Momo Ghar', 'Rs 420', 'Rs 520']]],
+            ['Electronics', 'Speakers, earbuds, TVs, laptops', 918, 21, 27, [['Bluetooth speaker', 'TechHaat', 'Rs 2,750', 'Rs 4,200'], ['Wireless earbuds', 'TechHaat', 'Rs 2,899', 'Rs 3,999'], ['32-inch smart TV', 'Gharelu Mart', 'Rs 24,999', 'Rs 32,000'], ['Power bank 20,000 mAh', 'Phone Bazaar', 'Rs 2,150', 'Rs 2,900']]],
+            ['Beauty & Cosmetics', 'Skincare, makeup, haircare', 537, 27, 22, [['Vitamin C face serum', 'Sundar Beauty', 'Rs 1,190', 'Rs 1,700'], ['Matte lipstick set', 'Sundar Beauty', 'Rs 1,450', 'Rs 2,400'], ['Sunscreen SPF 50', 'Sundar Beauty', 'Rs 850', 'Rs 1,100'], ['Herbal shampoo, 400 ml', 'Gharelu Mart', 'Rs 395', 'Rs 520']]],
+            ['Black Friday', 'Seasonal, ends soon', 2140, 41, 64, [['32-inch smart TV', 'Gharelu Mart', 'Rs 24,999', 'Rs 32,000'], ['Winter puffer jacket', 'Kapadaa', 'Rs 3,499', 'Rs 5,999'], ['Laptop backpack', 'TechHaat', 'Rs 1,290', 'Rs 2,400'], ['Non-stick pan set', 'Gharelu Mart', 'Rs 2,390', 'Rs 3,800']], true],
+            ['Groceries', 'Rice, oil, daily essentials', 466, 12, 15, [['Basmati rice, 5 kg', 'Gharelu Mart', 'Rs 1,150', 'Rs 1,400'], ['Sunflower oil, 1 l', 'Gharelu Mart', 'Rs 295', 'Rs 340'], ['Tea, 500 g', 'Pasal Plus', 'Rs 380', 'Rs 450'], ['Lentils, 1 kg', 'Gharelu Mart', 'Rs 175', 'Rs 210']]],
+            ['Mobiles', 'Phones, chargers, covers', 312, 9, 19, [['Mid-range 5G phone', 'Phone Bazaar', 'Rs 31,999', 'Rs 35,999'], ['Fast charger 33 W', 'Phone Bazaar', 'Rs 1,250', 'Rs 1,600'], ['Phone cover', 'TechHaat', 'Rs 350', 'Rs 600'], ['Screen guard', 'Phone Bazaar', 'Rs 250', 'Rs 400']]],
+            ['Home & Kitchen', 'Cookware, bedding, appliances', 728, 24, 31, [['Non-stick pan set', 'Gharelu Mart', 'Rs 2,390', 'Rs 3,800'], ['Double blanket', 'Pasal Plus', 'Rs 3,200', 'Rs 4,500'], ['Electric kettle', 'TechHaat', 'Rs 1,650', 'Rs 2,200'], ['Storage jars, set of 6', 'Gharelu Mart', 'Rs 890', 'Rs 1,300']]],
+            ['Kids & Toys', 'Toys, school bags, baby care', 251, 26, 14, [['Building blocks set', 'Pasal Plus', 'Rs 1,400', 'Rs 2,000'], ['School bag', 'Pasal Plus', 'Rs 1,250', 'Rs 1,700'], ['Baby wipes, pack of 3', 'Gharelu Mart', 'Rs 480', 'Rs 600'], ['Colouring kit', 'Pasal Plus', 'Rs 560', 'Rs 750']]],
+            ['Sports & Fitness', 'Gym gear, cycles, sportswear', 198, 22, 12, [['Yoga mat', 'Pasal Plus', 'Rs 1,150', 'Rs 1,550'], ['Dumbbells, 2 x 5 kg', 'Pasal Plus', 'Rs 2,800', 'Rs 3,500'], ['Football, size 5', 'Pasal Plus', 'Rs 990', 'Rs 1,300'], ['Running shorts', 'Kapadaa', 'Rs 650', 'Rs 900']]],
+            ['Travel', 'Bus, flight and hotel offers', 87, 15, 9, [['Kathmandu to Pokhara bus', 'Pasal Plus', 'Rs 1,200', 'Rs 1,400'], ['Hotel night, Pokhara', 'Pasal Plus', 'Rs 3,400', 'Rs 4,200'], ['Chitwan jungle tour', 'Pasal Plus', 'Rs 6,500', 'Rs 7,800'], ['Airport pick-up', 'Pasal Plus', 'Rs 900', 'Rs 1,100']]],
+            ['Books & Stationery', 'Books, notebooks, art supplies', 143, 19, 11, [['Notebook pack of 6', 'Pasal Plus', 'Rs 480', 'Rs 600'], ['Paperback novel', 'Pasal Plus', 'Rs 520', 'Rs 650'], ['Watercolour set', 'Pasal Plus', 'Rs 750', 'Rs 980'], ['Gel pens, set of 10', 'Pasal Plus', 'Rs 260', 'Rs 350']]]
+          ];
+          const k = ease(this.state.t);
+          const open = this.state.catsOpen;
+          const active = Math.min(this.state.active || 0, catData.length - 1);
+          const visible = open ? catData : catData.slice(0, 5);
+          const tabs = visible.map(([name, what, count, avg, stores, items, hot], i) => {
+            const on = i === active;
+            return { name, count: fmt(count), sel: String(on), pick: () => this.setState({ active: i }),
+              style: 'min-height: 48px; padding: 0; margin-bottom: -1px; border: 0; border-bottom: 3px solid ' + (on ? (hot ? '#C94C17' : 'var(--ink)') : 'transparent') + '; background: transparent; cursor: pointer; font: 500 18px var(--display); color: ' + (on ? 'var(--ink)' : (hot ? '#C94C17' : 'var(--muted)')) };
+          });
+          const c = catData[active];
+          const cur = { name: c[0], what: c[1], count: fmt(Math.round(c[2] * k)), avg: c[3], stores: c[4], ink: c[6] ? '#C94C17' : 'var(--ink)',
+            items: c[5].map(([name, store, now, was]) => ({ name, store, now, was, art: (LIB[name] || LIB['Wireless earbuds']).art, bg: (LIB[name] || LIB['Wireless earbuds']).bg })) };
+          const catTotal = fmt(Math.round(catData.reduce((sum, c) => sum + c[1], 0) * k));
+          const chip = (days, abs) => (abs ? 'position: absolute; right: 12px; top: 12px; ' : '') +
+            'display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; ' +
+            (days <= 1 ? 'background: var(--red-soft); color: var(--red)' : days <= 3 ? 'background: var(--mustard-soft); color: #7A4F06' : 'background: var(--mint); color: var(--green-hi)');
+          const left = (d) => d === 0 ? 'Ends today' : d === 1 ? '1 day left' : d + ' days left';
+          const tints = ['#E8EEFA', '#FBEEDD', '#E4F0EC', '#F8E6EC'];
+          const ending = [
+            ['Winter puffer jacket', 'Store A', 'Rs 3,499', 'Rs 5,999', '42%', 0],
+            ['Large pizza and drink combo', 'Store B', 'Rs 899', 'Rs 1,350', '33%', 1],
+            ['Bluetooth speaker', 'Store C', 'Rs 2,750', 'Rs 4,200', '35%', 2],
+            ['Vitamin C face serum', 'Store D', 'Rs 1,190', 'Rs 1,700', '30%', 3],
+            ["Men's running shoes", 'Store A', 'Rs 4,250', 'Rs 6,500', '35%', 4],
+            ['32-inch smart TV', 'Store E', 'Rs 24,999', 'Rs 32,000', '22%', 5],
+            ['Momo family pack', 'Store F', 'Rs 650', 'Rs 900', '28%', 6],
+            ['Matte lipstick set', 'Store D', 'Rs 1,450', 'Rs 2,400', '40%', 7]
+          ].map(([name, store, now, was, off, d], i) => ({ name, store, now, was, off, left: left(d), chip: chip(d, true), tint: (LIB[name] || {}).bg || tints[i % 4], art: (LIB[name] || LIB['Wireless earbuds']).art, delay: (i * 60) + 'ms' }));
+          const offer = (initial, label, kind, big, detail, note, chipBg, chipInk, bigInk) => ({ initial, label, kind, big, detail, note, chipBg, chipInk, bigInk: bigInk || 'var(--ink)' });
+          const brandCards = [
+            offer('D', 'Daraz', 'Flash sale', 'Up to 40% off', 'Daily flash deals at 12 PM and 8 PM', 'Limited stock', '#FFE3D3', '#a8400f', '#E2581E'),
+            offer('S', 'Samsung x Ncell', 'TVs, fridges', 'Up to 31% off', 'Samsung TVs and fridges with Ncell', 'Ends [DATE]', '#E3EAFB', '#1d3f80', '#E2581E'),
+            offer('V', 'vivo', 'Phones', 'Rs 10,000 off', 'vivo Festive Share offer on selected phones', 'Ends [DATE]', '#E2F1FB', '#0f5a85', '#E2581E')
+          ];
+          const priceCards = [
+            offer('4', 'Wireless earbuds', 'Price check', 'Rs 2,899', 'Lowest of 4 stores, was Rs 3,999', 'Checked today', '#E3F0EA', '#0e6a55'),
+            offer('3', 'Winter puffer jacket', 'Price check', 'Rs 3,499', 'Lowest of 3 stores, was Rs 5,999', 'Checked today', '#E3F0EA', '#0e6a55'),
+            offer('5', '32-inch smart TV', 'Price check', 'Rs 24,999', 'Lowest of 5 stores, was Rs 32,000', 'Checked today', '#E3F0EA', '#0e6a55')
+          ];
+          const delays = ['0s', '4s', '8s'];
+          const stacks = [
+            { pos: 'left: 4%; top: 22%', rot: '-4deg', bob: '0s', cards: brandCards.map((o, i) => ({ ...o, delay: delays[i] })) },
+            { pos: 'right: 4%; top: 34%', rot: '4deg', bob: '-2.5s', cards: priceCards.map((o, i) => ({ ...o, delay: ['2s', '6s', '10s'][i] })) }
+          ];
+          const coins = [
+            ['3%', '12%', 44, 0.95, 'none', 11, -2], ['11%', '58%', 30, 0.8, 'none', 9, -6], ['15%', '82%', 26, 0.7, 'none', 12, -3],
+            ['88%', '16%', 48, 0.95, 'none', 10, -5], ['94%', '62%', 30, 0.8, 'none', 13, -1], ['90%', '86%', 24, 0.7, 'none', 9, -7],
+            ['30%', '22%', 96, 0.1, 'blur(7px)', 24, -4], ['64%', '52%', 120, 0.08, 'blur(9px)', 28, -15]
+          ].map(([x, y, s, o, blur, dur, delay]) => ({ x, y, s, o, blur, dur: dur + 's', delay: delay + 's' }));
+          const tags = [['5%', '-29%', 13, -1], ['13%', 'Rs 899', 15, -8], ['80%', '-42%', 14, -4], ['90%', 'Rs 1,190', 16, -11], ['2%', 'Rs 3,499', 17, -13], ['86%', '-35%', 18, -16]]
+            .map(([x, label, dur, delay]) => ({ x, label, dur: dur + 's', delay: delay + 's' }));
+          const beltBase = [
+            ['Pasal Plus', 'Home goods up to 50% off', 'Hot', '#E2581E', 'M5 8h14l-1 12H6z M9 8a3 3 0 0 1 6 0', 'logo-bounce', '10px', true],
+            ['TechHaat', 'Rs 2,000 off laptops', 'New', '#2856a8', 'M13 2 4 14h7l-1 8 9-12h-7z', 'logo-zap', '50%'],
+            ['Momo Ghar', 'Buy 1 get 1 family packs', 'Today', '#b3261e', 'M3 15c0-5 4-8 9-8s9 3 9 8z M7 11c1 1 2 1 3 0 M12 10c1 1 2 1 3 0', 'logo-wiggle', '12px', true],
+            ['Sundar Beauty', '30% off skincare', 'Hot', '#a8284e', 'M12 8a3 3 0 1 1 0 6 3 3 0 0 1 0-6z M12 2v4 M12 16v6 M2 11h4 M18 11h4', 'logo-spin', '50%'],
+            ['Kapadaa', 'Winter wear from Rs 999', 'New', '#127a63', 'M12 6a2 2 0 1 1 2 2c-1 0-2 1-2 2l9 6H3l9-6', 'logo-swing', '10px'],
+            ['Gharelu Mart', 'Free delivery over Rs 1,500', 'Daily', '#a0590c', 'M3 4h3l2 11h11l2-8H7 M9 20h.01 M18 20h.01', 'logo-bounce', '50%', true],
+            ['Phone Bazaar', 'Exchange offers on phones', 'Hot', '#5b3aa8', 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M11 18h2', 'logo-wiggle', '12px']
+          ];
+          const belt = beltBase.concat(beltBase).map(([brand, text, tag, color, icon, anim, shape, hot], i) => ({
+            brand, text, tag, color, icon, anim, shape, delay: (-(i % 7) * 0.4) + 's',
+            bg: hot ? 'var(--mustard-soft)' : '#ffffff', line: hot ? '#f0d48f' : '#ecd9b4'
+          }));
+          const compare = [['Store C', 'Rs 2,899', 2], ['Store A', 'Rs 3,150', 5], ['Store E', 'Rs 3,299', 1], ['Store B', 'Rs 3,499', 9]]
+            .map(([store, now, d], i) => ({ store, now, best: i === 0, left: left(d), chip: chip(d, false), delay: (i * 90 + 150) + 'ms' }));
+          return {
+            sales, sale, earbuds: LIB['Wireless earbuds'], tabs, cur, catTotal, catCount: String(catData.length), catsOpen: String(open), viewLabel: open ? 'Fewer categories' : '+ ' + (catData.length - 5) + ' more categories', toggleCats: () => this.setState({ catsOpen: !open, active: open && active > 4 ? 0 : active }),
+            heroBg: this.props.heroBg ?? '#FFF4E0', stacks, coins, tags, belt,
+            popular: ['Smartphones', 'Winter jackets', 'Pizza deals', 'Face wash'],
+            ending, compare,
+            steps: [
+              { n: '1', i1: true, i2: false, i3: false, delay: '0s', title: 'Search what you want', text: 'Type the product name, or pick a category.' },
+              { n: '2', i1: false, i2: true, i3: false, delay: '-2s', title: 'See the lowest price', text: "We show every store's offer, cheapest first, with the days left." },
+              { n: '3', i1: false, i2: false, i3: true, delay: '-4s', title: 'Buy from the store', text: 'Tap Go to store and buy on the store’s own website.' }
+            ]
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

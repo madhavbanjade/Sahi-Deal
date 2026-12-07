@@ -12,14 +12,16 @@ from sahi_deal.services.errors import (
     ForbiddenError,
     NotAuthenticatedError,
     NotFoundError,
+    ServiceUnavailableError,
 )
 
-# HTTP status per domain error base class; subclasses (e.g. EmailTakenError) inherit theirs.
+# HTTP status per domain error base class; subclasses inherit theirs.
 _DOMAIN_ERROR_STATUS: tuple[tuple[type[DomainError], int], ...] = (
     (NotAuthenticatedError, 401),
     (ForbiddenError, 403),
     (NotFoundError, 404),
     (ConflictError, 409),
+    (ServiceUnavailableError, 503),
 )
 
 
@@ -42,12 +44,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type"],
     )
     app.add_exception_handler(DomainError, _domain_error_handler)
     app.include_router(health.router)
     app.include_router(auth.router)
+    if settings.enable_test_login:
+        app.include_router(auth.test_router)
     app.include_router(deals.router)
     return app
 

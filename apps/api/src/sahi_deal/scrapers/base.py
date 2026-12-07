@@ -24,7 +24,7 @@ from selectolax.lexbor import LexborHTMLParser, LexborNode
 logger = logging.getLogger(__name__)
 
 # Must match the category slugs seeded in `sahi_deal.db.seed`.
-CategorySlug = Literal["clothing", "food", "electronics"]
+CategorySlug = Literal["clothing", "food", "electronics", "beauty"]
 
 _PRICE_NOISE = re.compile(r"(?i)\s|,|rs\.?|npr|रु\.?|₨")
 

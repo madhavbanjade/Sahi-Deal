@@ -38,7 +38,7 @@ async def _count_users(engine: AsyncEngine, email: str) -> int:
     return int(count or 0)
 
 
-async def test_signup_is_committed_before_the_response_starts(
+async def test_sign_in_is_committed_before_the_response_starts(
     migrated_db: str, monkeypatch: pytest.MonkeyPatch, checker_engine: AsyncEngine
 ) -> None:
     """The row is visible to another connection when `http.response.start` is sent.
@@ -47,7 +47,7 @@ async def test_signup_is_committed_before_the_response_starts(
     `post()` returns cannot tell "committed before the response" from "committed after it".
     The check therefore happens inside the ASGI `send`, on the response start message.
     """
-    settings = build_settings(database_url=migrated_db)
+    settings = build_settings(database_url=migrated_db, enable_test_login=True)
     assert settings.database_url != get_settings().database_url
     monkeypatch.setattr(session_module, "get_settings", lambda: settings)
     session_module.get_engine.cache_clear()
@@ -70,15 +70,10 @@ async def test_signup_is_committed_before_the_response_starts(
             transport=httpx2.ASGITransport(app=observing_app), base_url="http://test"
         ) as client:
             response = await client.post(
-                "/auth/signup",
-                json={
-                    "email": email,
-                    "password": "correct horse battery",
-                    "display_name": "Commit",
-                },
+                "/auth/test-login", json={"email": email, "name": "Commit"}
             )
 
-        assert response.status_code == 201
+        assert response.status_code == 200
         assert counts_at_response_start == [1]
     finally:
         await session_module.get_engine().dispose()

@@ -1,6 +1,6 @@
 """ORM models for the v1 data model (see docs/architecture.md)."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -8,6 +8,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Computed,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -19,7 +20,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import CITEXT
+from sqlalchemy.dialects.postgresql import CITEXT, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from sahi_deal.db.base import Base
@@ -37,8 +38,10 @@ class User(Base):
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     email: Mapped[str] = mapped_column(CITEXT, unique=True)
-    password_hash: Mapped[str] = mapped_column(Text)
+    # Google's stable account id. Null for an account that has not signed in with Google yet.
+    google_sub: Mapped[str | None] = mapped_column(String(255), unique=True)
     display_name: Mapped[str] = mapped_column(String(80))
+    avatar_url: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _created_at()
 
     reviews: Mapped[list["Review"]] = relationship(back_populates="user", passive_deletes=True)
@@ -110,6 +113,11 @@ class Product(Base):
     # Kept on the row and updated in the same transaction as review writes.
     rating_avg: Mapped[Decimal | None] = mapped_column(Numeric(3, 2))
     review_count: Mapped[int] = mapped_column(Integer, server_default="0")
+    # Null when the shop publishes no end date: the UI shows "No end date".
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    description: Mapped[str | None] = mapped_column(Text)
+    # Offer facts copied from the shop's page, e.g. {"Size": "M, L"}.
+    details: Mapped[dict[str, str] | None] = mapped_column(JSONB)
 
     store: Mapped[Store] = relationship(back_populates="products")
     category: Mapped[Category] = relationship()
@@ -154,3 +162,106 @@ class ScrapeRun(Base):
     items_found: Mapped[int] = mapped_column(Integer, server_default="0")
     items_upserted: Mapped[int] = mapped_column(Integer, server_default="0")
     error: Mapped[str | None] = mapped_column(Text)
+
+
+class PriceHistory(Base):
+    """The lowest price seen for a product on each day, written by every scrape."""
+
+    __tablename__ = "price_history"
+    __table_args__ = (CheckConstraint("price >= 0", name="price_non_negative"),)
+
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), primary_key=True
+    )
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    price: Mapped[Decimal] = mapped_column(PRICE)
+
+
+class SavedOffer(Base):
+    __tablename__ = "saved_offers"
+    __table_args__ = (CheckConstraint("price_at_save >= 0", name="price_at_save_non_negative"),)
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    # The price when saved, so the Saved page can show how it moved since.
+    price_at_save: Mapped[Decimal] = mapped_column(PRICE)
+    saved_at: Mapped[datetime] = _created_at()
+
+    product: Mapped[Product] = relationship()
+
+
+class SaleEvent(Base):
+    """A named sale (e.g. "Year-end sale") that shops run until `ends_at`. Entered by hand."""
+
+    __tablename__ = "sale_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    slug: Mapped[str] = mapped_column(String(80), unique=True)
+    name: Mapped[str] = mapped_column(String(120))
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    # Lazy: load with selectinload(SaleEvent.stores) under async.
+    stores: Mapped[list[Store]] = relationship(secondary="sale_event_stores")
+
+
+class SaleEventStore(Base):
+    __tablename__ = "sale_event_stores"
+
+    sale_event_id: Mapped[int] = mapped_column(
+        ForeignKey("sale_events.id", ondelete="CASCADE"), primary_key=True
+    )
+    store_id: Mapped[int] = mapped_column(
+        ForeignKey("stores.id", ondelete="CASCADE"), primary_key=True
+    )
+
+
+class NewsletterSubscriber(Base):
+    __tablename__ = "newsletter_subscribers"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    email: Mapped[str] = mapped_column(CITEXT, unique=True)
+    created_at: Mapped[datetime] = _created_at()
+
+
+class PriceAlert(Base):
+    __tablename__ = "price_alerts"
+    __table_args__ = (
+        UniqueConstraint("email", "product_id"),
+        CheckConstraint("below_price > 0", name="below_price_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    email: Mapped[str] = mapped_column(CITEXT)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), index=True
+    )
+    below_price: Mapped[Decimal] = mapped_column(PRICE)
+    created_at: Mapped[datetime] = _created_at()
+
+
+class OfferReport(Base):
+    __tablename__ = "offer_reports"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), index=True
+    )
+    note: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = _created_at()
+
+
+class SearchLog(Base):
+    """One row per search, for the "People search" chips."""
+
+    __tablename__ = "search_log"
+    __table_args__ = (CheckConstraint("char_length(trim(q)) > 0", name="q_not_blank"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    q: Mapped[str] = mapped_column(String(100))
+    at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )

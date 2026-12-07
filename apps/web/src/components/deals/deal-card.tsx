@@ -1,116 +1,56 @@
-import Image from "next/image";
 import Link from "next/link";
 
-import { buttonVariants } from "@/components/ui/button";
+import { EndsChip } from "@/components/deals/ends-chip";
+import { ProductShot } from "@/components/deals/product-shot";
+import { TimeAgo } from "@/components/deals/time-ago";
+import { SaveHeart } from "@/components/saved/save-heart";
 import type { Schemas } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { formatNpr, formatPct } from "@/lib/format";
 
-const npr = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
-export const checkedAt = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-  timeZone: "Asia/Kathmandu",
-});
-
-export function formatNpr(amount: string): string {
-  return `Rs ${npr.format(Number(amount))}`;
-}
-
-export function sourceHost(url: string): string {
-  return new URL(url).hostname.replace(/^www\./, "");
-}
-
-const cardClass =
-  "flex flex-col overflow-hidden rounded-xl border border-border bg-surface";
-
-/** OfferCard (Figma 2:46): image, discount chip, source site, name, store, prices, last check. */
-export function DealCard({ deal }: { deal: Schemas["DealResponse"] }) {
-  const { store } = deal;
+/** The Deals grid card: photo with discount and days-left chips, shop, name, prices and a heart. */
+export function DealCard({
+  deal,
+  index,
+}: {
+  deal: Schemas["DealResponse"];
+  index: number;
+}) {
   return (
-    <article className={cardClass}>
-      <div className="relative aspect-[4/3] border-b border-border bg-surface sm:aspect-square">
-        {deal.image_url ? (
-          <Image
-            src={deal.image_url}
-            alt={deal.name}
-            fill
-            sizes="(min-width: 1280px) 280px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-            className="object-contain p-3"
-          />
-        ) : (
-          <div className="flex size-full items-center justify-center bg-muted text-caption text-muted-foreground">
-            No image
-          </div>
-        )}
-      </div>
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <span className="rounded-full bg-discount px-2.5 py-1 text-caption text-discount-foreground">
-            {Math.round(Number(deal.discount_pct))}% off
-          </span>
-          <span className="truncate text-caption text-muted-foreground">
-            {sourceHost(deal.product_url)}
-          </span>
-        </div>
-        <h3 className="line-clamp-2 font-sans text-h2">
-          <Link
-            href={`/deals/${deal.id}`}
-            className="rounded-sm hover:text-brand hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          >
-            {deal.name}
-          </Link>
-        </h3>
-        <p className="text-body text-muted-foreground">
-          {store.area ? `${store.name} · ${store.area}` : store.name}
-        </p>
-        <p className="flex flex-wrap items-baseline gap-2">
-          <span className="sr-only">Now </span>
-          <span className="font-heading text-h1 tracking-tight text-brand">
+    <li className="dcard relative flex flex-col overflow-hidden rounded-[14px] border border-line bg-white">
+      <span className="relative">
+        <ProductShot
+          src={deal.image_url}
+          alt=""
+          index={index}
+          sizes="(min-width: 1200px) 280px, (min-width: 640px) 45vw, 90vw"
+          className="aspect-[4/3] rounded-none"
+        />
+        <span className="absolute top-3 left-3 rounded-full bg-mustard px-2.5 py-1 font-display text-sm font-semibold text-mustard-ink">
+          {formatPct(deal.discount_pct)} off
+        </span>
+        <EndsChip endsAt={deal.ends_at} className="absolute top-3 right-3" />
+      </span>
+      <span className="flex flex-1 flex-col gap-1 px-4 pt-3.5 pb-4">
+        <span className="text-[13px] text-muted">
+          {deal.store.name}, checked <TimeAgo iso={deal.last_seen_at} />
+        </span>
+        <Link
+          href={`/deals/${deal.id}`}
+          className="dname pr-10 text-base/[1.35] font-semibold text-ink no-underline after:absolute after:inset-0"
+        >
+          {deal.name}
+        </Link>
+        <span className="mt-auto flex items-baseline gap-2 pt-2 pr-10">
+          <span className="font-display text-[22px] font-semibold tabular-nums">
             {formatNpr(deal.discounted_price)}
           </span>
-          <span className="sr-only">, was </span>
-          <s className="text-caption text-muted-foreground">
-            {formatNpr(deal.original_price)}
-          </s>
-        </p>
-        <p className="text-caption text-muted-foreground">
-          Checked{" "}
-          <time dateTime={deal.last_seen_at}>
-            {checkedAt.format(new Date(deal.last_seen_at))}
-          </time>
-        </p>
-        <a
-          href={deal.product_url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn(buttonVariants({ size: "lg" }), "mt-auto w-full")}
-        >
-          Visit store
-          <span className="sr-only">: {deal.name} (opens in a new tab)</span>
-        </a>
-      </div>
-    </article>
-  );
-}
-
-/** Same footprint as `DealCard`, for loading states. */
-export function DealCardSkeleton() {
-  return (
-    <div
-      aria-hidden="true"
-      className={cn(cardClass, "motion-safe:animate-pulse")}
-    >
-      <div className="aspect-[4/3] bg-muted sm:aspect-square" />
-      <div className="flex flex-col gap-3 p-4">
-        <div className="h-6 w-16 rounded-full bg-muted" />
-        <div className="h-5 w-4/5 rounded bg-muted" />
-        <div className="h-4 w-1/2 rounded bg-muted" />
-        <div className="h-8 w-2/5 rounded bg-muted" />
-        <div className="h-11 w-full rounded-xl bg-muted" />
-      </div>
-    </div>
+          <s className="text-sm text-muted">{formatNpr(deal.original_price)}</s>
+        </span>
+      </span>
+      <SaveHeart
+        deal={deal}
+        className="absolute right-2.5 bottom-3.5 z-10 h-10 w-10 rounded-full"
+      />
+    </li>
   );
 }

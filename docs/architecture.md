@@ -2,7 +2,7 @@
 
 ## Context
 
-The brief is in the Notion page "Sahi Deal" (Notes database). Sahi Deal collects the cheapest current offers on clothing, food/restaurants and electronics from registered stores in the Kathmandu Valley. A user looks for a product. If that product is on offer, they see its image, name, original price, discounted price, discount %, source website and store. v1 is English only and its data comes from store websites. Features: sign up / sign in, product fetching, sort / filter / search, and customer reviews.
+The brief is in the Notion page "Sahi Deal" (Notes database). Sahi Deal collects the cheapest current offers on clothing, food/restaurants, electronics and beauty from registered stores in the Kathmandu Valley. A user looks for a product. If that product is on offer, they see its image, name, original price, discounted price, discount %, source website and store. v1 is English only and its data comes from store websites. Features: sign up / sign in, product fetching, sort / filter / search, and customer reviews.
 
 The repo (`C:\Users\Admin\Desktop\Sahi-Deal`) is empty apart from `sahi-deal.txt`, so everything here is new. Decisions made with the user:
 
@@ -52,28 +52,42 @@ The web types are generated from the API's OpenAPI spec, in one direction only. 
 
 ## Data model (Postgres)
 
-- **users**: id, email (unique, citext), password_hash (argon2), display_name, created_at
-- **categories**: id, slug (`clothing`, `food`, `electronics`), name
+- **users**: id, email (unique, citext), google_sub (unique; null until the account signs in with Google), display_name, avatar_url, created_at
+- **categories**: id, slug (`clothing`, `food`, `electronics`, `beauty`), name
 - **stores**: id, name, slug, website_url, logo_url, area, scraper_key, scrape_interval_min, is_active
-- **products**: id, store_id, category_id, external_id, product_url, name, image_url, original_price, discounted_price, `discount_pct` (generated), currency `NPR`, is_active, first_seen_at, last_seen_at, `rating_avg`, `review_count` (stored on the row and updated when a review is written)
+- **products**: id, store_id, category_id, external_id, product_url, name, image_url, original_price, discounted_price, `discount_pct` (generated), currency `NPR`, is_active, first_seen_at, last_seen_at, `rating_avg`, `review_count` (stored on the row and updated when a review is written), `ends_at` (null: the UI shows "No end date"), description, details (jsonb)
   - unique (store_id, external_id)
   - index (is_active, category_id, discount_pct DESC)
   - pg_trgm GIN index on name
 - **reviews**: id, user_id, product_id, rating (1–5 check), comment, created_at. Unique (user_id, product_id).
 - **scrape_runs**: id, store_id, started_at, finished_at, status, items_found, items_upserted, error
+- **price_history**: (product_id, day) primary key, price: the day's lowest price, written by every scrape
+- **saved_offers**: (user_id, product_id) primary key, price_at_save, saved_at
+- **sale_events**: id, slug, name, ends_at; **sale_event_stores**: (sale_event_id, store_id). Entered by hand.
+- **newsletter_subscribers** (email unique), **price_alerts** (email, product_id, below_price; unique email + product), **offer_reports** (product_id, note), **search_log** (q, at)
 
 **A product shows as a deal only when** it is `is_active`, its store is `is_active`, it has `discounted_price < original_price`, and it has `last_seen_at > now() - 2 × store.scrape_interval_min`. The last check is the staleness guard, so outdated prices never show.
 
 ## Backend (FastAPI, OOP)
 
 - Layered design: routers → service classes → repository classes → SQLAlchemy async session (asyncpg). Pydantic v2 sits at the edges.
-- **Auth:** `/auth/signup`, `/auth/login`, `/auth/logout`, `/auth/me`. Passwords use argon2, and the session is one signed JWT (7-day expiry) in an httpOnly, SameSite=Lax cookie.
+- **Auth:** Google only. `/auth/google/start` redirects to Google; `/auth/google/callback` checks the state cookie, exchanges the code and signs the user in (matching by Google `sub`, then by verified email). Also `/auth/logout`, `/auth/me`. The session is one signed JWT (7-day expiry) in an httpOnly, SameSite=Lax cookie.
 - **Deals:** `GET /deals` takes:
   - `q`: trigram name search
-  - filters: `category`, `store`, `min_price`, `max_price`, `min_discount`
-  - `sort`: `discount_desc` (default), `price_asc`, `price_desc`, `newest`
+  - filters: `category`, `store` (repeatable), `min_price`, `max_price`, `min_discount`,
+    `ending_within_days`, `sale` (a running sale event's slug)
+  - `sort`: `discount_desc` (default), `price_asc`, `price_desc`, `newest`, `ending_soon`
   - page / page_size (offset for now, can switch to keyset later)
-- `GET /deals/{id}`, `GET /categories`, `GET /stores`.
+  - each item carries `ends_at` (null shows as "No end date") and `is_saved` for the signed-in user
+- `GET /deals/{id}`, `GET /deals/{id}/similar`, `GET /categories`, `GET /categories/stats`,
+  `GET /stores` (with deal counts), `GET /searches/popular` (last 7 days of `search_log`).
+- **Compare:** `GET /compare?product_id=|q=`: the best trigram match per shop in the same category,
+  cheapest first. `GET /compare/{id}/history`: the daily lowest price over 30 days. Summary tiles and
+  sorting are computed in the web.
+- **Sale events:** `GET /sale-events`: running events with shop and offer counts and the top offers.
+- **Saved:** `GET /me/saved` (offer, price when saved, ended or not), `PUT`/`DELETE /me/saved/{id}`.
+- **Signups:** `POST /newsletter`, `POST /price-alerts`, `POST /deals/{id}/reports`, each 201.
+  Saved now; emails are sent later.
 - **Reviews:** `GET /deals/{id}/reviews`; `POST/PATCH/DELETE` need auth and are owner-only. Each one recalculates `rating_avg` and `review_count` in the same transaction.
 - `GET /health`. CORS is limited to the web origin.
 

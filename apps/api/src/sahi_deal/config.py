@@ -36,6 +36,14 @@ class Settings(BaseSettings):
     session_ttl_days: int = Field(default=7, ge=1)
     # True in production (HTTPS): the cookie is then only sent over TLS.
     cookie_secure: bool = False
+    # Google sign-in (OAuth client from Google Cloud). Sign-in answers 503 until both are set.
+    google_client_id: str | None = None
+    google_client_secret: SecretStr | None = None
+    google_redirect_uri: str = "http://localhost:8000/auth/google/callback"
+    # Where sign-in sends the browser back to (the web app's origin).
+    web_url: str = "http://localhost:3000"
+    # Adds POST /auth/test-login for the e2e suite. Never on outside tests.
+    enable_test_login: bool = False
 
     @field_validator("jwt_secret", mode="after")
     @classmethod

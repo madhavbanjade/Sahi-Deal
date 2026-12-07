@@ -61,7 +61,8 @@ async def test_cors_preflight_from_web_origin_is_allowed(app: FastAPI, origin: s
     allowed_methods = {
         m.strip() for m in response.headers.get("access-control-allow-methods", "").split(",")
     }
-    assert {"GET", "POST", "PATCH", "DELETE", "OPTIONS"} <= allowed_methods
+    # PUT saves an offer (PUT /me/saved/{id}).
+    assert {"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"} <= allowed_methods
     assert "content-type" in response.headers.get("access-control-allow-headers", "").lower()
 
 
