@@ -500,7 +500,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string | null;
-                category?: ("clothing" | "food" | "electronics") | null;
+                category?: ("clothing" | "food" | "electronics" | "beauty") | null;
                 store?: string | null;
                 min_price?: number | string | null;
                 max_price?: number | string | null;

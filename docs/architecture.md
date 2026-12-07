@@ -2,7 +2,7 @@
 
 ## Context
 
-The brief is in the Notion page "Sahi Deal" (Notes database). Sahi Deal collects the cheapest current offers on clothing, food/restaurants and electronics from registered stores in the Kathmandu Valley. A user looks for a product. If that product is on offer, they see its image, name, original price, discounted price, discount %, source website and store. v1 is English only and its data comes from store websites. Features: sign up / sign in, product fetching, sort / filter / search, and customer reviews.
+The brief is in the Notion page "Sahi Deal" (Notes database). Sahi Deal collects the cheapest current offers on clothing, food/restaurants, electronics and beauty from registered stores in the Kathmandu Valley. A user looks for a product. If that product is on offer, they see its image, name, original price, discounted price, discount %, source website and store. v1 is English only and its data comes from store websites. Features: sign up / sign in, product fetching, sort / filter / search, and customer reviews.
 
 The repo (`C:\Users\Admin\Desktop\Sahi-Deal`) is empty apart from `sahi-deal.txt`, so everything here is new. Decisions made with the user:
 
@@ -53,7 +53,7 @@ The web types are generated from the API's OpenAPI spec, in one direction only. 
 ## Data model (Postgres)
 
 - **users**: id, email (unique, citext), password_hash (argon2), display_name, created_at
-- **categories**: id, slug (`clothing`, `food`, `electronics`), name
+- **categories**: id, slug (`clothing`, `food`, `electronics`, `beauty`), name
 - **stores**: id, name, slug, website_url, logo_url, area, scraper_key, scrape_interval_min, is_active
 - **products**: id, store_id, category_id, external_id, product_url, name, image_url, original_price, discounted_price, `discount_pct` (generated), currency `NPR`, is_active, first_seen_at, last_seen_at, `rating_avg`, `review_count` (stored on the row and updated when a review is written)
   - unique (store_id, external_id)

@@ -10,7 +10,7 @@ export function CategoryTiles() {
       <h2 id="categories-title" className="text-section-sm sm:text-section">
         Shop by category
       </h2>
-      <ul className="grid gap-3 sm:grid-cols-3 sm:gap-5">
+      <ul className="grid gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
         {(Object.keys(CATEGORIES) as CategorySlug[]).map((slug) => {
           const { name, blurb, icon } = CATEGORIES[slug];
           return (

@@ -219,7 +219,8 @@
                   "enum": [
                     "clothing",
                     "food",
-                    "electronics"
+                    "electronics",
+                    "beauty"
                   ],
                   "type": "string"
                 },

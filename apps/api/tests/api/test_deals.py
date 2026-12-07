@@ -23,6 +23,7 @@ async def categories(db: AsyncSession) -> dict[str, Category]:
             ("clothing", "Clothing"),
             ("food", "Food"),
             ("electronics", "Electronics"),
+            ("beauty", "Beauty"),
         ]
     }
     db.add_all(rows.values())
@@ -187,6 +188,13 @@ async def test_filters_by_category(client: httpx2.AsyncClient, make_deal: MakeDe
     await make_deal("Shirt", category="clothing")
 
     assert await _ids(client, category="food") == [food.id]
+
+
+async def test_filters_by_beauty(client: httpx2.AsyncClient, make_deal: MakeDeal) -> None:
+    serum = await make_deal("Serum", category="beauty")
+    await make_deal("Shirt", category="clothing")
+
+    assert await _ids(client, category="beauty") == [serum.id]
 
 
 async def test_unknown_category_is_422(client: httpx2.AsyncClient) -> None:
@@ -380,6 +388,7 @@ async def test_lists_categories_by_name(
 
     assert response.status_code == 200
     assert response.json() == [
+        {"slug": "beauty", "name": "Beauty"},
         {"slug": "clothing", "name": "Clothing"},
         {"slug": "electronics", "name": "Electronics"},
         {"slug": "food", "name": "Food"},

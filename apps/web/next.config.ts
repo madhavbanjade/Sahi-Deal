@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
       new URL("https://goldstarshoes.com/wp-content/uploads/**"),
       new URL("https://kapadaa.com/wp-content/uploads/**"),
       new URL("https://mudita.com.np/media/catalog/product/**"),
+      new URL("https://prettyclickcosmetics.com/web/image/**"),
     ],
   },
   turbopack: {

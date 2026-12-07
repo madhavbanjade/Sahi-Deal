@@ -13,7 +13,7 @@ from sahi_deal.services.deals import DealService, DealSort
 
 router = APIRouter(tags=["deals"])
 
-CategorySlug = Literal["clothing", "food", "electronics"]
+CategorySlug = Literal["clothing", "food", "electronics", "beauty"]
 # Bounds keep OFFSET and the BIGINT id inside int64, so huge values are a 422, not a 500.
 MAX_PAGE = 1000
 DealId = Annotated[int, Path(ge=1, le=2**63 - 1)]

@@ -31,6 +31,11 @@ export const CATEGORIES: Record<
     blurb: "Compare final prices before you buy.",
     icon: "/home/electronics.svg",
   },
+  beauty: {
+    name: "Beauty",
+    blurb: "Makeup and skincare offers.",
+    icon: "/home/beauty.svg",
+  },
 };
 
 export type DealSort = NonNullable<DealQuery["sort"]>;
