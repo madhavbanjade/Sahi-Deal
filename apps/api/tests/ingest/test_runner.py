@@ -1,17 +1,22 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sahi_deal.db.models import Product, ScrapeRun, Store
+from sahi_deal.db.models import PriceHistory, Product, ScrapeRun, Store
 from sahi_deal.db.seed import seed
 from sahi_deal.ingest.runner import run_store
 from sahi_deal.scrapers.base import BaseScraper, ScrapedProduct
 
 LONG_AGO = datetime(2000, 1, 1, tzinfo=UTC)
+KATHMANDU = timezone(timedelta(hours=5, minutes=45))  # no daylight saving
+
+
+def _kathmandu_today() -> date:
+    return datetime.now(UTC).astimezone(KATHMANDU).date()
 
 
 def _p(external_id: str, price: str = "80", category: str = "food") -> ScrapedProduct:
@@ -87,6 +92,44 @@ async def test_rerun_updates_price_and_marks_seen(db: AsyncSession) -> None:
     assert product.discounted_price == Decimal("50.00")
     assert product.last_seen_at > LONG_AGO
     assert product.first_seen_at > LONG_AGO
+
+
+async def test_price_history_keeps_the_days_lowest_active_price(db: AsyncSession) -> None:
+    store = await _store(db)
+    await run_store(db, store, FakeScraper([_p("a", "75"), _p("b", "60")]))
+    await run_store(db, store, FakeScraper([_p("a", "90")]))  # b ends: deactivated
+
+    rows = (
+        await db.execute(
+            select(PriceHistory.product_id, PriceHistory.price).where(
+                PriceHistory.day == _kathmandu_today()
+            )
+        )
+    ).all()
+
+    products = await _products(db, store.id)
+    assert dict(rows) == {products["a"].id: Decimal("75.00"), products["b"].id: Decimal("60.00")}
+    await run_store(db, store, FakeScraper([_p("a", "50")]))
+    assert await db.scalar(
+        select(PriceHistory.price).where(PriceHistory.product_id == products["a"].id)
+    ) == Decimal("50.00")
+
+
+async def test_price_history_is_dated_in_kathmandu(db: AsyncSession) -> None:
+    now = datetime.now(UTC)
+    today = _kathmandu_today()
+    # A session zone whose date differs from Kathmandu's now (UTC-12 and UTC+14 can't both match).
+    zone, _ = next(
+        (z, h)
+        for z, h in (("Etc/GMT+12", -12), ("Etc/GMT-14", 14))
+        if now.astimezone(timezone(timedelta(hours=h))).date() != today
+    )
+    await db.execute(text(f"SET LOCAL TIME ZONE '{zone}'"))
+    store = await _store(db)
+
+    await run_store(db, store, FakeScraper([_p("a", "75")]))
+
+    assert await db.scalar(select(PriceHistory.day)) == today
 
 
 async def test_missing_products_are_deactivated_and_come_back(db: AsyncSession) -> None:

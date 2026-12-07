@@ -55,12 +55,16 @@ The web types are generated from the API's OpenAPI spec, in one direction only. 
 - **users**: id, email (unique, citext), password_hash (argon2), display_name, created_at
 - **categories**: id, slug (`clothing`, `food`, `electronics`, `beauty`), name
 - **stores**: id, name, slug, website_url, logo_url, area, scraper_key, scrape_interval_min, is_active
-- **products**: id, store_id, category_id, external_id, product_url, name, image_url, original_price, discounted_price, `discount_pct` (generated), currency `NPR`, is_active, first_seen_at, last_seen_at, `rating_avg`, `review_count` (stored on the row and updated when a review is written)
+- **products**: id, store_id, category_id, external_id, product_url, name, image_url, original_price, discounted_price, `discount_pct` (generated), currency `NPR`, is_active, first_seen_at, last_seen_at, `rating_avg`, `review_count` (stored on the row and updated when a review is written), `ends_at` (null: the UI shows "No end date"), description, details (jsonb)
   - unique (store_id, external_id)
   - index (is_active, category_id, discount_pct DESC)
   - pg_trgm GIN index on name
 - **reviews**: id, user_id, product_id, rating (1–5 check), comment, created_at. Unique (user_id, product_id).
 - **scrape_runs**: id, store_id, started_at, finished_at, status, items_found, items_upserted, error
+- **price_history**: (product_id, day) primary key, price: the day's lowest price, written by every scrape
+- **saved_offers**: (user_id, product_id) primary key, price_at_save, saved_at
+- **sale_events**: id, slug, name, ends_at; **sale_event_stores**: (sale_event_id, store_id). Entered by hand.
+- **newsletter_subscribers** (email unique), **price_alerts** (email, product_id, below_price; unique email + product), **offer_reports** (product_id, note), **search_log** (q, at)
 
 **A product shows as a deal only when** it is `is_active`, its store is `is_active`, it has `discounted_price < original_price`, and it has `last_seen_at > now() - 2 × store.scrape_interval_min`. The last check is the staleness guard, so outdated prices never show.
 

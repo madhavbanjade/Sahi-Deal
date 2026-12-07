@@ -1,5 +1,6 @@
 """Schema-level guarantees: constraints, generated columns, extensions and the seed."""
 
+from datetime import date
 from decimal import Decimal
 
 import pytest
@@ -7,7 +8,17 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sahi_deal.db.models import Category, Product, Review, ScrapeRun, Store, User
+from sahi_deal.db.models import (
+    Category,
+    PriceHistory,
+    Product,
+    Review,
+    SavedOffer,
+    ScrapeRun,
+    SearchLog,
+    Store,
+    User,
+)
 from sahi_deal.db.seed import CATEGORIES, seed
 
 
@@ -116,6 +127,29 @@ async def test_original_price_must_be_positive(db: AsyncSession, original: str) 
 async def test_discounted_price_cannot_be_negative(db: AsyncSession) -> None:
     with pytest.raises(IntegrityError, match="ck_products_discounted_price_non_negative"):
         await _product(db, discounted="-5.00")
+
+
+async def test_price_history_price_cannot_be_negative(db: AsyncSession) -> None:
+    product = await _product(db)
+    db.add(PriceHistory(product_id=product.id, day=date(2026, 1, 1), price=Decimal("-1")))
+    with pytest.raises(IntegrityError, match="ck_price_history_price_non_negative"):
+        await db.flush()
+
+
+async def test_saved_offer_price_cannot_be_negative(db: AsyncSession) -> None:
+    product = await _product(db)
+    user = User(email="a@example.com", password_hash="x", display_name="A")
+    db.add(user)
+    await db.flush()
+    db.add(SavedOffer(user_id=user.id, product_id=product.id, price_at_save=Decimal("-1")))
+    with pytest.raises(IntegrityError, match="ck_saved_offers_price_at_save_non_negative"):
+        await db.flush()
+
+
+async def test_blank_search_is_rejected(db: AsyncSession) -> None:
+    db.add(SearchLog(q="   "))
+    with pytest.raises(IntegrityError, match="ck_search_log_q_not_blank"):
+        await db.flush()
 
 
 async def test_user_email_is_unique_ignoring_case(db: AsyncSession) -> None:

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sahi Deal bag logo</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&amp;family=Inter:wght@500;600&amp;display=swap" rel="stylesheet">
+        <style>
+          :root{--bg:#f7f6f1;--line:#e6e4dc;--muted:#55625e;--forest:#0f3b33;--logo:"Fredoka",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif}
+          body{margin:0;font-family:var(--body);color:#14211e}
+          .pop{animation:pop .7s cubic-bezier(.3,1.4,.5,1) both}
+          .swing{transform-box:fill-box;transform-origin:20% 30%;animation:swing 1.6s .5s cubic-bezier(.3,1.6,.5,1) both}
+          @keyframes pop{from{transform:scale(.8);opacity:0}}
+          @keyframes swing{from{transform:rotate(18deg)}}
+          @media (prefers-reduced-motion:reduce){*{animation:none !important}}
+        </style>
+      </helmet>
+      <div style="width: 1280px; height: 860px; box-sizing: border-box; padding: 56px; background: var(--bg); display: flex; flex-direction: column; gap: 24px">
+
+        
+
+        <div style="display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 16px; height: 250px">
+          <div style="background: var(--forest); border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px">
+            <div role="img" aria-label="Sahi Deal logo, one line" style="display: flex; align-items: baseline; gap: 18px">
+              <span aria-hidden="true" style="font: 700 68px/1 var(--logo); color: {{bag}}; text-shadow: 0 4px 0 {{shadow}}">Sahi</span>
+              <span aria-hidden="true" style="display: flex; align-items: baseline">
+                <svg width="76" height="88" viewBox="0 0 130 150" aria-hidden="true" style="margin-right: -3px">
+                  <path d="M18 38 H70 C108 38 124 66 124 92 C124 120 106 146 70 146 H18 Z M46 66 H68 C84 66 94 78 94 92 C94 108 84 118 68 118 H46 Z" style="fill: {{bag}}; fill-rule: evenodd"></path>
+                  <path d="M18 38 H36 V146 H18 Z" style="fill: {{bagSide}}"></path>
+                  <path d="M18 38 H70 L67 48 H18 Z" style="fill: {{bagSide}}"></path>
+                  <path d="M44 46 C44 6 82 6 82 46" style="fill: none; stroke: #FFF1D6; stroke-width: 8; stroke-linecap: round"></path>
+                  <path d="M44 46 C30 70 6 92 17 127" style="fill: none; stroke: #FFF1D6; stroke-width: 3; stroke-linecap: round"></path>
+                  <g transform="rotate(-14 30 128)">
+                    <path d="M8 118 L18 108 H56 V140 H18 Z" style="fill: #FFF1D6; stroke: #FFF1D6; stroke-width: 3; stroke-linejoin: round"></path>
+                    <text x="37" y="131" text-anchor="middle" style="font: 700 19px var(--logo); fill: var(--forest)">%</text>
+                  </g>
+                </svg>
+                <span style="font: 700 68px/1 var(--logo); color: {{bag}}; text-shadow: 0 4px 0 {{shadow}}">eal</span>
+              </span>
+            </div>
+            <span style="font-size: 14px; font-weight: 600; color: #c3d5cf"><br></span>
+          </div>
+
+          <div style="background: #ffffff; border: 1px solid var(--line); border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px">
+            <span style="display: grid; place-items: center; width: 140px; height: 140px; border-radius: 36px; background: {{orange}}">
+              <svg width="100" height="115" viewBox="0 0 130 150" role="img" aria-label="Sahi Deal app icon">
+                <path d="M18 38 H70 C108 38 124 66 124 92 C124 120 106 146 70 146 H18 Z M46 66 H68 C84 66 94 78 94 92 C94 108 84 118 68 118 H46 Z" style="fill: #FFF1D6; fill-rule: evenodd"></path>
+                <path d="M18 38 H36 V146 H18 Z" style="fill: #F7DDB0"></path>
+                <path d="M44 46 C44 6 82 6 82 46" style="fill: none; stroke: #2F2A26; stroke-width: 8; stroke-linecap: round"></path>
+                <path d="M44 46 C30 70 6 92 17 127" style="fill: none; stroke: #2F2A26; stroke-width: 3; stroke-linecap: round"></path>
+                <g transform="rotate(-14 30 128)">
+                  <path d="M8 118 L18 108 H56 V140 H18 Z" style="fill: {{bag}}; stroke: #2F2A26; stroke-width: 3; stroke-linejoin: round"></path>
+                  <text x="37" y="131" text-anchor="middle" style="font: 700 19px var(--logo); fill: var(--forest)">%</text>
+                </g>
+              </svg>
+            </span>
+            <span style="font-size: 14px; font-weight: 600; color: var(--muted)">App icon</span>
+          </div>
+
+          <div style="background: #ffffff; border: 1px solid var(--line); border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px">
+            <div style="display: flex; align-items: end; gap: 22px">
+              <span style="display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px; background: {{orange}}">
+                <svg width="46" height="53" viewBox="0 0 130 150" role="img" aria-label="Favicon, 64 px">
+                  <path d="M18 38 H70 C108 38 124 66 124 92 C124 120 106 146 70 146 H18 Z M46 66 H68 C84 66 94 78 94 92 C94 108 84 118 68 118 H46 Z" style="fill: #FFF1D6; fill-rule: evenodd"></path>
+                  <path d="M44 46 C44 6 82 6 82 46" style="fill: none; stroke: #2F2A26; stroke-width: 11; stroke-linecap: round"></path>
+                </svg>
+              </span>
+              <span style="display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: {{orange}}">
+                <svg width="23" height="27" viewBox="0 0 130 150" role="img" aria-label="Favicon, 32 px">
+                  <path d="M18 38 H70 C108 38 124 66 124 92 C124 120 106 146 70 146 H18 Z M46 66 H68 C84 66 94 78 94 92 C94 108 84 118 68 118 H46 Z" style="fill: #FFF1D6; fill-rule: evenodd"></path>
+                  <path d="M44 46 C44 6 82 6 82 46" style="fill: none; stroke: #2F2A26; stroke-width: 14; stroke-linecap: round"></path>
+                </svg>
+              </span>
+              <span style="display: grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; background: {{orange}}">
+                <svg width="12" height="14" viewBox="0 0 130 150" role="img" aria-label="Favicon, 16 px">
+                  <path d="M18 38 H70 C108 38 124 66 124 92 C124 120 106 146 70 146 H18 Z M46 66 H68 C84 66 94 78 94 92 C94 108 84 118 68 118 H46 Z" style="fill: #FFF1D6; fill-rule: evenodd"></path>
+                </svg>
+              </span>
+            </div>
+            <span style="font-size: 14px; font-weight: 600; color: var(--muted)">Favicon, 64 / 32 / 16</span>
+          </div>
+        </div>
+      </div>
+    </x-dc>
+    <script type="text/x-dc" data-dc-script data-props='{"orange":{"editor":"color","default":"#E2581E"},"shadow":{"editor":"color","default":"#A93C0F"},"bag":{"editor":"color","default":"#F5A524"},"bagSide":{"editor":"color","default":"#DA8512"},"$preview":{"width":1280,"height":860}}'>
+      class Component extends DCLogic {
+        renderVals() {
+          return {
+            orange: this.props.orange ?? '#E2581E',
+            shadow: this.props.shadow ?? '#A93C0F',
+            bag: this.props.bag ?? '#F5A524',
+            bagSide: this.props.bagSide ?? '#DA8512'
+          };
+        }
+      }
+    </script>
+  </body>
+</html>
