@@ -74,10 +74,20 @@ The web types are generated from the API's OpenAPI spec, in one direction only. 
 - **Auth:** Google only. `/auth/google/start` redirects to Google; `/auth/google/callback` checks the state cookie, exchanges the code and signs the user in (matching by Google `sub`, then by verified email). Also `/auth/logout`, `/auth/me`. The session is one signed JWT (7-day expiry) in an httpOnly, SameSite=Lax cookie.
 - **Deals:** `GET /deals` takes:
   - `q`: trigram name search
-  - filters: `category`, `store`, `min_price`, `max_price`, `min_discount`
-  - `sort`: `discount_desc` (default), `price_asc`, `price_desc`, `newest`
+  - filters: `category`, `store` (repeatable), `min_price`, `max_price`, `min_discount`,
+    `ending_within_days`, `sale` (a running sale event's slug)
+  - `sort`: `discount_desc` (default), `price_asc`, `price_desc`, `newest`, `ending_soon`
   - page / page_size (offset for now, can switch to keyset later)
-- `GET /deals/{id}`, `GET /categories`, `GET /stores`.
+  - each item carries `ends_at` (null shows as "No end date") and `is_saved` for the signed-in user
+- `GET /deals/{id}`, `GET /deals/{id}/similar`, `GET /categories`, `GET /categories/stats`,
+  `GET /stores` (with deal counts), `GET /searches/popular` (last 7 days of `search_log`).
+- **Compare:** `GET /compare?product_id=|q=`: the best trigram match per shop in the same category,
+  cheapest first. `GET /compare/{id}/history`: the daily lowest price over 30 days. Summary tiles and
+  sorting are computed in the web.
+- **Sale events:** `GET /sale-events`: running events with shop and offer counts and the top offers.
+- **Saved:** `GET /me/saved` (offer, price when saved, ended or not), `PUT`/`DELETE /me/saved/{id}`.
+- **Signups:** `POST /newsletter`, `POST /price-alerts`, `POST /deals/{id}/reports`, each 201.
+  Saved now; emails are sent later.
 - **Reviews:** `GET /deals/{id}/reviews`; `POST/PATCH/DELETE` need auth and are owner-only. Each one recalculates `rating_avg` and `review_count` in the same transaction.
 - `GET /health`. CORS is limited to the web origin.
 

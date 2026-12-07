@@ -18,6 +18,10 @@ class DealNotFoundError(NotFoundError):
     default_detail = "Deal not found"
 
 
+class ProductNotFoundError(NotFoundError):
+    default_detail = "Product not found"
+
+
 class CompareNotFoundError(NotFoundError):
     """No deal matches the product to compare (404)."""
 
@@ -85,6 +89,24 @@ class DealService:
 
     async def unsave(self, user_id: int, product_id: int) -> None:
         await self._deals.unsave(user_id, product_id)
+
+    async def subscribe(self, email: str) -> None:
+        """Signing up again is not an error, so the answer never tells who is subscribed."""
+        await self._deals.subscribe(email)
+
+    async def set_price_alert(self, email: str, product_id: int, below_price: Decimal) -> None:
+        """Raises `ProductNotFoundError`. A second alert for the same product replaces the price."""
+        await self._require_product(product_id)
+        await self._deals.set_price_alert(email, product_id, below_price)
+
+    async def report(self, product_id: int, note: str | None) -> None:
+        """Raises `ProductNotFoundError`. Ended offers can be reported too."""
+        await self._require_product(product_id)
+        await self._deals.add_report(product_id, note)
+
+    async def _require_product(self, product_id: int) -> None:
+        if not await self._deals.product_exists(product_id):
+            raise ProductNotFoundError()
 
     async def list_categories(self) -> list[Category]:
         return await self._deals.list_categories()

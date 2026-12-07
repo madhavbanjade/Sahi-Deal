@@ -23,6 +23,9 @@ from sqlalchemy.orm import InstrumentedAttribute, contains_eager, selectinload
 
 from sahi_deal.db.models import (
     Category,
+    NewsletterSubscriber,
+    OfferReport,
+    PriceAlert,
     PriceHistory,
     Product,
     SaleEvent,
@@ -195,6 +198,29 @@ class DealRepository:
             .values(user_id=user_id, product_id=deal.id, price_at_save=deal.discounted_price)
             .on_conflict_do_nothing()
         )
+
+    async def product_exists(self, product_id: int) -> bool:
+        return await self._session.get(Product, product_id) is not None
+
+    async def subscribe(self, email: str) -> None:
+        await self._session.execute(
+            insert(NewsletterSubscriber).values(email=email).on_conflict_do_nothing()
+        )
+
+    async def set_price_alert(self, email: str, product_id: int, below_price: Decimal) -> None:
+        stmt = insert(PriceAlert).values(
+            email=email, product_id=product_id, below_price=below_price
+        )
+        await self._session.execute(
+            stmt.on_conflict_do_update(
+                index_elements=[PriceAlert.email, PriceAlert.product_id],
+                set_={"below_price": stmt.excluded.below_price},
+            )
+        )
+
+    async def add_report(self, product_id: int, note: str | None) -> None:
+        self._session.add(OfferReport(product_id=product_id, note=note))
+        await self._session.flush()
 
     async def unsave(self, user_id: int, product_id: int) -> None:
         await self._session.execute(

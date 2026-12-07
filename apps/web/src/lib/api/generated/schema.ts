@@ -24,40 +24,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/signup": {
+    "/auth/google/start": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
         /**
-         * Signup
-         * @description Create an account and sign it in.
+         * Google Start
+         * @description Send the browser to Google's account chooser; it comes back to /auth/google/callback.
          */
-        post: operations["signup"];
+        get: operations["google_start"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/login": {
+    "/auth/google/callback": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
         /**
-         * Login
-         * @description Sign in with email and password.
+         * Google Callback
+         * @description Finish sign-in and return to the page it started from (`?signin=failed` on failure).
          */
-        post: operations["login"];
+        get: operations["google_callback"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -144,6 +144,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Saved
+         * @description The signed-in user's saved offers, newest first, ended ones included.
+         */
+        get: operations["list_saved"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/saved/{deal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Deal
+         * @description Save a deal. Saving it again keeps the first save's price.
+         */
+        put: operations["save_deal"];
+        post?: never;
+        /**
+         * Unsave Deal
+         * @description Remove a saved offer. Succeeds when it was not saved too.
+         */
+        delete: operations["unsave_deal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories": {
         parameters: {
             query?: never;
@@ -161,6 +205,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/categories/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Category Stats
+         * @description Every category with its current deal count, shop count and average discount.
+         */
+        get: operations["list_category_stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/stores": {
         parameters: {
             query?: never;
@@ -170,11 +234,171 @@ export interface paths {
         };
         /**
          * List Stores
-         * @description Active stores.
+         * @description Active stores with how many deals each has now.
          */
         get: operations["list_stores"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/searches/popular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Popular Searches
+         * @description The most frequent searches of the last 7 days, most frequent first.
+         */
+        get: operations["list_popular_searches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/deals/{deal_id}/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Similar Deals
+         * @description Deals in the same category with the most similar names.
+         */
+        get: operations["list_similar_deals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare Prices
+         * @description A product (by id, or the best match for `q`) in every shop that sells it, cheapest first.
+         */
+        get: operations["compare_prices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compare/{deal_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Price History
+         * @description The lowest price across the compared shops for each of the last 30 days that has data.
+         */
+        get: operations["get_price_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sale-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sale Events
+         * @description Sale events still running, ending soonest first, each with its 3 biggest discounts.
+         */
+        get: operations["list_sale_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/newsletter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Subscribe
+         * @description Add an email to the weekly deals email. Already subscribed is fine.
+         */
+        post: operations["subscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/price-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Price Alert
+         * @description Email me when any shop sells this below `below_price`. Saved now, sent later.
+         */
+        post: operations["create_price_alert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/deals/{deal_id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Offer
+         * @description Report a wrong offer (price, link or end date), with an optional note.
+         */
+        post: operations["report_offer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -191,6 +415,30 @@ export interface components {
             slug: string;
             /** Name */
             name: string;
+        };
+        /** CategoryStatsResponse */
+        CategoryStatsResponse: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Deal Count */
+            deal_count: number;
+            /** Store Count */
+            store_count: number;
+            /** Avg Discount */
+            avg_discount: string | null;
+        };
+        /**
+         * CompareResponse
+         * @description One product across shops: every shop's offer, cheapest first.
+         */
+        CompareResponse: {
+            /** Name */
+            name: string;
+            category: components["schemas"]["CategoryResponse"];
+            /** Offers */
+            offers: components["schemas"]["DealResponse"][];
         };
         /** DealPage */
         DealPage: {
@@ -238,8 +486,21 @@ export interface components {
              * Format: date-time
              */
             last_seen_at: string;
+            /** Ends At */
+            ends_at: string | null;
+            /** Description */
+            description: string | null;
+            /** Details */
+            details: {
+                [key: string]: string;
+            } | null;
             category: components["schemas"]["CategoryResponse"];
             store: components["schemas"]["StoreResponse"];
+            /**
+             * Is Saved
+             * @default false
+             */
+            is_saved: boolean;
         };
         /**
          * ErrorResponse
@@ -265,33 +526,74 @@ export interface components {
              */
             status: "ok";
         };
-        /**
-         * LoginRequest
-         * @description Credentials for an existing account.
-         */
-        LoginRequest: {
+        /** NewsletterRequest */
+        NewsletterRequest: {
             /**
              * Email
              * Format: email
              */
             email: string;
-            /** Password */
-            password: string;
+        };
+        /** PriceAlertRequest */
+        PriceAlertRequest: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Product Id */
+            product_id: number;
+            /** Below Price */
+            below_price: number | string;
+        };
+        /** PricePoint */
+        PricePoint: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Price */
+            price: string;
+        };
+        /** ReportRequest */
+        ReportRequest: {
+            /** Note */
+            note?: string | null;
+        };
+        /** SaleEventResponse */
+        SaleEventResponse: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Store Count */
+            store_count: number;
+            /** Deal Count */
+            deal_count: number;
+            /** Top Offers */
+            top_offers: components["schemas"]["DealResponse"][];
         };
         /**
-         * SignupRequest
-         * @description A new account. The password is kept exactly as typed (never stripped).
+         * SavedOfferResponse
+         * @description A saved offer: its current state, the price when saved, and whether it has ended.
          */
-        SignupRequest: {
+        SavedOfferResponse: {
+            offer: components["schemas"]["DealResponse"];
+            /** Price At Save */
+            price_at_save: string;
             /**
-             * Email
-             * Format: email
+             * Saved At
+             * Format: date-time
              */
-            email: string;
-            /** Password */
-            password: string;
-            /** Display Name */
-            display_name: string;
+            saved_at: string;
+            /** Is Ended */
+            is_ended: boolean;
         };
         /** StoreResponse */
         StoreResponse: {
@@ -306,9 +608,24 @@ export interface components {
             /** Area */
             area: string | null;
         };
+        /** StoreWithCountResponse */
+        StoreWithCountResponse: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Website Url */
+            website_url: string;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Area */
+            area: string | null;
+            /** Deal Count */
+            deal_count: number;
+        };
         /**
          * UserResponse
-         * @description A user as the API shows it. Never includes the password hash.
+         * @description A user as the API shows it.
          */
         UserResponse: {
             /** Id */
@@ -317,6 +634,8 @@ export interface components {
             email: string;
             /** Display Name */
             display_name: string;
+            /** Avatar Url */
+            avatar_url: string | null;
             /**
              * Created At
              * Format: date-time
@@ -365,36 +684,23 @@ export interface operations {
             };
         };
     };
-    signup: {
+    google_start: {
         parameters: {
-            query?: never;
+            query?: {
+                next?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SignupRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
-            201: {
+            302: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["UserResponse"];
-                };
-            };
-            /** @description Email is already registered */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -405,38 +711,38 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-        };
-    };
-    login: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LoginRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserResponse"];
-                };
-            };
-            /** @description Invalid email or password */
-            401: {
+            /** @description Google sign-in is not set up */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+        };
+    };
+    google_callback: {
+        parameters: {
+            query?: {
+                code?: string | null;
+                state?: string | null;
+                error?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                sahi_oauth?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -501,11 +807,13 @@ export interface operations {
             query?: {
                 q?: string | null;
                 category?: ("clothing" | "food" | "electronics" | "beauty") | null;
-                store?: string | null;
+                store?: string[] | null;
                 min_price?: number | string | null;
                 max_price?: number | string | null;
                 min_discount?: number | string | null;
-                sort?: "discount_desc" | "price_asc" | "price_desc" | "newest";
+                ending_within_days?: number | null;
+                sale?: string | null;
+                sort?: "discount_desc" | "price_asc" | "price_desc" | "newest" | "ending_soon";
                 page?: number;
                 page_size?: number;
             };
@@ -575,6 +883,120 @@ export interface operations {
             };
         };
     };
+    list_saved: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedOfferResponse"][];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_deal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Deal not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unsave_deal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_categories: {
         parameters: {
             query?: never;
@@ -595,6 +1017,26 @@ export interface operations {
             };
         };
     };
+    list_category_stats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryStatsResponse"][];
+                };
+            };
+        };
+    };
     list_stores: {
         parameters: {
             query?: never;
@@ -610,7 +1052,294 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StoreResponse"][];
+                    "application/json": components["schemas"]["StoreWithCountResponse"][];
+                };
+            };
+        };
+    };
+    list_popular_searches: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_similar_deals: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                deal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealResponse"][];
+                };
+            };
+            /** @description Deal not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_prices: {
+        parameters: {
+            query?: {
+                product_id?: number | null;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompareResponse"];
+                };
+            };
+            /** @description No offers for this yet */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_price_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricePoint"][];
+                };
+            };
+            /** @description Deal not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sale_events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleEventResponse"][];
+                };
+            };
+        };
+    };
+    subscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewsletterRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_price_alert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceAlertRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Product not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Product not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

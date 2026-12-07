@@ -12,6 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sahi_deal.db.models import (
     Category,
+    NewsletterSubscriber,
+    OfferReport,
+    PriceAlert,
     PriceHistory,
     Product,
     SaleEvent,
@@ -795,3 +798,71 @@ async def test_deals_mark_what_the_user_saved(
     assert one["is_saved"] is True
     signed_in.cookies.clear()
     assert (await client.get(f"/deals/{saved.id}")).json()["is_saved"] is False
+
+
+# --- newsletter, price alerts, reports --------------------------------------------------------
+
+
+async def test_newsletter_signup_is_201_and_repeat_is_quiet(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    first = await client.post("/newsletter", json={"email": "Asha@Example.com"})
+    again = await client.post("/newsletter", json={"email": "asha@example.com"})
+
+    assert (first.status_code, again.status_code) == (201, 201)
+    assert await db.scalar(select(func.count()).select_from(NewsletterSubscriber)) == 1
+
+
+@pytest.mark.parametrize("email", ["", "not-an-email", "a" * 250 + "@x.com"])
+async def test_newsletter_rejects_a_bad_email(client: httpx2.AsyncClient, email: str) -> None:
+    assert (await client.post("/newsletter", json={"email": email})).status_code == 422
+
+
+async def test_price_alert_is_saved_and_a_repeat_updates_the_price(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal
+) -> None:
+    deal = await make_deal()
+    body = {"email": "asha@example.com", "product_id": deal.id, "below_price": "700"}
+
+    first = await client.post("/price-alerts", json=body)
+    again = await client.post("/price-alerts", json=body | {"below_price": "650.50"})
+
+    assert (first.status_code, again.status_code) == (201, 201)
+    alerts = list(await db.scalars(select(PriceAlert)))
+    assert [(a.product_id, a.below_price) for a in alerts] == [(deal.id, Decimal("650.50"))]
+
+
+@pytest.mark.parametrize("below_price", ["0", "-5", "abc", "1.234"])
+async def test_price_alert_rejects_a_bad_price(
+    client: httpx2.AsyncClient, make_deal: MakeDeal, below_price: str
+) -> None:
+    deal = await make_deal()
+    body = {"email": "asha@example.com", "product_id": deal.id, "below_price": below_price}
+
+    assert (await client.post("/price-alerts", json=body)).status_code == 422
+
+
+async def test_price_alert_for_a_missing_product_is_404(client: httpx2.AsyncClient) -> None:
+    body = {"email": "asha@example.com", "product_id": 987654321, "below_price": "700"}
+
+    assert (await client.post("/price-alerts", json=body)).status_code == 404
+
+
+async def test_report_is_saved_even_for_an_ended_offer(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal
+) -> None:
+    ended = await make_deal(is_active=False)
+
+    response = await client.post(f"/deals/{ended.id}/reports", json={"note": " Price is 900 "})
+    empty = await client.post(f"/deals/{ended.id}/reports", json={})
+
+    assert (response.status_code, empty.status_code) == (201, 201)
+    notes = sorted(r.note or "" for r in await db.scalars(select(OfferReport)))
+    assert notes == ["", "Price is 900"]
+
+
+async def test_report_checks_the_product_and_note(client: httpx2.AsyncClient) -> None:
+    missing = await client.post("/deals/987654321/reports", json={})
+
+    assert missing.status_code == 404
+    assert (await client.post("/deals/1/reports", json={"note": "x" * 501})).status_code == 422

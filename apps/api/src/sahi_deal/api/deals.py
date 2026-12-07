@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Path, Query, Response
 from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
 from sahi_deal.api.auth import ErrorResponse
 from sahi_deal.api.deps import CurrentUser, OptionalUser, get_deal_service
@@ -103,6 +103,23 @@ class SavedOfferResponse(BaseModel):
     price_at_save: Decimal
     saved_at: datetime
     is_ended: bool
+
+
+Email = Annotated[EmailStr, StringConstraints(strip_whitespace=True, max_length=254)]
+
+
+class NewsletterRequest(BaseModel):
+    email: Email
+
+
+class PriceAlertRequest(BaseModel):
+    email: Email
+    product_id: Annotated[int, Field(ge=1, le=2**63 - 1)]
+    below_price: Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]
+
+
+class ReportRequest(BaseModel):
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
 
 
 class DealPage(BaseModel):
@@ -363,3 +380,41 @@ async def list_sale_events(deals: DealServiceDep) -> list[SaleEventResponse]:
         )
         for e, n, offers in await deals.sale_events(top=3)
     ]
+
+
+_PRODUCT_NOT_FOUND: dict[int | str, dict[str, Any]] = {
+    404: {"model": ErrorResponse, "description": "Product not found"}
+}
+
+
+@router.post("/newsletter", status_code=201, response_class=Response, operation_id="subscribe")
+async def subscribe(body: NewsletterRequest, deals: DealServiceDep) -> Response:
+    """Add an email to the weekly deals email. Already subscribed is fine."""
+    await deals.subscribe(body.email)
+    return Response(status_code=201)
+
+
+@router.post(
+    "/price-alerts",
+    status_code=201,
+    response_class=Response,
+    operation_id="create_price_alert",
+    responses=_PRODUCT_NOT_FOUND,
+)
+async def create_price_alert(body: PriceAlertRequest, deals: DealServiceDep) -> Response:
+    """Email me when any shop sells this below `below_price`. Saved now, sent later."""
+    await deals.set_price_alert(body.email, body.product_id, body.below_price)
+    return Response(status_code=201)
+
+
+@router.post(
+    "/deals/{deal_id}/reports",
+    status_code=201,
+    response_class=Response,
+    operation_id="report_offer",
+    responses=_PRODUCT_NOT_FOUND,
+)
+async def report_offer(deal_id: DealId, body: ReportRequest, deals: DealServiceDep) -> Response:
+    """Report a wrong offer (price, link or end date), with an optional note."""
+    await deals.report(deal_id, body.note or None)
+    return Response(status_code=201)
