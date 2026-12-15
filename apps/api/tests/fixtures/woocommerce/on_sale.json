@@ -1,0 +1,50 @@
+[
+  {
+    "id": 46356,
+    "name": "SOPHIA 522C &#8211; Coffee/R  Formal Loafer Shoes For Women  -Caliber Shoes Nepal",
+    "permalink": "https://calibershoes.com/product/caliber-shoes-coffee-r-formal-loafer-shoes-for-women-sophia-522c/",
+    "is_in_stock": true,
+    "prices": {
+      "regular_price": "295000",
+      "sale_price": "200000",
+      "currency_minor_unit": 2
+    },
+    "images": [
+      {
+        "src": "https://calibershoes.com/wp-content/uploads/2023/08/522C-Sophia-CFR-1.jpg"
+      }
+    ]
+  },
+  {
+    "id": 46343,
+    "name": "SOPHIA 522C &#8211; Black Formal Loafer Shoes For Women  -Caliber Shoes Nepal",
+    "permalink": "https://calibershoes.com/product/caliber-shoes-black-formal-loafer-shoes-for-women-sophia-522c/",
+    "is_in_stock": true,
+    "prices": {
+      "regular_price": "295000",
+      "sale_price": "200000",
+      "currency_minor_unit": 2
+    },
+    "images": [
+      {
+        "src": "https://calibershoes.com/wp-content/uploads/2023/08/522C-Sophia-Black-1.jpg"
+      }
+    ]
+  },
+  {
+    "id": 68132,
+    "name": "SOPHIA 522C &#8211; Coffee Formal Loafer Shoes For Women  -Caliber Shoes Nepal",
+    "permalink": "https://calibershoes.com/product/caliber-shoes-coffee-formal-loafer-shoes-for-women-sophia-522c/",
+    "is_in_stock": false,
+    "prices": {
+      "regular_price": "295000",
+      "sale_price": "200000",
+      "currency_minor_unit": 2
+    },
+    "images": [
+      {
+        "src": "https://calibershoes.com/wp-content/uploads/2026/01/522C-Sophia-Coffee-1.jpg"
+      }
+    ]
+  }
+]

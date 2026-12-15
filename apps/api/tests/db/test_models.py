@@ -13,13 +13,15 @@ from sahi_deal.db.models import (
     PriceHistory,
     Product,
     Review,
+    SaleEvent,
+    SaleEventStore,
     SavedOffer,
     ScrapeRun,
     SearchLog,
     Store,
     User,
 )
-from sahi_deal.db.seed import CATEGORIES, seed
+from sahi_deal.db.seed import CATEGORIES, SALE_EVENTS, seed
 
 
 async def _store(db: AsyncSession, slug: str = "s1") -> Store:
@@ -222,3 +224,7 @@ async def test_seed_is_idempotent(db: AsyncSession) -> None:
     store = await db.scalar(select(Store).where(Store.slug == "demo-store"))
     assert store is not None
     assert store.is_active is False
+    assert await db.scalar(select(func.count()).select_from(SaleEvent)) == len(SALE_EVENTS)
+    assert await db.scalar(select(func.count()).select_from(SaleEventStore)) == sum(
+        len(e["stores"]) for e in SALE_EVENTS
+    )

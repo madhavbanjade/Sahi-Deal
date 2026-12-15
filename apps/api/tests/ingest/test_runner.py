@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sahi_deal.db.models import PriceHistory, Product, ScrapeRun, Store
 from sahi_deal.db.seed import seed
-from sahi_deal.ingest.runner import run_store
+from sahi_deal.ingest.runner import TOP_N, run_store
 from sahi_deal.scrapers.base import BaseScraper, ScrapedProduct
 
 LONG_AGO = datetime(2000, 1, 1, tzinfo=UTC)
@@ -207,7 +207,7 @@ async def test_database_error_is_rolled_back(db: AsyncSession) -> None:
     store = await _store(db)
     await run_store(db, store, FakeScraper([_p("a", "75")]))
     bad = _p("b")
-    bad.original_price = Decimal("0")  # no validation on assignment: the DB CHECK rejects it
+    bad.discounted_price = Decimal("-1")  # no validation on assignment: the DB CHECK rejects it
 
     store_id = store.id  # the rollback expires `store`
     run = await run_store(db, store, FakeScraper([_p("a", "10"), bad]))
@@ -240,3 +240,50 @@ async def test_empty_run_does_not_hide_a_later_low_count(
     await run_store(db, store, FakeScraper([_p("0")]))
 
     assert "found 1 items, under half of the last 4" in caplog.text
+
+
+def _active(products: dict[str, Product]) -> set[str]:
+    return {k for k, p in products.items() if p.is_active}
+
+
+async def test_keeps_only_the_top_discounts(db: AsyncSession) -> None:
+    store = await _store(db)
+    # i% off for i = 1..15, plus one item at full price.
+    items = [_p(f"d{i}", str(100 - i)) for i in range(1, 16)] + [_p("full", "100")]
+
+    run = await run_store(db, store, FakeScraper(items))
+
+    assert (run.items_found, run.items_upserted) == (16, TOP_N)
+    assert set(await _products(db, store.id)) == {f"d{i}" for i in range(6, 16)}
+
+
+async def test_picks_stick_and_only_a_dropped_one_is_replaced(db: AsyncSession) -> None:
+    store = await _store(db)
+    await run_store(db, store, FakeScraper([_p(f"d{i}", str(100 - i)) for i in range(1, 11)]))
+
+    # d1 (1% off) is gone and a bigger discount appears: the other picks stay even though
+    # "big" and "bigger" beat them all.
+    second = [_p(f"d{i}", str(100 - i)) for i in range(2, 11)]
+    await run_store(db, store, FakeScraper([*second, _p("big", "50"), _p("bigger", "40")]))
+
+    picked = _active(await _products(db, store.id))
+    assert picked == {f"d{i}" for i in range(2, 11)} | {"bigger"}
+
+
+async def test_a_pick_whose_discount_ended_is_replaced(db: AsyncSession) -> None:
+    store = await _store(db)
+    await run_store(db, store, FakeScraper([_p("a", "90"), _p("b", "80")]))
+
+    await run_store(db, store, FakeScraper([_p("a", "100"), _p("b", "80"), _p("c", "95")]))
+
+    assert _active(await _products(db, store.id)) == {"b", "c"}
+
+
+async def test_no_discounts_left_hides_the_store(db: AsyncSession) -> None:
+    store = await _store(db)
+    await run_store(db, store, FakeScraper([_p("a", "90")]))
+
+    run = await run_store(db, store, FakeScraper([_p("a", "100")]))
+
+    assert (run.status, run.items_upserted) == ("success", 0)
+    assert _active(await _products(db, store.id)) == set()

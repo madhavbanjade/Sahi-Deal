@@ -27,6 +27,7 @@ from sahi_deal.db.base import Base
 
 PRICE = Numeric(12, 2)
 SCRAPE_STATUSES = ("running", "success", "error")
+STORE_PLATFORMS = ("shopify", "woocommerce", "browser")
 
 
 def _created_at() -> Mapped[datetime]:
@@ -57,7 +58,12 @@ class Category(Base):
 
 class Store(Base):
     __tablename__ = "stores"
-    __table_args__ = (CheckConstraint("scrape_interval_min > 0", name="scrape_interval_positive"),)
+    __table_args__ = (
+        CheckConstraint("scrape_interval_min > 0", name="scrape_interval_positive"),
+        CheckConstraint(
+            f"platform IN ({', '.join(repr(p) for p in STORE_PLATFORMS)})", name="platform_known"
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
@@ -66,6 +72,12 @@ class Store(Base):
     logo_url: Mapped[str | None] = mapped_column(Text)
     area: Mapped[str | None] = mapped_column(String(80))
     scraper_key: Mapped[str] = mapped_column(String(80), unique=True)
+    # Set: a generic platform reader runs instead of the `scraper_key` adapter.
+    platform: Mapped[str | None] = mapped_column(String(20))
+    # The category every product of a platform store gets.
+    category_id: Mapped[int | None] = mapped_column(
+        ForeignKey("categories.id", ondelete="RESTRICT")
+    )
     scrape_interval_min: Mapped[int] = mapped_column(Integer, server_default="360")
     is_active: Mapped[bool] = mapped_column(Boolean, server_default="true")
 

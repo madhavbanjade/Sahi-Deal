@@ -1,0 +1,41 @@
+{
+  "products": [
+    {
+      "id": 101,
+      "title": "Cotton Kurta",
+      "handle": "cotton-kurta",
+      "images": [{ "src": "https://cdn.shop.test/kurta.jpg" }],
+      "variants": [
+        {
+          "price": "1800.00",
+          "compare_at_price": "2000.00",
+          "available": true
+        },
+        {
+          "price": "1200.00",
+          "compare_at_price": "2000.00",
+          "available": true
+        },
+        { "price": "500.00", "compare_at_price": "2000.00", "available": false }
+      ]
+    },
+    {
+      "id": 102,
+      "title": "Wool Shawl",
+      "handle": "wool-shawl",
+      "images": [],
+      "variants": [
+        { "price": "3500.00", "compare_at_price": null, "available": true }
+      ]
+    },
+    {
+      "id": 103,
+      "title": "Sold Out Jacket",
+      "handle": "sold-out-jacket",
+      "images": [],
+      "variants": [
+        { "price": "900.00", "compare_at_price": "1500.00", "available": false }
+      ]
+    }
+  ]
+}

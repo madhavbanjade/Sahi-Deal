@@ -45,6 +45,12 @@ class ProductRepository:
                 )
             )
 
+    async def active_external_ids(self, store_id: int) -> set[str]:
+        rows = await self._session.scalars(
+            select(Product.external_id).where(Product.store_id == store_id, Product.is_active)
+        )
+        return set(rows)
+
     async def deactivate_missing(self, store_id: int, seen_external_ids: list[str]) -> None:
         """Mark the store's active products not in `seen_external_ids` inactive."""
         await self._session.execute(
