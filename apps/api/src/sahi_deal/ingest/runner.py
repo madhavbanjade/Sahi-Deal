@@ -2,10 +2,11 @@
 
 import logging
 from datetime import UTC, datetime
+from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sahi_deal.db.models import ScrapeRun, Store
+from sahi_deal.db.models import Category, ScrapeRun, Store
 from sahi_deal.db.repositories.products import ProductRepository
 from sahi_deal.db.repositories.stores import StoreRepository
 from sahi_deal.ingest.registry import get_scraper
@@ -13,35 +14,56 @@ from sahi_deal.scrapers.base import BaseScraper, ScrapedProduct
 
 logger = logging.getLogger(__name__)
 
+# Each store shows at most this many offers: its biggest discounts, kept from day to day.
+TOP_N = 10
+
 
 async def ingest(session: AsyncSession, store_id: int, products: list[ScrapedProduct]) -> int:
-    """Upsert `products` and deactivate the store's products not among them.
+    """Keep the store's top `TOP_N` discounted products active and deactivate the rest.
 
-    Returns how many distinct products were upserted. An empty list changes nothing: a run
-    that finds no items is more likely a broken page than an empty store, and the staleness
-    guard hides those products anyway if it persists.
+    Yesterday's picks that are still discounted stay; free slots go to the biggest discounts.
+    Returns how many products were upserted. An empty list changes nothing: a run that finds no
+    items is more likely a broken page than an empty store, and the staleness guard hides those
+    products anyway if it persists. Items found but none discounted means the sale ended.
     """
     by_id = {p.external_id: p for p in products}
     if not by_id:
         return 0
-    category_ids = await StoreRepository(session).category_ids()
-    rows = [
-        {
-            "external_id": p.external_id,
-            "category_id": category_ids[p.category],
-            "product_url": str(p.product_url),
-            "name": p.name,
-            "image_url": str(p.image_url) if p.image_url else None,
-            "original_price": p.original_price,
-            "discounted_price": p.discounted_price,
-        }
-        for p in by_id.values()
-    ]
     products_repo = ProductRepository(session)
-    await products_repo.upsert_scraped(store_id, rows)
-    await products_repo.deactivate_missing(store_id, list(by_id))
+    picked = _pick(list(by_id.values()), await products_repo.active_external_ids(store_id))
+    if picked:
+        category_ids = await StoreRepository(session).category_ids()
+        rows = [
+            {
+                "external_id": p.external_id,
+                "category_id": category_ids[p.category],
+                "product_url": str(p.product_url),
+                "name": p.name,
+                "image_url": str(p.image_url) if p.image_url else None,
+                "original_price": p.original_price,
+                "discounted_price": p.discounted_price,
+            }
+            for p in picked
+        ]
+        await products_repo.upsert_scraped(store_id, rows)
+    await products_repo.deactivate_missing(store_id, [p.external_id for p in picked])
     await products_repo.record_prices(store_id)
-    return len(rows)
+    return len(picked)
+
+
+def _discount(p: ScrapedProduct) -> Decimal:
+    return (p.original_price - p.discounted_price) / p.original_price
+
+
+def _pick(products: list[ScrapedProduct], active: set[str]) -> list[ScrapedProduct]:
+    """The discounted products to show: still-discounted active ones first, then the biggest new."""
+    discounted = sorted(
+        (p for p in products if p.discounted_price < p.original_price),
+        key=lambda p: (-_discount(p), p.external_id),
+    )
+    kept = [p for p in discounted if p.external_id in active][:TOP_N]
+    new = [p for p in discounted if p.external_id not in active]
+    return kept + new[: TOP_N - len(kept)]
 
 
 def _warn_if_low(slug: str, found: int, previous: int | None) -> None:
@@ -63,12 +85,15 @@ async def run_store(
     That rollback expires every object loaded in `session`, `store` included: use one
     session per store, or reload what you need afterwards.
     """
-    store_id, slug = store.id, store.slug
+    store_id, slug, category_id = store.id, store.slug, store.category_id
     stores = StoreRepository(session)
     run = await stores.start_run(store_id)
     await session.commit()
     try:
-        products = await (scraper or get_scraper(store.scraper_key)).scrape()
+        if scraper is None:
+            category = await session.get(Category, category_id) if category_id else None
+            scraper = get_scraper(store, category.slug if category else None)
+        products = await scraper.scrape()
         run.items_upserted = await ingest(session, store_id, products)
         run.items_found = len(products)
         run.status = "success"

@@ -22,7 +22,8 @@ async def test_run_one_scrapes_the_demo_store_even_though_inactive(db: AsyncSess
 
     assert await run_one(_sessions(db), "demo-store") is True
 
-    assert await _count(db, Product) == 6
+    # 6 items on the page; food-003 is at full price, so it is not kept.
+    assert await _count(db, Product) == 5
 
 
 async def test_run_one_unknown_slug_fails(db: AsyncSession) -> None:
@@ -52,6 +53,6 @@ async def test_run_due_keeps_going_after_a_failing_store(db: AsyncSession) -> No
 
     rows = await db.execute(select(Store.slug, ScrapeRun.status).join(ScrapeRun))
     assert dict(rows.all()) == {"broken": "error", "demo-store": "success"}
-    assert await _count(db, Product) == 6
+    assert await _count(db, Product) == 5
     # Nothing is due right after a pass.
     assert await run_due(_sessions(db)) == 0

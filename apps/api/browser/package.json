@@ -1,0 +1,9 @@
+{
+  "name": "@sahi-deal/browser",
+  "private": true,
+  "type": "module",
+  "description": "Headless-browser page reader the API worker runs for stores that render their products with JavaScript.",
+  "dependencies": {
+    "playwright": "^1.65.2"
+  }
+}

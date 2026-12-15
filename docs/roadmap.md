@@ -102,6 +102,18 @@ Each phase takes about 1–2 sessions. A phase is done only when every box is ch
 - [ ] Playwright e2e: leave review → rating updates
 - [ ] Done gate
 
+### Phase 11b: Store coverage (1 category → 10 stores → 10 products)
+
+- [x] Generic Shopify + WooCommerce readers; `stores.platform` and `stores.category_id`
+- [x] Top-10 sticky picks per store in `ingest`
+- [x] Live run: Caliber Shoes (WooCommerce), 63 sale items found, 10 kept
+- [x] Browser reader (free, no AI): headless Chromium + crossed-out-price cards; live 2026-12-15 on Hukut, CG Digital, Vhandar, Smartdoko, Brandhouse (10 each)
+- [x] Daraz: Beauty channel store + 12.12 Grand Year-End Sale (11-20 Dec 2026) as a sale event in "Sales running now"
+- [ ] Reach 10 stores per category, favouring well-known platforms (2026-12-15 live: clothing 3, electronics 3, food 2, beauty 2 + Daraz 12.12 mixed); user approves the list
+- [ ] Sale calendar: add each big sale (11.11, Dashain/Tihar, New Year, winter) to `SALE_EVENTS` with its campaign page when announced
+- [ ] Price drop since yesterday (API + UI), same-product match by brand + model
+- [ ] Done gate
+
 ### Phase 12: Polish + release check
 
 - [ ] Error pages (404/500), API error toasts
