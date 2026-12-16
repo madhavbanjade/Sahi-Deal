@@ -82,18 +82,21 @@ async function Deals({
     sort,
     page_size: PAGE_SIZE,
   };
-  const [results, stores, stats, sales, feed, everything] = await Promise.all([
-    Promise.all(
-      Array.from({ length: pages }, (_, i) =>
-        getDeals({ ...query, page: i + 1 }),
+  const [results, allStores, stats, sales, feed, everything] =
+    await Promise.all([
+      Promise.all(
+        Array.from({ length: pages }, (_, i) =>
+          getDeals({ ...query, page: i + 1 }),
+        ),
       ),
-    ),
-    getStores(),
-    getCategoryStats(),
-    getSaleEvents(),
-    getDeals({ sort: "newest", page_size: 8 }),
-    getDeals({ page_size: 1 }),
-  ]);
+      getStores(),
+      getCategoryStats(),
+      getSaleEvents(),
+      getDeals({ sort: "newest", page_size: 8 }),
+      getDeals({ page_size: 1 }),
+    ]);
+  // A shop with no live offers (sale over, or not checked lately) is not worth a filter row.
+  const stores = allStores.filter((s) => s.deal_count > 0);
   const deals = results.flatMap((r) => r.items);
   const total = results[0]?.total ?? 0;
   const event = sale ? sales.find((s) => s.slug === sale) : undefined;

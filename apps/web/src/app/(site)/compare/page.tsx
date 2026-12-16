@@ -219,7 +219,10 @@ async function Compare({
     ],
   ] as const;
   // With one offer, highest, average and saving would only repeat the lowest.
-  const stats = compare.offers.length > 1 ? all : all.slice(0, 1);
+  const stats =
+    compare.offers.length > 1
+      ? all
+      : [["Price", all[0][1], all[0][2], "text-ink"] as const];
   // A round number a little under today's lowest, as the alert's starting point.
   const suggested = Math.max(1, Math.floor((prices[0]! * 0.93) / 50) * 50);
 
@@ -245,8 +248,10 @@ async function Compare({
             {compare.name}
           </h2>
           <span className="mt-2 text-[15px] text-muted">
-            Found in {shops} {shops === 1 ? "shop" : "shops"}. Prices checked{" "}
-            <TimeAgo iso={checked} />.
+            {shops === 1
+              ? `Only found at ${low.store.name} so far: we look for it in other shops every day.`
+              : `Found in ${shops} shops.`}{" "}
+            Prices checked <TimeAgo iso={checked} />.
           </span>
         </div>
         <dl className="m-0 grid flex-[1_1_420px] grid-cols-[repeat(auto-fit,minmax(140px,1fr))] self-center border-l border-line">
@@ -324,7 +329,9 @@ async function Compare({
               </thead>
               <tbody>
                 {offers.map((o) => {
-                  const best = o.id === low.id;
+                  // "Lowest" means nothing with a single shop.
+                  const best = o.id === low.id && offers.length > 1;
+                  const discounted = Number(o.discount_pct) > 0;
                   return (
                     <tr
                       key={o.id}
@@ -346,15 +353,23 @@ async function Compare({
                           {formatNpr(o.discounted_price)}
                         </span>
                         <br />
-                        <s className="text-[13px] text-muted">
-                          {formatNpr(o.original_price)}
-                        </s>
+                        {discounted ? (
+                          <s className="text-[13px] text-muted">
+                            {formatNpr(o.original_price)}
+                          </s>
+                        ) : null}
                       </td>
                       <td className="px-3 py-4 text-right font-semibold text-rust tabular-nums">
-                        {formatPct(o.discount_pct)}
+                        {discounted ? (
+                          formatPct(o.discount_pct)
+                        ) : (
+                          <span className="font-normal text-muted">
+                            Regular price
+                          </span>
+                        )}
                       </td>
                       <td className="px-3 py-4">
-                        <EndsChip endsAt={o.ends_at} />
+                        {o.ends_at ? <EndsChip endsAt={o.ends_at} /> : null}
                       </td>
                       <td className="py-4 pl-3 text-right">
                         <a

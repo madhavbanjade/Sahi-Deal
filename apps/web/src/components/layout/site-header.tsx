@@ -2,18 +2,24 @@ import Link from "next/link";
 
 import { HeartIcon } from "@/components/layout/icons";
 import { Logo } from "@/components/layout/logo";
-import { getCategories, getSaleEvents } from "@/lib/deals";
+import { getSaleEvents } from "@/lib/deals";
 
 const pill =
   "inline-flex min-h-[42px] items-center gap-2 rounded-full font-display text-base no-underline";
 
-/** Forest bar: logo, category links, the running sale (if any) and "Saved offers". */
+/**
+ * Forest bar: logo, the main sections and "Saved offers". Categories live in the Offers filters and
+ * the Home explorer, so the bar stays the same size however many there are.
+ */
 export async function SiteHeader() {
-  const [categories, sales] = await Promise.all([
-    getCategories(),
-    getSaleEvents(),
-  ]);
-  const sale = sales[0];
+  const sales = await getSaleEvents();
+  // One running sale opens its offers; several open the Home list to pick from.
+  const only = sales.length === 1 ? sales[0] : undefined;
+  const salesHref = only ? `/deals?sale=${only.slug}` : "/#sales";
+  const links = [
+    { href: "/deals", label: "Offers" },
+    { href: "/compare", label: "Compare" },
+  ];
   return (
     <header className="sticky top-0 z-30 border-b border-forest-2 bg-forest text-white">
       <nav
@@ -22,23 +28,27 @@ export async function SiteHeader() {
       >
         <Logo />
         <ul className="m-0 flex list-none flex-wrap items-center justify-center p-0">
-          {categories.map((c) => (
-            <li key={c.slug}>
+          {links.map((l) => (
+            <li key={l.href}>
               <Link
-                href={`/deals?category=${c.slug}`}
+                href={l.href}
                 className={`navlink ${pill} px-[11px] font-medium text-white`}
               >
-                {c.name}
+                {l.label}
               </Link>
             </li>
           ))}
-          {sale ? (
+          {sales.length > 0 ? (
             <li>
               <Link
-                href={`/deals?sale=${sale.slug}`}
+                href={salesHref}
                 className={`navhot ${pill} ml-[11px] bg-mustard px-4 font-semibold text-mustard-ink`}
               >
-                {sale.name}
+                Sales
+                <span className="rounded-full bg-mustard-ink px-2 text-sm text-mustard tabular-nums">
+                  {sales.length}
+                  <span className="sr-only"> running</span>
+                </span>
               </Link>
             </li>
           ) : null}

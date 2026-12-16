@@ -47,8 +47,9 @@ export function SalesRunning({
 
   return (
     <section
+      id="sales"
       aria-labelledby="sales-title"
-      className="relative mt-20 overflow-hidden rounded-[22px] bg-sale-bg text-white"
+      className="relative mt-20 scroll-mt-28 overflow-hidden rounded-[22px] bg-sale-bg text-white"
     >
       <div
         aria-hidden="true"

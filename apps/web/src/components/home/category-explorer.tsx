@@ -32,23 +32,31 @@ function useCountUp(to: number): number {
   return Math.round(to * k);
 }
 
-/** "What are you looking for?": a tab per category with its numbers and four of its deals. */
+const STEP = 4;
+
+/** "What are you looking for?": a tab per category with its numbers and its deals, four at a time. */
 export function CategoryExplorer({
   categories,
 }: {
   categories: ExplorerCategory[];
 }) {
   const [active, setActive] = useState(0);
+  const [shown, setShown] = useState(STEP);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const cur = categories[active];
   const count = useCountUp(cur?.deal_count ?? 0);
   if (!cur) return null;
 
+  function pick(i: number) {
+    setActive(i);
+    setShown(STEP);
+  }
+
   function onKey(e: React.KeyboardEvent, i: number) {
     const move = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!move) return;
     const next = (i + move + categories.length) % categories.length;
-    setActive(next);
+    pick(next);
     tabs.current[next]?.focus();
   }
 
@@ -74,7 +82,7 @@ export function CategoryExplorer({
             aria-selected={i === active}
             aria-controls="cat-panel"
             tabIndex={i === active ? 0 : -1}
-            onClick={() => setActive(i)}
+            onClick={() => pick(i)}
             onKeyDown={(e) => onKey(e, i)}
             className={`cattab -mb-px min-h-12 border-0 border-b-[3px] bg-transparent p-0 font-display text-lg font-medium ${
               i === active
@@ -123,41 +131,52 @@ export function CategoryExplorer({
             See all {cur.name} offers
           </Link>
         </div>
-        <ul className="m-0 grid min-w-0 flex-[999_1_560px] list-none grid-cols-[repeat(auto-fill,minmax(min(100%,190px),1fr))] gap-5 p-0">
-          {cur.deals.length === 0 ? (
-            <li className="text-muted">No {cur.name} offers right now.</li>
-          ) : (
-            cur.deals.map((d, i) => (
-              <li key={d.id}>
-                <Link
-                  href={`/deals/${d.id}`}
-                  className="peek block text-ink no-underline"
-                >
-                  <ProductShot
-                    src={d.image_url}
-                    alt=""
-                    index={i}
-                    sizes="(min-width: 1200px) 220px, 45vw"
-                  />
-                  <span className="mt-2.5 block text-[13px] text-muted">
-                    {d.store.name}
-                  </span>
-                  <span className="peekname mt-0.5 block text-[15px]/[1.35] font-medium">
-                    {d.name}
-                  </span>
-                  <span className="mt-1 flex items-baseline gap-2">
-                    <span className="font-display text-lg font-semibold tabular-nums">
-                      {formatNpr(d.discounted_price)}
+        <div className="min-w-0 flex-[999_1_560px]">
+          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,190px),1fr))] gap-5 p-0">
+            {cur.deals.length === 0 ? (
+              <li className="text-muted">No {cur.name} offers right now.</li>
+            ) : (
+              cur.deals.slice(0, shown).map((d, i) => (
+                <li key={d.id}>
+                  <Link
+                    href={`/deals/${d.id}`}
+                    className="peek block text-ink no-underline"
+                  >
+                    <ProductShot
+                      src={d.image_url}
+                      alt=""
+                      index={i}
+                      sizes="(min-width: 1200px) 220px, 45vw"
+                    />
+                    <span className="mt-2.5 block text-[13px] text-muted">
+                      {d.store.name}
                     </span>
-                    <s className="text-[13px] text-muted">
-                      {formatNpr(d.original_price)}
-                    </s>
-                  </span>
-                </Link>
-              </li>
-            ))
-          )}
-        </ul>
+                    <span className="peekname mt-0.5 line-clamp-2 text-[15px]/[1.35] font-medium">
+                      {d.name}
+                    </span>
+                    <span className="mt-1 flex items-baseline gap-2">
+                      <span className="font-display text-lg font-semibold tabular-nums">
+                        {formatNpr(d.discounted_price)}
+                      </span>
+                      <s className="text-[13px] text-muted">
+                        {formatNpr(d.original_price)}
+                      </s>
+                    </span>
+                  </Link>
+                </li>
+              ))
+            )}
+          </ul>
+          {shown < cur.deals.length ? (
+            <button
+              type="button"
+              onClick={() => setShown((n) => n + STEP)}
+              className="btn morebtn mt-6 inline-flex min-h-12 items-center rounded-full border-[1.5px] border-ink bg-transparent px-7 font-display text-base font-semibold text-ink"
+            >
+              Show more {cur.name} offers
+            </button>
+          ) : null}
+        </div>
       </div>
     </section>
   );

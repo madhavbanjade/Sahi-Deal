@@ -7,7 +7,7 @@ import { SaveHeart } from "@/components/saved/save-heart";
 import type { Schemas } from "@/lib/api";
 import { formatNpr, formatPct } from "@/lib/format";
 
-/** The Deals grid card: photo with discount and days-left chips, shop, name, prices and a heart. */
+/** The Deals grid card: photo with discount (and days-left) chips, shop, name, prices and a heart. */
 export function DealCard({
   deal,
   index,
@@ -28,7 +28,10 @@ export function DealCard({
         <span className="absolute top-3 left-3 rounded-full bg-mustard px-2.5 py-1 font-display text-sm font-semibold text-mustard-ink">
           {formatPct(deal.discount_pct)} off
         </span>
-        <EndsChip endsAt={deal.ends_at} className="absolute top-3 right-3" />
+        {/* Scraped offers rarely say when they end; a chip on every card saying so is noise. */}
+        {deal.ends_at ? (
+          <EndsChip endsAt={deal.ends_at} className="absolute top-3 right-3" />
+        ) : null}
       </span>
       <span className="flex flex-1 flex-col gap-1 px-4 pt-3.5 pb-4">
         <span className="text-[13px] text-muted">
@@ -36,7 +39,7 @@ export function DealCard({
         </span>
         <Link
           href={`/deals/${deal.id}`}
-          className="dname pr-10 text-base/[1.35] font-semibold text-ink no-underline after:absolute after:inset-0"
+          className="dname line-clamp-2 pr-10 text-base/[1.35] font-semibold text-ink no-underline after:absolute after:inset-0"
         >
           {deal.name}
         </Link>

@@ -318,6 +318,7 @@ class BrowserScraper(_PlatformScraper):
 
     platform = "browser"
     timeout = 120.0
+    read_args: tuple[str, ...] = ()
 
     def page_url(self, page: int) -> str:
         return self.base_url
@@ -332,6 +333,7 @@ class BrowserScraper(_PlatformScraper):
             "node",
             str(READ_SALES),
             url,
+            *self.read_args,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
@@ -363,6 +365,12 @@ class BrowserScraper(_PlatformScraper):
             "original_price": Decimal(str(item["original"])),
             "discounted_price": Decimal(str(item["price"])),
         }
+
+
+class SearchScraper(BrowserScraper):
+    """Every priced card on a store's search results page (`base_url`), full price included."""
+
+    read_args = ("--all",)
 
 
 PLATFORMS: dict[str, type[_PlatformScraper]] = {

@@ -78,6 +78,8 @@ class Store(Base):
     category_id: Mapped[int | None] = mapped_column(
         ForeignKey("categories.id", ondelete="RESTRICT")
     )
+    # The store's search page, with `{q}` for the query: the compare pass looks products up there.
+    search_url: Mapped[str | None] = mapped_column(Text)
     scrape_interval_min: Mapped[int] = mapped_column(Integer, server_default="360")
     is_active: Mapped[bool] = mapped_column(Boolean, server_default="true")
 
@@ -120,6 +122,11 @@ class Product(Base):
     )
     currency: Mapped[str] = mapped_column(String(3), server_default="NPR")
     is_active: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    # False: a price the compare pass found by searching this store, not one of its top picks.
+    # Only picks show as deals; both show on the compare page.
+    is_pick: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    # Products judged to be the same item in different shops share a group (an id from the group).
+    match_group: Mapped[int | None] = mapped_column(BigInteger, index=True)
     first_seen_at: Mapped[datetime] = _created_at()
     last_seen_at: Mapped[datetime] = _created_at()
     # Kept on the row and updated in the same transaction as review writes.

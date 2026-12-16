@@ -85,11 +85,15 @@ export function CompareBlock({
                 <span className="font-display text-xl font-bold tabular-nums">
                   {formatNpr(o.discounted_price)}
                 </span>
-                <s className="text-[13px] text-muted">
-                  {formatNpr(o.original_price)}
-                </s>
+                {Number(o.discount_pct) > 0 ? (
+                  <s className="text-[13px] text-muted">
+                    {formatNpr(o.original_price)}
+                  </s>
+                ) : (
+                  <span className="text-[13px] text-muted">Regular price</span>
+                )}
               </span>
-              <EndsChip endsAt={o.ends_at} size="md" />
+              {o.ends_at ? <EndsChip endsAt={o.ends_at} size="md" /> : null}
               <a
                 href={o.product_url}
                 target="_blank"

@@ -1,12 +1,14 @@
 import Image from "next/image";
 
+import { isStoreImage } from "@/lib/image-hosts";
 import { cn } from "@/lib/utils";
 
 const TINTS = ["bg-tint-1", "bg-tint-2", "bg-tint-3", "bg-tint-4"];
 
 /**
  * A square product photo on a soft tint (the boards' "Product photo" slot). Store photos are
- * served as WebP by next/image; a product without one shows the camera tile.
+ * served as WebP by next/image; a product without one, or with one from an unlisted host, shows
+ * the camera tile.
  */
 export function ProductShot({
   src,
@@ -31,7 +33,7 @@ export function ProductShot({
         className,
       )}
     >
-      {src ? (
+      {src && isStoreImage(src) ? (
         <Image
           src={src}
           alt={alt}

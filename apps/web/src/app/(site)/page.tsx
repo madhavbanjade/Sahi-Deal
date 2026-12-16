@@ -44,7 +44,7 @@ async function HomeView() {
       stats.map(async (c) => {
         const slug = parseCategory(c.slug);
         const deals = slug
-          ? (await getDeals({ category: slug, page_size: 4 })).items
+          ? (await getDeals({ category: slug, page_size: 12 })).items
           : [];
         return { ...c, blurb: slug ? CATEGORIES[slug].blurb : "", deals };
       }),
