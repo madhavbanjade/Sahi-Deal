@@ -5,7 +5,7 @@ import { Suspense } from "react";
 
 import { DealCard } from "@/components/deals/deal-card";
 import { DealFilters, SortSelect } from "@/components/deals/deal-filters";
-import { TimeAgo } from "@/components/deals/time-ago";
+import { ProductShot } from "@/components/deals/product-shot";
 import {
   DISCOUNTS,
   getCategoryStats,
@@ -150,117 +150,169 @@ async function Deals({
       : []),
   ];
   const title = event ? event.name : q ? `Results for “${q}”` : "All deals";
-  const pillBase =
-    "pill2 inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-[15px] font-medium no-underline";
+  const pill =
+    "pill2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[15px] font-medium no-underline";
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-sand bg-cream-2">
-        <div className="mx-auto flex max-w-content flex-wrap items-center gap-x-14 gap-y-8 px-4 pt-9 pb-10 sm:px-8">
-          <div className="min-w-0 flex-[999_1_520px]">
-            <p className="rise m-0 text-sm text-muted">
-              <Link href="/">Home</Link> <span aria-hidden="true">/</span>{" "}
+      <section className="overflow-clip bg-forest text-on-forest">
+        <div className="mx-auto max-w-content px-4 pt-10 sm:px-8 lg:px-16 lg:pt-14">
+          <nav
+            aria-label="Breadcrumb"
+            className="m-0 text-sm text-on-forest-label"
+          >
+            <Link href="/" className="ulink no-underline">
+              Home
+            </Link>{" "}
+            <span aria-hidden="true">/</span> {title}
+          </nav>
+          <div className="mt-4 grid items-end gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+            <h1 className="rise m-0 font-display text-[clamp(3.25rem,1rem+7vw,8rem)]/[0.92] font-medium tracking-[-0.045em]">
               {title}
-            </p>
-            <h1 className="rise d1 mt-3.5 mb-0 font-display text-[clamp(44px,5.4vw,72px)]/none font-medium tracking-[-0.02em]">
-              {title}
-              <span className="text-orange">.</span>
+              <span className="text-mustard">.</span>
             </h1>
-            <p className="rise d2 mt-3.5 mb-0 max-w-[46ch] text-lg/[1.55] text-muted">
-              <b className="font-semibold text-ink">
-                {formatCount(everything.total)} offers
-              </b>{" "}
-              from {stores.length} {stores.length === 1 ? "shop" : "shops"}{" "}
-              across Nepal. Every price comes from the shop&apos;s own website,
-              and expired offers are already gone.
-            </p>
-            <Form
-              action="/deals"
-              role="search"
-              className="rise d3 mt-6 flex max-w-[600px] gap-2 rounded-[14px] border-[1.5px] border-ink bg-white p-1.5 shadow-[5px_5px_0_var(--ink)]"
-            >
-              <label htmlFor="dq" className="sr-only">
-                Search deals
-              </label>
-              {category ? (
-                <input type="hidden" name="category" value={category} />
-              ) : null}
-              <span className="flex flex-1 items-center gap-2.5 pl-2.5 text-muted">
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <circle
-                    cx="11"
-                    cy="11"
-                    r="7"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                  />
-                  <path
-                    d="M16.5 16.5L21 21"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <input
-                  id="dq"
-                  name="q"
-                  type="search"
-                  maxLength={100}
-                  defaultValue={q}
-                  placeholder="Search a product, shop or brand"
-                  className="h-12 min-w-0 flex-1 border-0 bg-transparent text-[17px] text-ink outline-none"
-                />
-              </span>
-              <button
-                type="submit"
-                className="btn gobtn min-h-12 rounded-[10px] border-0 bg-green px-[22px] font-display text-base font-semibold text-white"
+            <div className="min-w-0 pb-2">
+              <p className="m-0 max-w-[46ch] text-lg/[1.55] text-on-forest-soft">
+                <b className="font-semibold text-on-forest">
+                  {formatCount(everything.total)} offers
+                </b>{" "}
+                from {stores.length} {stores.length === 1 ? "shop" : "shops"}{" "}
+                across Nepal. Every price comes from the shop&apos;s own
+                website, and expired offers are already gone.
+              </p>
+              <Form
+                action="/deals"
+                role="search"
+                className="mt-5 flex flex-wrap gap-2 rounded-2xl bg-surface p-1.5 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-mustard"
               >
-                Search
-              </button>
-            </Form>
-          </div>
-          {feed.items.length > 0 ? (
-            <div className="rise d2 relative min-w-0 flex-[1_1_340px]">
-              <div className="overflow-hidden rounded-[18px] border border-sand bg-white shadow-[0_18px_40px_rgba(120,72,10,0.12)]">
-                <div className="flex items-center gap-2 border-b border-line px-[18px] py-3.5 text-sm font-semibold">
-                  <span className="pulse h-2 w-2 rounded-full bg-green" />
-                  Just added
-                </div>
-                <div aria-hidden="true" className="h-[228px] overflow-hidden">
-                  <ul className="feed m-0 list-none p-0">
-                    {[...feed.items, ...feed.items].map((f, i) => (
-                      <li
-                        key={i}
-                        className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 border-b border-line px-[18px] py-[11px]"
-                      >
-                        <span className="truncate text-[15px] font-semibold">
-                          {f.name}
-                        </span>
-                        <span className="font-display text-[15px] font-semibold tabular-nums">
-                          {formatNpr(f.discounted_price)}
-                        </span>
-                        <span className="text-[13px] text-muted">
-                          {f.store.name}, <TimeAgo iso={f.first_seen_at} />
-                        </span>
-                        <span className="text-right text-[13px] font-semibold text-rust">
-                          {formatPct(f.discount_pct)} off
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
+                <label htmlFor="dq" className="sr-only">
+                  Search deals
+                </label>
+                {category ? (
+                  <input type="hidden" name="category" value={category} />
+                ) : null}
+                <span className="flex min-w-0 flex-[1_1_200px] items-center gap-2.5 pl-2.5 text-muted">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      cx="11"
+                      cy="11"
+                      r="7"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                    />
+                    <path
+                      d="M16.5 16.5L21 21"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <input
+                    id="dq"
+                    name="q"
+                    type="search"
+                    maxLength={100}
+                    defaultValue={q}
+                    placeholder="Search a product, shop or brand"
+                    className="h-12 min-w-0 flex-1 border-0 bg-transparent text-[17px] text-ink outline-none"
+                  />
+                </span>
+                <button
+                  type="submit"
+                  className="btn gobtn min-h-12 flex-[1_1_auto] rounded-xl border-0 bg-green px-6 font-display text-base font-semibold text-surface sm:flex-none"
+                >
+                  Search
+                </button>
+              </Form>
             </div>
-          ) : null}
+          </div>
         </div>
-        <div className="mx-auto max-w-content px-4 pb-7 sm:px-8">
-          <nav aria-label="Category" className="flex flex-wrap gap-2">
+
+        {feed.items.length > 0 ? (
+          <div className="mx-auto mt-12 max-w-content">
+            <h2 className="m-0 px-4 font-display text-xl font-medium text-mustard sm:px-8 lg:px-16">
+              Just added
+            </h2>
+            {/* The washing line: new offers hang from it on pegs, freshly put up. */}
+            <div className="relative mt-2 overflow-x-auto pb-12">
+              <svg
+                aria-hidden="true"
+                className="pointer-events-none absolute top-5 left-0 h-12 w-full min-w-[1100px]"
+                viewBox="0 0 1000 48"
+                preserveAspectRatio="none"
+              >
+                <path
+                  d="M0 4 Q500 44 1000 4"
+                  fill="none"
+                  className="stroke-on-forest-label"
+                  strokeWidth={1.5}
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+              <ul className="relative m-0 flex min-w-[1100px] list-none justify-between gap-4 px-4 pt-5 sm:px-8 lg:px-16">
+                {feed.items.slice(0, 6).map((f, i, all) => {
+                  // Sag of the line at this card's centre, so each peg sits on it.
+                  const x = (i + 0.5) / all.length;
+                  const sag = Math.round(40 * x * (1 - x) * 4 * 0.5);
+                  return (
+                    <li
+                      key={f.id}
+                      className="w-[160px] flex-none"
+                      style={{ marginTop: sag }}
+                    >
+                      <Link
+                        href={`/deals/${f.id}`}
+                        className="hang group relative block text-ink no-underline"
+                        style={
+                          {
+                            "--i": i,
+                            "--r": `${i % 2 ? 3 : -3}deg`,
+                          } as React.CSSProperties
+                        }
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="absolute -top-3 left-1/2 z-10 h-7 w-3 -translate-x-1/2 rounded-[3px] bg-mustard shadow-soft"
+                        />
+                        <span className="block rounded-xl bg-surface p-1.5 shadow-raised transition-transform duration-[var(--dur-short)] ease-[var(--ease-out)] group-hover:-translate-y-1">
+                          <span className="relative block">
+                            <ProductShot
+                              src={f.image_url}
+                              alt=""
+                              index={i}
+                              sizes="160px"
+                              className="rounded-lg"
+                            />
+                            <span className="absolute right-1.5 bottom-1.5 rounded-md bg-rust px-1.5 py-0.5 text-sm font-semibold text-surface tabular-nums">
+                              -{formatPct(f.discount_pct)}
+                            </span>
+                          </span>
+                          <span className="ulink block truncate px-1 pt-2 text-sm font-medium">
+                            {f.name}
+                          </span>
+                          <span className="block px-1 pb-0.5 font-display text-base font-semibold tabular-nums">
+                            {formatNpr(f.discounted_price)}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </div>
+        ) : null}
+        <div className="border-t border-forest-rule">
+          <nav
+            aria-label="Category"
+            className="mx-auto flex max-w-content gap-2 overflow-x-auto px-4 py-4 sm:px-8 lg:px-16"
+          >
             {[
               { slug: undefined, name: "All", deal_count: everything.total },
               ...stats,
@@ -275,10 +327,10 @@ async function Deals({
                     page: undefined,
                   })}
                   aria-current={on ? "page" : undefined}
-                  className={`${pillBase} ${on ? "border border-ink bg-ink text-white" : "border border-pill-line bg-white text-ink"}`}
+                  className={`${pill} flex-none border ${on ? "border-mustard bg-mustard text-mustard-ink" : "border-forest-line text-on-forest hover:border-on-forest-soft"}`}
                 >
                   {c.name}{" "}
-                  <span className="text-[13px] opacity-70 tabular-nums">
+                  <span className="text-sm opacity-75 tabular-nums">
                     {formatCount(c.deal_count)}
                   </span>
                 </Link>
@@ -288,8 +340,8 @@ async function Deals({
         </div>
       </section>
 
-      <div className="mx-auto max-w-content px-4 pt-8 pb-[88px] sm:px-8">
-        <div className="flex flex-wrap items-start gap-8">
+      <div className="mx-auto max-w-content px-4 pt-10 pb-24 sm:px-8 lg:px-16">
+        <div className="flex flex-wrap items-start gap-x-12 gap-y-8">
           <DealFilters stores={stores} />
           <section aria-label="Results" className="min-w-0 flex-[999_1_600px]">
             <div className="mb-[18px] flex flex-wrap items-center justify-between gap-3">
@@ -310,7 +362,7 @@ async function Deals({
                     href={a.href}
                     scroll={false}
                     aria-label={`Remove filter ${a.label}`}
-                    className="chipx inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-chip-line bg-chip-bg px-3 text-sm font-medium text-ink no-underline"
+                    className="chipx inline-flex min-h-9 items-center gap-1.5 rounded-full border border-chip-line bg-chip-bg px-3 text-sm font-medium text-ink no-underline"
                   >
                     {a.label}
                     <svg
@@ -331,13 +383,13 @@ async function Deals({
               </div>
             ) : null}
             {deals.length > 0 ? (
-              <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-5 p-0">
+              <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-5 p-0">
                 {deals.map((d, i) => (
                   <DealCard key={d.id} deal={d} index={i} />
                 ))}
               </ul>
             ) : q && active.length === 0 ? (
-              <div className="rounded-[14px] border border-dashed border-empty-line p-7 text-center">
+              <div className="rounded-2xl border-[1.5px] border-dashed border-empty-line px-6 py-12 text-center">
                 <p className="m-0 font-display text-[22px] font-medium text-ink">
                   No offers for this yet.
                 </p>
@@ -347,7 +399,7 @@ async function Deals({
                 </p>
               </div>
             ) : (
-              <p className="mt-6 mb-0 rounded-[14px] border border-dashed border-empty-line p-7 text-center text-muted">
+              <p className="mt-6 mb-0 rounded-2xl border-[1.5px] border-dashed border-empty-line px-6 py-12 text-center text-muted">
                 No offers match these filters. Try removing one.
               </p>
             )}

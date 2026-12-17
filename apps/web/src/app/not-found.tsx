@@ -72,7 +72,7 @@ async function Picks() {
   const { items } = await getDeals({ sort: "discount_desc", page_size: 4 });
   if (items.length === 0) return null;
   return (
-    <section className="mx-auto max-w-content px-4 pt-12 pb-[72px] sm:px-8">
+    <section className="mx-auto max-w-content px-4 pt-12 pb-[72px] sm:px-8 lg:px-16">
       <h2 className="m-0 font-display text-[22px] font-medium">
         People are looking at these right now
       </h2>
@@ -81,7 +81,7 @@ async function Picks() {
           <li key={m.id}>
             <Link
               href={`/deals/${m.id}`}
-              className="srow grid grid-cols-[56px_minmax(0,1fr)] items-center gap-3 rounded-xl border border-line bg-white p-2.5 text-ink no-underline"
+              className="srow grid grid-cols-[56px_minmax(0,1fr)] items-center gap-3 rounded-xl border border-line bg-surface p-2.5 text-ink no-underline"
             >
               <ProductShot
                 src={m.image_url}
@@ -111,7 +111,7 @@ export default function NotFound() {
   return (
     <SiteShell>
       <div className="border-b border-sand bg-cream-2">
-        <div className="mx-auto flex max-w-content flex-wrap items-center gap-x-[72px] gap-y-10 px-4 pt-[72px] pb-[88px] sm:px-8">
+        <div className="mx-auto flex max-w-content flex-wrap items-center gap-x-[72px] gap-y-10 px-4 pt-[72px] pb-[88px] sm:px-8 lg:px-16">
           <div className="stage mx-auto flex-none">
             <div className="tilt [animation-duration:8s]">
               <Tag404 />
@@ -119,7 +119,7 @@ export default function NotFound() {
           </div>
           <div className="min-w-0 flex-[1_1_420px]">
             <p className="m-0 text-[15px] font-medium text-rust">Error 404</p>
-            <h1 className="mt-2.5 mb-0 font-display text-[clamp(40px,4.6vw,60px)]/[1.05] font-medium tracking-[-0.02em]">
+            <h1 className="mt-2.5 mb-0 font-display text-display font-medium">
               This page has left the shelf.
             </h1>
             <p className="mt-4 mb-0 max-w-[46ch] text-lg/[1.6] text-muted">
@@ -130,7 +130,7 @@ export default function NotFound() {
             <Form
               action="/deals"
               role="search"
-              className="mt-6 flex max-w-[520px] gap-2 rounded-[14px] border-[1.5px] border-ink bg-white p-1.5"
+              className="mt-6 flex max-w-[520px] gap-2 rounded-[14px] border-[1.5px] border-ink bg-surface p-1.5"
             >
               <label htmlFor="nq" className="sr-only">
                 Search offers
@@ -145,7 +145,7 @@ export default function NotFound() {
               />
               <button
                 type="submit"
-                className="btn gobtn min-h-[46px] rounded-[10px] border-0 bg-green px-5 font-display text-base font-semibold text-white"
+                className="btn gobtn min-h-[46px] rounded-[10px] border-0 bg-green px-5 font-display text-base font-semibold text-surface"
               >
                 Search
               </button>

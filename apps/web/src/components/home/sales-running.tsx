@@ -49,32 +49,24 @@ export function SalesRunning({
     <section
       id="sales"
       aria-labelledby="sales-title"
-      className="relative mt-20 scroll-mt-28 overflow-hidden rounded-[22px] bg-sale-bg text-white"
+      className="scroll-mt-20 bg-sale-bg py-24 text-on-forest lg:py-32"
     >
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-[repeating-linear-gradient(135deg,#ffffff_0_2px,transparent_2px_22px)] opacity-[0.06]"
-      />
-      <div className="relative flex flex-wrap gap-x-12 gap-y-8 px-6 py-11 sm:px-12">
-        <div className="min-w-0 flex-[1_1_360px]">
-          <p className="m-0 inline-flex items-center gap-2 text-[15px] font-medium text-mustard">
-            <span className="pulse h-2 w-2 rounded-full bg-mustard" />
-            Sales running now
-          </p>
+      <div className="mx-auto grid max-w-content gap-x-16 gap-y-10 px-4 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:px-16">
+        <div className="min-w-0">
           <h2
             id="sales-title"
-            className="mt-2 mb-0 font-display text-[clamp(30px,3.4vw,42px)]/[1.08] font-medium tracking-[-0.01em]"
+            className="m-0 max-w-[14ch] font-display text-section font-medium"
           >
-            Every sale event, in one place.
+            Sales running now
           </h2>
-          <p className="mt-2.5 mb-0 max-w-[44ch] leading-[1.55] text-sale-text">
+          <p className="mt-4 mb-0 max-w-[40ch] text-lg/[1.55] text-sale-text">
             Shops run sales all year: festivals, year-end clearances, weekend
             food deals. Pick one to see its best offers.
           </p>
           <div
             role="tablist"
             aria-label="Sale events"
-            className="mt-[22px] flex flex-col gap-2"
+            className="mt-8 flex flex-col gap-2"
           >
             {events.map((e, i) => {
               const on = i === pick;
@@ -93,7 +85,7 @@ export function SalesRunning({
                   tabIndex={on ? 0 : -1}
                   onClick={() => setPick(i)}
                   onKeyDown={(ev) => onKey(ev, i)}
-                  className={`salerow flex min-h-16 w-full items-center justify-between gap-3 rounded-[14px] border px-4 py-2.5 text-white ${
+                  className={`salerow flex min-h-16 w-full items-center justify-between gap-3 rounded-[14px] border px-4 py-2.5 text-on-forest ${
                     on
                       ? "border-mustard bg-sale-row"
                       : "border-sale-line bg-transparent"
@@ -103,7 +95,7 @@ export function SalesRunning({
                     <span className="block font-display text-lg font-medium">
                       {e.name}
                     </span>
-                    <span className="mt-0.5 block text-[13px] text-sale-muted">
+                    <span className="mt-0.5 block text-sm text-sale-muted">
                       {e.store_count} {e.store_count === 1 ? "shop" : "shops"},{" "}
                       {e.deal_count} {e.deal_count === 1 ? "offer" : "offers"}
                     </span>
@@ -123,12 +115,12 @@ export function SalesRunning({
           role="tabpanel"
           id="sale-panel"
           aria-labelledby={`sale-tab-${sale.slug}`}
-          className="flex min-w-0 flex-[1_1_380px] flex-col justify-center"
+          className="flex min-w-0 flex-col justify-center"
         >
-          <span className="text-[13px] text-sale-muted">
+          <span className="text-sm text-sale-muted">
             Top offers in {sale.name}
           </span>
-          <ol className="mt-2.5 mb-0 list-none overflow-hidden rounded-2xl bg-white p-0 text-ink">
+          <ol className="mt-3 mb-0 list-none overflow-hidden rounded-2xl bg-surface p-0 text-ink">
             {sale.top_offers.map((b, i) => (
               <li key={b.id}>
                 <Link
@@ -152,15 +144,13 @@ export function SalesRunning({
                     <span className="block truncate font-semibold">
                       {b.name}
                     </span>
-                    <span className="text-[13px] text-muted">
-                      {b.store.name}
-                    </span>
+                    <span className="text-sm text-muted">{b.store.name}</span>
                   </span>
                   <span className="text-right">
                     <span className="block font-display text-lg font-semibold tabular-nums">
                       {formatNpr(b.discounted_price)}
                     </span>
-                    <span className="text-[13px] font-semibold text-rust">
+                    <span className="text-sm font-semibold text-rust tabular-nums">
                       {formatPct(b.discount_pct)} off
                     </span>
                   </span>
@@ -170,19 +160,9 @@ export function SalesRunning({
           </ol>
           <Link
             href={`/deals?sale=${sale.slug}`}
-            className="bflink mt-4 inline-flex items-center gap-2 font-display text-base font-semibold text-mustard no-underline"
+            className="ulink mt-5 inline-flex items-center gap-2 self-start font-display text-base font-semibold text-mustard no-underline"
           >
             See all {sale.name} offers
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M5 12h14M13 6l6 6-6 6"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
           </Link>
         </div>
       </div>

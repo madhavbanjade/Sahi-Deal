@@ -13,8 +13,8 @@ function Column({
   links: { href: string; label: string }[];
 }) {
   return (
-    <nav aria-label={title} className="min-w-0 flex-[1_1_150px]">
-      <h3 className="m-0 mb-3.5 text-[13px] font-semibold tracking-[0.08em] text-on-forest-label uppercase">
+    <nav aria-label={title} className="min-w-0">
+      <h3 className="m-0 mb-4 text-sm font-medium text-on-forest-label">
         {title}
       </h3>
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
@@ -22,7 +22,7 @@ function Column({
           <li key={l.href}>
             <Link
               href={l.href}
-              className="flink text-[15px] text-on-forest no-underline"
+              className="flink text-base text-on-forest no-underline"
             >
               {l.label}
             </Link>
@@ -58,26 +58,26 @@ export async function SiteFooter() {
     { href: "/deals", label: "All categories" },
   ];
   return (
-    <footer className="bg-forest text-white">
-      <div className="mx-auto max-w-content px-4 pt-14 sm:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-6 rounded-[20px] bg-forest-2 px-6 py-7 sm:px-8">
-          <div className="max-w-[460px]">
-            <h2 className="m-0 font-display text-[28px]/[1.15] font-medium">
+    <footer className="bg-forest text-on-forest">
+      <div className="mx-auto max-w-content px-4 pt-16 sm:px-8 lg:px-16">
+        <div className="grid gap-x-16 gap-y-8 border-b border-forest-rule pb-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-end">
+          <div>
+            <h2 className="m-0 max-w-[16ch] font-display text-[clamp(2rem,1.4rem+2vw,2.75rem)]/[1.05] font-medium tracking-[-0.03em]">
               The week&apos;s lowest prices, every Friday.
             </h2>
-            <p className="mt-2 mb-0 leading-normal text-on-forest-soft">
+            <p className="mt-3 mb-0 max-w-[44ch] leading-normal text-on-forest-soft">
               One short email with the biggest price drops we found. No spam,
               unsubscribe any time.
             </p>
           </div>
           <NewsletterForm />
         </div>
-        <div className="flex flex-wrap gap-x-8 gap-y-10 pt-14 pb-12">
-          <div className="max-w-[340px] flex-[2_1_280px]">
+        <div className="grid gap-x-8 gap-y-10 pt-14 pb-12 sm:grid-cols-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_minmax(0,3fr)]">
+          <div className="sm:col-span-2 lg:col-span-1">
             <span role="img" aria-label="Sahi Deal">
-              <LogoMark size={40} />
+              <LogoMark size={56} />
             </span>
-            <p className="mt-4 mb-0 leading-relaxed text-on-forest-soft">
+            <p className="mt-5 mb-0 max-w-[38ch] leading-relaxed text-on-forest-soft">
               We compare offers from shops across Nepal so you always see the
               lowest price first. Offers are removed as soon as they end.
             </p>

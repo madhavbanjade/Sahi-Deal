@@ -75,7 +75,7 @@ export function ReportOffer({ dealId }: { dealId: number }) {
         aria-invalid={state.error ? true : undefined}
         aria-describedby={state.error ? "report-error" : undefined}
         placeholder="For example: the price on the shop's page is Rs 2,100."
-        className="w-full rounded-[10px] border border-line bg-white p-3 text-[15px] text-ink"
+        className="w-full rounded-[10px] border border-line bg-surface p-3 text-[15px] text-ink"
       />
       {state.error ? (
         <p id="report-error" role="alert" className="m-0 text-sm text-red-ink">
@@ -86,7 +86,7 @@ export function ReportOffer({ dealId }: { dealId: number }) {
         <button
           type="submit"
           disabled={pending}
-          className="btn min-h-11 rounded-[10px] border-0 bg-ink px-4 font-display text-sm font-semibold text-white"
+          className="btn min-h-11 rounded-[10px] border-0 bg-ink px-4 font-display text-sm font-semibold text-surface"
         >
           {pending ? "Sending…" : "Send report"}
         </button>

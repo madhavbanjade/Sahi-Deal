@@ -160,7 +160,7 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
       {toast ? (
         <div
           role="status"
-          className="rise fixed bottom-4 left-1/2 z-40 flex w-[min(440px,calc(100%-32px))] -translate-x-1/2 items-center gap-3 rounded-xl bg-ink py-3 pr-3.5 pl-4 text-[15px] text-white shadow-[0_12px_32px_rgba(0,0,0,0.25)]"
+          className="rise fixed bottom-4 left-1/2 z-40 flex w-[min(440px,calc(100%-32px))] -translate-x-1/2 items-center gap-3 rounded-xl bg-ink py-3 pr-3.5 pl-4 text-[15px] text-surface shadow-raised"
         >
           {toast.kind === "saved" ? (
             <>

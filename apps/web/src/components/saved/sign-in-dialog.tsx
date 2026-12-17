@@ -156,8 +156,8 @@ export function SignInDialog({ open, title, next, failed, onClose }: Props) {
             className="scrim absolute inset-0 bg-scrim backdrop-blur-[3px]"
             onClick={onClose}
           />
-          <div className="pop absolute top-1/2 left-1/2 flex max-h-[calc(100%-32px)] w-[min(880px,calc(100%-32px))] [transform:translate(-50%,-50%)] flex-wrap overflow-auto rounded-[22px] bg-white shadow-[0_30px_80px_rgba(0,0,0,0.35)]">
-            <section className="relative flex flex-[1_1_340px] flex-col justify-between gap-6 bg-forest px-8 pt-[30px] pb-[34px] text-white">
+          <div className="pop absolute top-1/2 left-1/2 flex max-h-[calc(100%-32px)] w-[min(880px,calc(100%-32px))] [transform:translate(-50%,-50%)] flex-wrap overflow-auto rounded-[22px] bg-surface shadow-raised">
+            <section className="relative flex flex-[1_1_340px] flex-col justify-between gap-6 bg-forest px-8 pt-[30px] pb-[34px] text-surface">
               <span role="img" aria-label="Sahi Deal">
                 <LogoMark />
               </span>
@@ -219,7 +219,7 @@ export function SignInDialog({ open, title, next, failed, onClose }: Props) {
                 onClick={signIn}
                 disabled={busy}
                 aria-busy={busy}
-                className="gbtn mt-[26px] flex min-h-[54px] w-full items-center justify-center gap-3 rounded-xl border border-google-line bg-white px-5 text-[17px] font-medium text-google-ink"
+                className="gbtn mt-[26px] flex min-h-[54px] w-full items-center justify-center gap-3 rounded-xl border border-google-line bg-surface px-5 text-[17px] font-medium text-google-ink"
               >
                 {busy ? (
                   <>

@@ -9,7 +9,7 @@ const box = "h-[18px] w-[18px] m-0 accent-ink";
 const row = "flex min-h-[34px] cursor-pointer items-center gap-2.5 text-[15px]";
 const legend = "mb-2 font-semibold";
 const priceInput =
-  "h-11 w-full min-w-0 rounded-[10px] border border-line bg-white px-3 text-[15px] text-ink";
+  "h-11 w-full min-w-0 rounded-[10px] border border-line bg-surface px-3 text-[15px] text-ink";
 
 /** Writes filter changes to the URL (from page 1); the server page reads them back. */
 function useUrl() {
@@ -58,10 +58,10 @@ export function DealFilters({
   return (
     <aside
       aria-label="Filters"
-      className="flex max-w-[260px] flex-[1_1_240px] flex-col gap-[26px] max-[560px]:max-w-none"
+      className="flex max-w-[260px] flex-[1_1_240px] flex-col gap-7 max-[560px]:max-w-none lg:sticky lg:top-24"
     >
       <div className="flex items-baseline justify-between border-b-[1.5px] border-ink pb-2.5">
-        <h2 className="m-0 font-display text-[22px] font-medium">Filters</h2>
+        <h2 className="m-0 font-display text-title font-medium">Filters</h2>
         <button
           type="button"
           onClick={() =>
@@ -140,7 +140,8 @@ export function DealFilters({
           </button>
         </form>
       </fieldset>
-      <fieldset className="m-0 border-0 p-0">
+      {/* Uncontrolled, remounted per URL value: a click shows at once while the URL catches up. */}
+      <fieldset key={`disc-${disc}`} className="m-0 border-0 p-0">
         <legend className={legend}>Discount</legend>
         {DISCOUNTS.map(([label, value]) => (
           <label key={label} className={row}>
@@ -148,7 +149,7 @@ export function DealFilters({
               type="radio"
               name="disc"
               className={box}
-              checked={disc === value}
+              defaultChecked={disc === value}
               onChange={() =>
                 set((p) =>
                   value
@@ -161,13 +162,16 @@ export function DealFilters({
           </label>
         ))}
       </fieldset>
-      <fieldset className="m-0 border-0 p-0">
+      <fieldset
+        key={`ending-${params.get("ending_within_days")}`}
+        className="m-0 border-0 p-0"
+      >
         <legend className={legend}>Ending</legend>
         <label className={row}>
           <input
             type="checkbox"
             className={box}
-            checked={params.get("ending_within_days") === "3"}
+            defaultChecked={params.get("ending_within_days") === "3"}
             onChange={(e) =>
               set((p) =>
                 e.target.checked
@@ -201,7 +205,7 @@ export function SortSelect({ value }: { value: DealSort }) {
               : p.set("sort", e.target.value),
           )
         }
-        className="h-[42px] rounded-[10px] border border-line bg-white px-3 text-[15px] font-medium text-ink"
+        className="h-[42px] rounded-[10px] border border-line bg-surface px-3 text-[15px] font-medium text-ink"
       >
         {Object.entries(SORTS).map(([v, label]) => (
           <option key={v} value={v}>

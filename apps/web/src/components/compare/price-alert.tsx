@@ -14,7 +14,7 @@ type State = {
 
 const label = "text-[13px] text-on-forest-soft";
 const input =
-  "h-[46px] rounded-[10px] border border-forest-line bg-forest-2 px-3.5 text-base font-medium text-white aria-invalid:border-red-soft";
+  "h-[46px] rounded-[10px] border border-forest-line bg-forest-2 px-3.5 text-base font-medium text-surface aria-invalid:border-red-soft";
 const msg = "m-0 text-[13px] font-medium text-red-soft";
 
 /** "Wait for a better price?": email and a price; saved now, emailed when the price drops. */
@@ -64,7 +64,7 @@ export function PriceAlert({
   return (
     <section
       aria-labelledby="alert-title"
-      className="rounded-[18px] bg-forest p-5 text-white"
+      className="rounded-[18px] bg-forest p-5 text-surface"
     >
       <h2 id="alert-title" className="m-0 font-display text-xl font-medium">
         Wait for a better price?

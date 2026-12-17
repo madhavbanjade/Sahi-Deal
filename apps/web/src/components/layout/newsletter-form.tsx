@@ -65,7 +65,7 @@ export function NewsletterForm() {
         placeholder="you@example.com"
         aria-invalid={state.error ? true : undefined}
         aria-describedby={state.error ? "fmail-error" : undefined}
-        className="h-[50px] min-w-0 flex-[1_1_220px] rounded-xl border border-forest-line bg-forest px-4 text-base text-white"
+        className="h-[50px] min-w-0 flex-[1_1_220px] rounded-xl border border-forest-line bg-forest px-4 text-base text-surface"
       />
       <button
         type="submit"
