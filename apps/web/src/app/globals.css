@@ -1,16 +1,22 @@
+/* Hallmark · shape: Counter (/), Banner (/deals, /compare, /saved), buy box (/deals/[id]) · genre: editorial · theme: brand · redesign: full · job: buy (find the lowest price, then go to the shop)
+ * paper: #f7f6f1 · accent: #f3b63f (mustard signal), #127a63 (the action) · display: Bricolage Grotesque · body: DM Sans · wordmark: Fredoka · hero: Counter (/), Banner (/deals, /compare, /saved) · nav: slab (forest bar) · footer: mast · signature: the day's biggest price cut, falling from the old price to the new
+ * axes: light/grotesk-sans/warm · posture: committed (forest carries the chrome and one band) · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, the store photos are the only pictures, so every section leans on real prices set large */
+/* Hallmark · waive 85 · the newsletter band was on every page before the redesign · a weekly email of price drops is the site's own recurring issue */
+/* Hallmark · dropped #hatch, #sketchy · SVG patterns of the old hero backdrop, which the price board replaces */
 @import "tailwindcss";
 
 /* No dark mode: binds Tailwind's `dark:` to a class the app never sets. */
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design tokens from the "Sahi Deal Redesign" boards (docs/design/*.dc.html).
- * The plain names (--forest, --display, ...) are the boards' own, so their CSS below reads unchanged;
- * @theme exposes them as Tailwind utilities (bg-forest, text-muted, font-display, ...).
+ * Brand tokens (forest, mustard, rust, green; Bricolage, DM Sans, Fredoka), kept from the
+ * "Sahi Deal Redesign" boards. @theme exposes them as Tailwind utilities (bg-forest, text-muted, ...).
  */
 :root {
   --bg: #f7f6f1;
-  --surface: #ffffff;
+  --paper-2: #efece3;
+  --surface: #fffefb;
   --line: #e6e4dc;
   --ink: #14211e;
   --muted: #55625e;
@@ -28,18 +34,16 @@
   --red-soft: #fbe4e1;
   --night: #16201e;
   --night-line: #4a5a56;
-  /* Save button and orange accents */
   --rust: #c94c17;
   --rust-hi: #a83d10;
   --orange: #e2581e;
-  /* Text and lines on forest backgrounds (header, footer) */
+  /* Text and lines on forest backgrounds (header, footer, bands) */
   --on-forest: #e6efec;
   --on-forest-soft: #c3d5cf;
   --on-forest-label: #8fb3a8;
   --on-forest-fine: #a9c2ba;
   --forest-line: #2f6a5c;
   --forest-rule: #24574b;
-  /* Row hovers and warm fills */
   --cream: #fff8ec;
   --cream-2: #fff4e0;
   --sand: #ecd9b4;
@@ -57,7 +61,6 @@
   --sale-amber-bg: #4a3a12;
   --sale-green-bg: #1e3b33;
   --sale-green: #9ee0c8;
-  /* Hero card badges and belt icon colors */
   --peach: #ffe3d3;
   --peach-ink: #a8400f;
   --sky: #e3eafb;
@@ -74,27 +77,43 @@
   --pill-line: #e3d3b0;
   --chip-line: #e3dccb;
   --chip-bg: #f6f1e6;
-  --empty-line: #d8cfbd; /* ended / no-end-date chip */
+  --chip-hover: #efe9dc;
+  --hover-wash: #f1eee7;
+  --empty-line: #d8cfbd;
   --red-ink: #7d1d17;
   --on-forest-list: #d5e3de;
   --tip-muted: #b9c4c0;
-  --scrim: rgba(15, 26, 23, 0.55);
+  --scrim: rgb(15 26 23 / 0.55);
   /* Google's sign-in button spec */
   --google-line: #c9ccca;
   --google-ink: #1f1f1f;
+  --google-hover: #f7f8f8;
   /* The bag logo */
   --logo-gold: #f5a524;
   --logo-gold-dark: #da8512;
   --logo-shadow: #a93c0f;
   --logo-cream: #fff1d6;
+  /* One soft shadow for raised things, one for the hero board */
+  /* Mask ink for the receipt's torn edge (only its alpha is read). */
+  --mask: #000;
+  --shadow-soft: 0 1px 2px rgb(20 33 30 / 0.06);
+  --shadow-raised: 0 18px 40px -18px rgb(20 33 30 / 0.35);
 
   --display: var(--font-bricolage), system-ui, sans-serif;
   --body: var(--font-dm-sans), system-ui, sans-serif;
   --logo: var(--font-fredoka), system-ui, sans-serif;
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
 }
 
 @theme inline {
   --color-bg: var(--bg);
+  --color-paper-2: var(--paper-2);
   --color-surface: var(--surface);
   --color-line: var(--line);
   --color-ink: var(--ink);
@@ -165,13 +184,28 @@
   --color-logo-shadow: var(--logo-shadow);
   --color-logo-cream: var(--logo-cream);
 
+  --shadow-soft: var(--shadow-soft);
+  --shadow-raised: var(--shadow-raised);
+
   --font-display: var(--display);
   --font-sans: var(--body);
   --font-logo: var(--logo);
 
-  /* The boards' widths and wide breakpoint (float cards and doodles appear at 1180px). */
-  --container-content: 75rem; /* 1200px sections */
-  --breakpoint-wide: 73.75rem; /* 1180px */
+  /* The type scale: hero head, section head, item title, lead. */
+  --text-display: clamp(2.75rem, 1.4rem + 4.4vw, 5.25rem);
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.035em;
+  --text-section: clamp(2rem, 1.3rem + 2.4vw, 3.25rem);
+  --text-section--line-height: 1.04;
+  --text-section--letter-spacing: -0.03em;
+  --text-title: 1.5625rem;
+  --text-title--line-height: 1.15;
+  --text-lead: 1.3125rem;
+  --text-lead--line-height: 1.5;
+
+  /* One container: 1312px of content at 1440, held at 1920 while the gutters grow. */
+  --container-content: 82rem;
+  --breakpoint-wide: 73.75rem;
 }
 
 @layer base {
@@ -179,11 +213,31 @@
   body {
     overflow-x: clip;
   }
+  html {
+    scroll-padding-top: 88px;
+    scrollbar-color: var(--sand-dark) var(--bg);
+  }
   body {
     margin: 0;
     background: var(--bg);
     color: var(--ink);
     font-family: var(--body);
+    font-synthesis: none;
+    caret-color: var(--green);
+  }
+  ::selection {
+    background: var(--mustard);
+    color: var(--mustard-ink);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  p {
+    text-wrap: pretty;
   }
   a {
     color: inherit;
@@ -193,6 +247,7 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible,
+  summary:focus-visible,
   [tabindex]:focus-visible {
     outline: 3px solid var(--mustard);
     outline-offset: 2px;
@@ -203,453 +258,388 @@
   }
 }
 
-/* ---- Motion and hover classes, copied from the boards ---------------------------------------- */
+/* ---- Controls --------------------------------------------------------------------------------- */
 
 .btn {
   transition:
-    background-color 0.15s ease-out,
-    transform 0.1s ease-out;
+    background-color var(--dur-micro) var(--ease-out),
+    border-color var(--dur-micro) var(--ease-out),
+    color var(--dur-micro) var(--ease-out),
+    transform var(--dur-micro) var(--ease-out);
 }
 .btn:active {
   transform: translateY(1px);
 }
-.btn-g:hover {
+.gobtn:hover {
   background: var(--green-hi) !important;
 }
-.btn-o:hover {
-  background: var(--mint) !important;
+.morebtn:hover,
+.ghost:hover {
+  background: var(--ink) !important;
+  color: var(--surface) !important;
 }
-.btn-d:hover {
-  background: var(--forest-2) !important;
-}
-.lift {
-  transition:
-    transform 0.2s ease-out,
-    border-color 0.2s ease-out;
-}
-.lift:hover {
-  transform: translateY(-4px);
-  border-color: var(--green) !important;
-}
-.rise {
-  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-.d1 {
-  animation-delay: 0.08s;
-}
-.d2 {
-  animation-delay: 0.16s;
-}
-.d3 {
-  animation-delay: 0.24s;
-}
-.d4 {
-  animation-delay: 0.32s;
-}
-.row {
-  animation: slide 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-.drift {
-  animation: drift 9s ease-in-out infinite alternate;
-}
-.drift2 {
-  animation-duration: 12s;
-  animation-direction: alternate-reverse;
-}
-.tick {
-  stroke-dasharray: 40;
-  animation: draw 0.8s 0.4s ease-out both;
-}
-.coin {
-  animation: fall linear infinite;
-}
-.flip {
-  animation: flip 2.6s ease-in-out infinite;
-}
-.floatup {
-  animation: floatup linear infinite;
-}
-.belt {
-  animation: belt 38s linear infinite;
-}
-.bob {
-  animation: bob 5s ease-in-out infinite alternate;
-}
-.float-card,
-.doodle {
-  display: none;
-}
-@media (min-width: 1180px) {
-  .float-card,
-  .doodle {
-    display: block;
-  }
-}
-.squig path {
-  stroke-dasharray: 420;
-  animation: squig 1.1s 0.7s ease-out both;
-}
-.stage {
-  perspective: 700px;
-}
-.tilt {
-  transform-style: preserve-3d;
-  animation: tilt 6s ease-in-out infinite alternate;
-}
-.ink {
-  stroke-dasharray: 700;
-  animation: ink 2.4s 0.3s ease-out both;
-}
-.fillin {
-  animation: fillin 0.9s 1.5s ease-out both;
-}
-.twinkle {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: twinkle 2.4s ease-in-out infinite;
-}
-.cycle {
-  opacity: 0;
-  animation: cycle 12s ease-in-out infinite both;
-}
-.pulse {
-  animation: pulse 1.6s ease-in-out infinite;
-}
-.swing {
-  transform-box: fill-box;
-  transform-origin: 20% 30%;
-  animation: swing 1.6s 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
-}
-.swingtag {
-  transform-origin: 50% 8%;
-  animation: swingtag 3.2s ease-in-out infinite;
-}
-.swingtag-auth {
-  transform-origin: 50% 8%;
-  animation: swingtag-auth 3.2s ease-in-out infinite;
-}
-.caret {
-  animation: caret 1s steps(1) infinite;
-}
-.feed {
-  animation: feed 18s linear infinite;
-}
-.spin {
-  animation: spin 0.8s linear infinite;
-}
-.pop {
-  animation: pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.scrim {
-  animation: fade 0.3s ease-out both;
-}
-
-/* Logo board */
-.logo-bounce {
-  animation: lbounce 1.4s ease-in-out infinite;
-}
-.logo-zap {
-  animation: lzap 2s ease-in-out infinite;
-}
-.logo-wiggle {
-  animation: lwiggle 1.8s ease-in-out infinite;
-}
-.logo-spin svg {
-  animation: lspin 5s linear infinite;
-}
-.logo-swing {
-  transform-origin: 50% 0;
-  animation: lswing 2.2s ease-in-out infinite;
-}
-.lpop {
-  animation: lpop 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) both;
-}
-
-/* Hovers */
-.navlink {
-  transition:
-    background-color 0.15s ease-out,
-    color 0.15s ease-out;
-}
-.navlink:hover {
-  background: var(--forest-2);
-}
-.navhot {
-  animation: hotglow 2.4s ease-in-out infinite;
-}
-.navhot:hover {
+.fbtn:hover {
   background: var(--mustard-hi) !important;
 }
 .savebtn:hover {
   background: var(--rust-hi) !important;
 }
-.cattab,
-.sorttab {
-  transition: color 0.15s ease-out;
+.savebtn2:hover {
+  background: var(--mint) !important;
 }
-.cattab:hover,
-.sorttab:hover,
-.later:hover {
-  color: var(--ink) !important;
-}
-.peek .peekname,
-.card2 .nm {
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-underline-offset: 3px;
-  transition: text-decoration-color 0.15s ease-out;
-}
-.peek:hover .peekname,
-.card2:hover .nm {
-  text-decoration-color: currentColor;
-}
-.textlink:hover {
-  color: var(--ink) !important;
-  text-decoration-thickness: 3px !important;
-}
-.tlink:hover {
-  text-decoration-thickness: 3px !important;
-}
-.shot svg,
-.shot img {
-  transition: transform 0.35s ease-out;
-}
-a:hover .shot svg,
-.lift:hover .shot svg,
-a:hover .shot img,
-.lift:hover .shot img {
-  transform: scale(1.06) rotate(-2deg);
-}
-.flink {
-  transition: color 0.15s ease-out;
-}
-.flink:hover {
-  color: var(--mustard) !important;
-  text-decoration: underline !important;
-  text-underline-offset: 4px;
-}
-.fsocial:hover {
-  border-color: var(--mustard) !important;
-  color: var(--mustard) !important;
-}
-.fbtn:hover {
-  background: var(--mustard-hi) !important;
-}
-.bfrow,
-.crow,
-.srow {
-  transition: background-color 0.15s ease-out;
-}
-.bfrow:hover {
-  background: var(--cream-2);
-}
-.crow:hover,
-.srow:hover {
-  background: var(--cream);
-}
-.bflink:hover {
-  text-decoration: underline !important;
-  text-underline-offset: 5px;
-}
-.salerow {
-  transition:
-    background-color 0.15s ease-out,
-    border-color 0.15s ease-out;
-}
-.salerow:hover {
-  border-color: var(--night-line) !important;
-}
-.gbtn {
-  transition:
-    background-color 0.15s ease-out,
-    box-shadow 0.15s ease-out,
-    transform 0.1s ease-out;
-}
-.gbtn:hover {
-  background: #f7f8f8 !important;
-  box-shadow: 0 4px 14px rgba(20, 33, 30, 0.12);
-}
-.gbtn:active {
-  transform: translateY(1px);
-}
-.xclose:hover {
-  background: #f1eee7 !important;
-  color: var(--ink) !important;
-}
-.gobtn:hover {
-  background: var(--green-hi) !important;
-}
-.simrow:hover .simname,
-.dcard:hover .dname {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.trylink:hover {
-  color: var(--ink) !important;
-  text-decoration-color: var(--orange) !important;
-}
-.pill2 {
-  transition:
-    background-color 0.15s ease-out,
-    border-color 0.15s ease-out;
-}
-.pill2:hover,
-.thumb:hover,
-.size:hover {
-  border-color: var(--ink) !important;
-}
-.dcard {
-  transition:
-    transform 0.2s ease-out,
-    box-shadow 0.2s ease-out;
-}
-.dcard:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 28px rgba(60, 40, 10, 0.1);
-}
-.morebtn:hover,
-.ghost:hover {
-  background: var(--ink) !important;
-  color: #ffffff !important;
+.chipx {
+  transition: background-color var(--dur-micro) var(--ease-out);
 }
 .chipx:hover {
-  background: #efe9dc !important;
+  background: var(--chip-hover) !important;
+}
+.heartbtn {
+  transition:
+    color var(--dur-micro) var(--ease-out),
+    transform var(--dur-micro) var(--ease-out);
 }
 .heartbtn:hover {
   color: var(--rust) !important;
 }
-.thumb {
-  transition: border-color 0.15s ease-out;
-}
-.size {
-  transition:
-    border-color 0.15s ease-out,
-    background-color 0.15s ease-out;
-}
-.savebtn2:hover {
-  background: var(--mint) !important;
+.heartbtn:active {
+  transform: scale(0.92);
 }
 .xbtn:hover {
   color: var(--red) !important;
   background: var(--red-soft) !important;
 }
+.gbtn {
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    transform var(--dur-micro) var(--ease-out);
+}
+.gbtn:hover {
+  background: var(--google-hover) !important;
+}
+.gbtn:active {
+  transform: translateY(1px);
+}
+.xclose:hover {
+  background: var(--hover-wash) !important;
+  color: var(--ink) !important;
+}
+.later:hover {
+  color: var(--ink) !important;
+}
 
+/* Header links: a colour step and a soft wash, one weight in every state. */
+.navlink {
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    color var(--dur-micro) var(--ease-out);
+}
+.navlink:hover {
+  background: var(--forest-2);
+}
+.navlink[aria-current="page"] {
+  background: var(--forest-2);
+  color: var(--mustard);
+}
+.navhot:hover {
+  background: var(--mustard-hi) !important;
+}
+
+/* Text links that underline on hover. */
+.ulink {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color var(--dur-micro) var(--ease-out);
+}
+.ulink:hover,
+.card:hover .ulink,
+.srow:hover .ulink {
+  text-decoration-color: currentColor;
+}
+.flink {
+  transition: color var(--dur-micro) var(--ease-out);
+}
+.flink:hover {
+  color: var(--mustard) !important;
+}
+
+/* Rows that wash on hover (tables, lists). */
+.crow,
+.srow,
+.bfrow {
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+.crow:hover,
+.srow:hover {
+  background: var(--cream);
+}
+.bfrow:hover {
+  background: var(--cream-2);
+}
+
+/* Tabs and pills. */
+.tab {
+  transition:
+    color var(--dur-micro) var(--ease-out),
+    background-color var(--dur-micro) var(--ease-out),
+    border-color var(--dur-micro) var(--ease-out);
+}
+.tab:hover {
+  color: var(--ink);
+}
+.pill2 {
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    border-color var(--dur-micro) var(--ease-out);
+}
+.pill2:hover {
+  border-color: var(--ink) !important;
+}
+.salerow {
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    border-color var(--dur-micro) var(--ease-out);
+}
+.salerow:hover {
+  border-color: var(--night-line) !important;
+}
+
+/* ---- The product card: the card answers the pointer, the photo stays still -------------------- */
+
+.card {
+  transition:
+    transform var(--dur-short) var(--ease-out),
+    border-color var(--dur-short) var(--ease-out);
+}
+.card:hover {
+  transform: translateY(-3px);
+  border-color: var(--ink);
+}
+
+/* ---- Motion that carries meaning -------------------------------------------------------------- */
+
+/* A struck price: the line is drawn across the old price once, as the new one lands. */
+.strike {
+  position: relative;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.strike-draw {
+  position: relative;
+  display: inline-block;
+}
+.strike-draw::after {
+  content: "";
+  position: absolute;
+  inset-inline: -2px;
+  top: 52%;
+  height: 0.09em;
+  min-height: 2px;
+  background: currentColor;
+  transform-origin: left center;
+}
+
+/* Bars that show one shop's price against the dearest: they grow once from the left. */
+.bar {
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .strike-draw::after {
+    animation: strike 0.5s 0.75s var(--ease-out) both;
+  }
+  .bar {
+    animation: grow 0.8s calc(var(--i, 0) * 90ms + 200ms) var(--ease-out) both;
+  }
+  .reveal {
+    animation: rise 0.55s calc(min(var(--i, 0), 8) * 50ms) var(--ease-out)
+      backwards;
+  }
+}
+
+@keyframes strike {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0.04);
+  }
+}
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(18px);
+    transform: translateY(10px);
   }
 }
-@keyframes slide {
+
+/* ---- Hero objects ----------------------------------------------------------------------------- */
+
+/* The till receipt: a torn zig-zag foot, and a barcode drawn in ink. */
+.receipt {
+  --tear: 12px;
+  mask:
+    linear-gradient(var(--mask) 0 0) top / 100% calc(100% - var(--tear))
+      no-repeat,
+    conic-gradient(
+        from -45deg at bottom,
+        transparent,
+        var(--mask) 1deg 89deg,
+        transparent 90deg
+      )
+      bottom / 18px var(--tear) repeat-x;
+}
+.barcode {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--ink) 0 2px,
+    transparent 2px 4px,
+    var(--ink) 4px 7px,
+    transparent 7px 9px,
+    var(--ink) 9px 10px,
+    transparent 10px 13px
+  );
+}
+/* A price tag hangs from its pin; saved cards fan out from the top. */
+.tag-swing,
+.fan > * {
+  transform-origin: 50% 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The receipt prints: it slides down out of the slot once. */
+  .print {
+    animation: print 1.5s 0.25s var(--ease-out) both;
+  }
+  /* The tag swings in once from the side and comes to rest; no overshoot. */
+  .tag-swing {
+    animation: tag-swing 1.1s 0.9s var(--ease-out) both;
+  }
+  /* Saved cards fan out from the stack. */
+  .fan > * {
+    animation: fan 0.8s calc(var(--i, 0) * 120ms + 200ms) var(--ease-out) both;
+  }
+  .heart-fill {
+    animation: fade 0.3s calc(var(--i, 0) * 120ms + 900ms) var(--ease-out) both;
+  }
+  /* Shop tags slide toward the product they price. */
+  .pin-in {
+    animation: pin-in 0.7s calc(var(--i, 0) * 120ms + 300ms) var(--ease-out)
+      both;
+  }
+}
+
+@keyframes print {
+  from {
+    transform: translateY(-100%);
+  }
+}
+@keyframes tag-swing {
   from {
     opacity: 0;
-    transform: translateX(-16px);
+    transform: rotate(14deg) translateY(-24px);
   }
 }
-@keyframes drift {
-  to {
-    transform: translate(18px, -22px) rotate(8deg);
-  }
-}
-@keyframes draw {
+@keyframes fan {
   from {
-    stroke-dashoffset: 40;
-  }
-}
-@keyframes fall {
-  from {
-    transform: translateY(-720px);
-  }
-  to {
-    transform: translateY(720px);
-  }
-}
-@keyframes flip {
-  50% {
-    transform: scaleX(0.25);
-  }
-}
-@keyframes floatup {
-  from {
-    transform: translateY(0) rotate(-10deg);
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
-  }
-  to {
-    transform: translateY(-640px) rotate(10deg);
-    opacity: 0;
-  }
-}
-@keyframes belt {
-  to {
     transform: translateX(-50%);
   }
 }
-@keyframes bob {
-  to {
-    translate: 0 -14px;
-  }
-}
-@keyframes squig {
+@keyframes pin-in {
   from {
-    stroke-dashoffset: 420;
+    opacity: 0;
+    transform: translateX(var(--from, 24px));
   }
 }
-@keyframes tilt {
+
+/* ---- Washing line ---------------------------------------------- */
+
+/* Cards on the washing line hang from their peg. */
+.hang {
+  transform-origin: 50% 0;
+  transform: rotate(var(--r, 0deg));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hang {
+    animation: hang 1s calc(var(--i, 0) * 110ms + 250ms) var(--ease-out)
+      backwards;
+  }
+}
+
+@keyframes hang {
   from {
-    transform: rotateY(-24deg) rotateX(12deg) translateY(0);
-  }
-  to {
-    transform: rotateY(24deg) rotateX(-8deg) translateY(-10px);
+    opacity: 0;
+    transform: rotate(calc(var(--r, 0deg) + 10deg)) translateY(-18px);
   }
 }
+
+/* ---- Kept from the boards: the sign-in dialog, the not-found tag and the logo ------------------- */
+
+.stage {
+  perspective: 700px;
+}
+.tilt {
+  transform-style: preserve-3d;
+  transform: rotateY(-10deg) rotateX(6deg);
+}
+.ink {
+  stroke-dasharray: 700;
+}
+.swing {
+  transform-box: fill-box;
+  transform-origin: 20% 30%;
+}
+.swingtag,
+.swingtag-auth {
+  transform-origin: 50% 8%;
+}
+.spin {
+  animation: spin 0.8s linear infinite;
+}
+.row {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 0.6s var(--ease-out) both;
+  }
+  .ink {
+    animation: ink 2.4s 0.3s var(--ease-out) both;
+  }
+  .fillin {
+    animation: fade 0.9s 1.5s var(--ease-out) both;
+  }
+  .tilt {
+    animation: tilt 1.2s var(--ease-out) both;
+  }
+  .swing {
+    animation: swing 0.9s 0.5s var(--ease-out) both;
+  }
+  .swingtag {
+    animation: swingtag 3.2s ease-in-out infinite;
+  }
+  .swingtag-auth {
+    animation: swingtag-auth 3.2s ease-in-out infinite;
+  }
+  .pop {
+    animation: pop 0.35s var(--ease-out) both;
+  }
+  .scrim {
+    animation: fade 0.3s var(--ease-out) both;
+  }
+}
+
 @keyframes ink {
   from {
     stroke-dashoffset: 700;
   }
 }
-@keyframes fillin {
+@keyframes tilt {
   from {
-    opacity: 0;
-  }
-}
-@keyframes twinkle {
-  50% {
-    transform: scale(0.45) rotate(45deg);
-    opacity: 0.35;
-  }
-}
-@keyframes cycle {
-  0% {
-    opacity: 0;
-    transform: translateY(22px) scale(0.96);
-  }
-  4% {
-    opacity: 1;
-    transform: none;
-  }
-  30% {
-    opacity: 1;
-    transform: none;
-  }
-  35% {
-    opacity: 0;
-    transform: translateY(-22px) scale(0.96);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-22px);
-  }
-}
-@keyframes pulse {
-  50% {
-    opacity: 0.3;
-    transform: scale(0.7);
+    transform: rotateY(-24deg) rotateX(12deg);
   }
 }
 @keyframes swing {
@@ -675,21 +665,6 @@ a:hover .shot img,
     transform: rotate(6deg);
   }
 }
-@keyframes hotglow {
-  50% {
-    box-shadow: 0 0 0 6px rgba(243, 182, 63, 0.18);
-  }
-}
-@keyframes caret {
-  50% {
-    opacity: 0;
-  }
-}
-@keyframes feed {
-  to {
-    transform: translateY(-50%);
-  }
-}
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -706,63 +681,17 @@ a:hover .shot img,
     opacity: 0;
   }
 }
-@keyframes lbounce {
-  50% {
-    transform: translateY(-4px);
-  }
-}
-@keyframes lzap {
-  0%,
-  70%,
-  100% {
-    transform: scale(1);
-  }
-  80% {
-    transform: scale(1.18) rotate(-8deg);
-  }
-  90% {
-    transform: scale(0.95);
-  }
-}
-@keyframes lwiggle {
-  0%,
-  100% {
-    transform: rotate(0);
-  }
-  25% {
-    transform: rotate(-10deg);
-  }
-  75% {
-    transform: rotate(10deg);
-  }
-}
-@keyframes lspin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes lswing {
-  0%,
-  100% {
-    transform: rotate(-8deg);
-  }
-  50% {
-    transform: rotate(8deg);
-  }
-}
-@keyframes lpop {
-  from {
-    transform: scale(0.8);
-    opacity: 0;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .cycle:first-child {
-    opacity: 1 !important;
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
-  * {
-    animation: none !important;
-    transition: none !important;
+  .spin {
+    animation-duration: 0.8s !important;
+    animation-iteration-count: infinite !important;
   }
 }

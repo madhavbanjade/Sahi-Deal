@@ -1,15 +1,17 @@
-// Prints, as JSON, the discounted products a store page shows once its JavaScript has run.
-// Usage: node read_sales.mjs <url>. The API worker (sahi_deal.scrapers.platforms.BrowserScraper)
-// checks robots.txt before it calls this.
+// Prints, as JSON, the products a store page shows once its JavaScript has run.
+// Usage: node read_sales.mjs <url> [--all]. The API worker (sahi_deal.scrapers.platforms) checks
+// robots.txt before it calls this.
 //
-// A product is any card holding a link, an image, a crossed-out price and a lower current price:
-// that is how almost every store shows a sale, so no per-store code is needed.
+// Default (a sale page): a product is any card holding a link, an image, a crossed-out price and a
+// lower current price, which is how almost every store shows a sale, so no per-store code is
+// needed. --all (a search results page): every card with one product link, an image and a price,
+// discounted or not; `original` equals `price` when nothing is crossed out.
 import { chromium } from "playwright";
 
 const USER_AGENT =
   "SahiDealBot/0.1 (+https://github.com/madhavbanjade/Sahi-Deal)";
 
-function readCards() {
+function readCards(all) {
   const PRICE = /(rs\.?|npr|रु)\s*[\d,]+/i;
   const amount = (text) => {
     const m = (text || "").replace(/,/g, "").match(/\d+(?:\.\d+)?/);
@@ -18,6 +20,10 @@ function readCards() {
   const isStruck = (el) =>
     ["DEL", "S", "STRIKE"].includes(el.tagName) ||
     getComputedStyle(el).textDecorationLine.includes("line-through");
+  const isPrice = (e) =>
+    e.children.length === 0 &&
+    !e.textContent.includes("%") &&
+    (PRICE.test(e.textContent) || PRICE.test(e.parentElement?.textContent));
   // On some stores the whole card is the link.
   const linkIn = (el) =>
     el.matches("a[href]") ? el : el.querySelector("a[href]");
@@ -31,19 +37,34 @@ function readCards() {
     "item",
     "variant",
   ];
+  const cleanUrl = (href) => {
+    const url = new URL(href, location.href);
+    url.hash = "";
+    for (const key of [...url.searchParams.keys()]) {
+      if (!ID_PARAMS.includes(key.toLowerCase())) url.searchParams.delete(key);
+    }
+    return url.href;
+  };
+  // A crossed-out price: a short numeric element struck through (its parent is not).
+  const isStruckPrice = (e) => {
+    const t = e.textContent.trim();
+    return (
+      e.children.length <= 2 &&
+      t.length <= 30 &&
+      /\d/.test(t) &&
+      isStruck(e) &&
+      !isStruck(e.parentElement)
+    );
+  };
+  const struckIn = (card) =>
+    [...card.querySelectorAll("*")].filter(isStruckPrice);
+
+  const starts = [...document.querySelectorAll("body *")].filter((e) =>
+    all ? isPrice(e) && !isStruck(e) : isStruckPrice(e),
+  );
   const found = new Map();
-  for (const struck of document.querySelectorAll("body *")) {
-    const text = struck.textContent.trim();
-    if (
-      struck.children.length > 2 ||
-      !text ||
-      text.length > 30 ||
-      !/\d/.test(text)
-    )
-      continue;
-    if (!isStruck(struck)) continue;
-    const old = amount(text);
-    let card = struck.parentElement;
+  for (const start of starts) {
+    let card = start.parentElement;
     for (
       let i = 0;
       i < 8 && card && !(linkIn(card) && card.querySelector("img"));
@@ -51,36 +72,29 @@ function readCards() {
     ) {
       card = card.parentElement;
     }
-    if (!card || !old) continue;
+    if (!card) continue;
     const link = linkIn(card);
     const img = card.querySelector("img");
     if (!link || !img) continue;
-    // A block with several crossed-out prices is a section or a list, not one product card.
-    const struckPrices = [...card.querySelectorAll("*")].filter(
-      (e) =>
-        e.children.length <= 2 &&
-        /\d/.test(e.textContent) &&
-        isStruck(e) &&
-        !isStruck(e.parentElement),
+    // A block with several crossed-out prices, or links to several products, is a section or a
+    // list, not one product card.
+    const struck = struckIn(card);
+    if (struck.length > 1) continue;
+    const hrefs = new Set(
+      [card, ...card.querySelectorAll("a[href]")]
+        .filter((a) => a.matches("a[href]"))
+        .map((a) => cleanUrl(a.href)),
     );
-    if (struckPrices.length > 1) continue;
+    if (all && hrefs.size > 1) continue;
+    const old = struck.length ? amount(struck[0].textContent) : null;
+    if (!all && !old) continue;
     // Leaf texts that read as a price (or a bare number inside a priced element), below the old one.
     const prices = [...card.querySelectorAll("*")]
       .filter(
-        (e) =>
-          e.children.length === 0 &&
-          e !== struck &&
-          !struck.contains(e) &&
-          !e.contains(struck),
-      )
-      .filter(
-        (e) =>
-          !e.textContent.includes("%") &&
-          (PRICE.test(e.textContent) ||
-            PRICE.test(e.parentElement?.textContent)),
+        (e) => isPrice(e) && !struck.some((s) => s === e || s.contains(e)),
       )
       .map((e) => amount(e.textContent))
-      .filter((n) => n && n < old && n > old * 0.1);
+      .filter((n) => n && (!old || (n < old && n > old * 0.1)));
     if (!prices.length) continue;
     const title = card.querySelector(
       "h1,h2,h3,h4,h5,h6,[class*=title],[class*=name]",
@@ -94,11 +108,7 @@ function readCards() {
     const name = (title?.textContent || longest || img.alt || "")
       .replace(/\s+/g, " ")
       .trim();
-    const url = new URL(link.href, location.href);
-    url.hash = "";
-    for (const key of [...url.searchParams.keys()]) {
-      if (!ID_PARAMS.includes(key.toLowerCase())) url.searchParams.delete(key);
-    }
+    const url = cleanUrl(link.href);
     // Lazy-loading stores keep the real photo in a data attribute until it scrolls into view.
     let src =
       img.dataset.src ||
@@ -112,21 +122,26 @@ function readCards() {
       ? new URL(src).searchParams.get("url")
       : null;
     if (proxied?.startsWith("http")) src = proxied;
-    if (!name || found.has(url.href)) continue;
-    found.set(url.href, {
+    if (!name || found.has(url)) continue;
+    const price = Math.max(...prices);
+    found.set(url, {
       name,
-      url: url.href,
-      image: src.startsWith("http") ? src : null,
-      price: Math.max(...prices),
-      original: old,
+      url,
+      // A stand-in shown until the real photo loads is no photo at all.
+      image:
+        src.startsWith("http") && !/placeholder|blank|spacer|loading/i.test(src)
+          ? src
+          : null,
+      price,
+      original: old ?? price,
     });
   }
   return [...found.values()];
 }
 
-const url = process.argv[2];
+const [url, mode] = process.argv.slice(2);
 if (!url) {
-  console.error("usage: node read_sales.mjs <url>");
+  console.error("usage: node read_sales.mjs <url> [--all]");
   process.exit(2);
 }
 const browser = await chromium.launch();
@@ -139,7 +154,9 @@ try {
     await page.mouse.wheel(0, 3_000);
     await page.waitForTimeout(800);
   }
-  process.stdout.write(JSON.stringify(await page.evaluate(readCards)));
+  process.stdout.write(
+    JSON.stringify(await page.evaluate(readCards, mode === "--all")),
+  );
 } finally {
   await browser.close();
 }

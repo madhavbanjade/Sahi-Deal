@@ -44,7 +44,7 @@ async function HomeView() {
       stats.map(async (c) => {
         const slug = parseCategory(c.slug);
         const deals = slug
-          ? (await getDeals({ category: slug, page_size: 4 })).items
+          ? (await getDeals({ category: slug, page_size: 12 })).items
           : [];
         return { ...c, blurb: slug ? CATEGORIES[slug].blurb : "", deals };
       }),
@@ -58,16 +58,14 @@ async function HomeView() {
   return (
     <>
       <Hero popular={chips} top={top.items} stores={stores} />
-      <div className="mx-auto max-w-content px-4 sm:px-8">
-        <CategoryExplorer categories={explorer} />
-        {compare ? <CompareBlock compare={compare} /> : null}
-        {ending.items.length > 0 ? <EndingSoon deals={ending.items} /> : null}
-        {sales.length > 0 ? <SalesRunning events={sales} /> : null}
-        <HowItWorks
-          term={(chips[0] ?? "running shoes").toLowerCase()}
-          offers={compare?.offers ?? top.items.slice(0, 3)}
-        />
-      </div>
+      <CategoryExplorer categories={explorer} />
+      {sales.length > 0 ? <SalesRunning events={sales} /> : null}
+      {compare ? <CompareBlock compare={compare} /> : null}
+      {ending.items.length > 0 ? <EndingSoon deals={ending.items} /> : null}
+      <HowItWorks
+        term={(chips[0] ?? "running shoes").toLowerCase()}
+        offers={compare?.offers ?? top.items.slice(0, 3)}
+      />
     </>
   );
 }

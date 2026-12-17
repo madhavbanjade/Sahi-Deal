@@ -56,8 +56,8 @@ _ORDER_BY: dict[DealSort, tuple[UnaryExpression[Any], ...]] = {
 _DAY: ColumnElement[Any] = literal_column("interval '1 day'")
 
 
-def _deal_conditions() -> tuple[ColumnElement[bool] | InstrumentedAttribute[bool], ...]:
-    """The deal predicate (docs/architecture.md); the query must join `Store`.
+def _live_conditions() -> tuple[ColumnElement[bool] | InstrumentedAttribute[bool], ...]:
+    """An offer still on sale at its price, discounted or not; the query must join `Store`.
 
     Not stale means seen within two scrape intervals of the store. An offer with a past
     `ends_at` has ended; one with no `ends_at` has no known end.
@@ -66,9 +66,17 @@ def _deal_conditions() -> tuple[ColumnElement[bool] | InstrumentedAttribute[bool
     return (
         Product.is_active,
         Store.is_active,
-        Product.discounted_price < Product.original_price,
         Product.last_seen_at > func.now() - stale_after,
         or_(Product.ends_at.is_(None), Product.ends_at > func.now()),
+    )
+
+
+def _deal_conditions() -> tuple[ColumnElement[bool] | InstrumentedAttribute[bool], ...]:
+    """The deal predicate (docs/architecture.md): a live, discounted pick of its store."""
+    return (
+        *_live_conditions(),
+        Product.is_pick,
+        Product.discounted_price < Product.original_price,
     )
 
 
@@ -86,15 +94,18 @@ def _running_sale_store_ids(slug: str | None = None, event_id: int | None = None
     return stmt
 
 
-def _deals() -> Select[Product]:
-    """Products that show as deals, with store and category loaded."""
+def _with_store_and_category() -> Select[Product]:
     return (
         select(Product)
         .join(Product.store)
         .join(Product.category)
         .options(contains_eager(Product.store), contains_eager(Product.category))
-        .where(*_deal_conditions())
     )
+
+
+def _deals() -> Select[Product]:
+    """Products that show as deals, with store and category loaded."""
+    return _with_store_and_category().where(*_deal_conditions())
 
 
 def _name_matches(q: str) -> ColumnElement[bool]:
@@ -308,10 +319,20 @@ class DealRepository:
         )
 
     async def same_product(self, deal: Product) -> list[Product]:
-        """`deal` and the closest-named deal of its category in every other shop, cheapest first.
+        """`deal` and its offer in every other shop, cheapest first.
 
-        shortcut: name similarity alone pairs products; a shared barcode/model field would be exact.
+        A deal the compare pass matched (`match_group`) lists the group's live offers, full price
+        included. Otherwise: the closest-named deal of its category in each shop.
+        shortcut: the name-similarity fallback can pair different items.
         """
+        if deal.match_group is not None:
+            rows = await self._session.scalars(
+                _with_store_and_category()
+                .where(*_live_conditions(), Product.match_group == deal.match_group)
+                .ext(distinct_on(Product.store_id))
+                .order_by(Product.store_id, Product.discounted_price, Product.id)
+            )
+            return sorted(rows, key=lambda p: (p.discounted_price, p.id))
         sim = func.similarity(Product.name, deal.name)
         rows = await self._session.scalars(
             _deals()

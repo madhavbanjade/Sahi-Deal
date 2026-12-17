@@ -14,12 +14,9 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="mx-auto w-full max-w-content px-4 py-20 sm:px-8">
-      <div
-        role="alert"
-        className="max-w-[560px] rounded-[18px] border border-line bg-white p-6"
-      >
-        <h1 className="m-0 font-display text-[22px] font-medium">
+    <div className="mx-auto w-full max-w-content px-4 py-20 sm:px-8 lg:px-16">
+      <div role="alert" className="max-w-[560px] rounded-3xl bg-paper-2 p-7">
+        <h1 className="m-0 font-display text-title font-medium">
           We couldn&apos;t load the offers.
         </h1>
         <p className="mt-2 mb-0 leading-[1.55] text-muted">
@@ -30,7 +27,7 @@ export default function Error({
           <button
             type="button"
             onClick={() => retry()}
-            className="btn gobtn min-h-[42px] rounded-[10px] border border-green bg-green px-4 font-display text-[15px] font-semibold text-white"
+            className="btn gobtn min-h-[42px] rounded-[10px] border border-green bg-green px-4 font-display text-[15px] font-semibold text-surface"
           >
             Try again
           </button>

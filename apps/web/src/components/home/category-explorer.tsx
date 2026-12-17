@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { ProductShot } from "@/components/deals/product-shot";
+import { DealCard } from "@/components/deals/deal-card";
 import type { Schemas } from "@/lib/api";
-import { formatCount, formatNpr } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 
 export type ExplorerCategory = Schemas["CategoryStatsResponse"] & {
   blurb: string;
@@ -32,132 +32,146 @@ function useCountUp(to: number): number {
   return Math.round(to * k);
 }
 
-/** "What are you looking for?": a tab per category with its numbers and four of its deals. */
+const STEP = 6;
+
+/** "What are you looking for?": a tab per category with its numbers and its deals, four at a time. */
 export function CategoryExplorer({
   categories,
 }: {
   categories: ExplorerCategory[];
 }) {
   const [active, setActive] = useState(0);
+  const [shown, setShown] = useState(STEP);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const cur = categories[active];
   const count = useCountUp(cur?.deal_count ?? 0);
   if (!cur) return null;
 
+  function pick(i: number) {
+    setActive(i);
+    setShown(STEP);
+  }
+
   function onKey(e: React.KeyboardEvent, i: number) {
     const move = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!move) return;
     const next = (i + move + categories.length) % categories.length;
-    setActive(next);
+    pick(next);
     tabs.current[next]?.focus();
   }
 
   return (
-    <section className="pt-[72px]">
-      <h2 className="m-0 font-display text-4xl/[1.1] font-medium tracking-[-0.01em]">
-        What are you looking for?
-      </h2>
-      <div
-        role="tablist"
-        aria-label="Categories"
-        className="mt-5 flex flex-wrap items-end gap-x-7 gap-y-1 border-b border-line"
-      >
-        {categories.map((c, i) => (
-          <button
-            key={c.slug}
-            ref={(el) => {
-              tabs.current[i] = el;
-            }}
-            type="button"
-            role="tab"
-            id={`cat-tab-${c.slug}`}
-            aria-selected={i === active}
-            aria-controls="cat-panel"
-            tabIndex={i === active ? 0 : -1}
-            onClick={() => setActive(i)}
-            onKeyDown={(e) => onKey(e, i)}
-            className={`cattab -mb-px min-h-12 border-0 border-b-[3px] bg-transparent p-0 font-display text-lg font-medium ${
-              i === active
-                ? "border-ink text-ink"
-                : "border-transparent text-muted"
-            }`}
+    <section aria-labelledby="cat-title" className="py-24 lg:py-32">
+      <div className="mx-auto max-w-content px-4 sm:px-8 lg:px-16">
+        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
+          <h2
+            id="cat-title"
+            className="m-0 max-w-[16ch] font-display text-section font-medium"
           >
-            {c.name}{" "}
-            <span className="font-sans text-[13px] font-medium text-muted tabular-nums">
-              {formatCount(c.deal_count)}
-            </span>
-          </button>
-        ))}
-      </div>
-      <div
-        role="tabpanel"
-        id="cat-panel"
-        aria-labelledby={`cat-tab-${cur.slug}`}
-        className="flex flex-wrap gap-x-12 gap-y-7 pt-7"
-      >
-        <div className="max-w-[300px] flex-[1_1_240px]">
-          <span className="block font-display text-[28px]/[1.1] font-medium">
-            {cur.name}
-          </span>
-          <span className="mt-1.5 block text-[15px] text-muted">
-            {cur.blurb}
-          </span>
-          <dl className="mt-5 mb-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[15px]">
-            <dt className="text-muted">Offers</dt>
-            <dd className="m-0 font-semibold tabular-nums">
-              {formatCount(count)}
-            </dd>
-            <dt className="text-muted">Shops</dt>
-            <dd className="m-0 font-semibold">{cur.store_count}</dd>
-            <dt className="text-muted">Avg. saving</dt>
-            <dd className="m-0 font-semibold">
-              {cur.avg_discount === null
-                ? "–"
-                : `${Math.round(Number(cur.avg_discount))}%`}
-            </dd>
-          </dl>
-          <Link
-            href={`/deals?category=${cur.slug}`}
-            className="textlink mt-5 inline-block font-semibold text-ink decoration-orange decoration-2 underline-offset-[6px]"
+            What are you looking for?
+          </h2>
+          <div
+            role="tablist"
+            aria-label="Categories"
+            className="flex flex-wrap gap-2"
           >
-            See all {cur.name} offers
-          </Link>
-        </div>
-        <ul className="m-0 grid min-w-0 flex-[999_1_560px] list-none grid-cols-[repeat(auto-fill,minmax(min(100%,190px),1fr))] gap-5 p-0">
-          {cur.deals.length === 0 ? (
-            <li className="text-muted">No {cur.name} offers right now.</li>
-          ) : (
-            cur.deals.map((d, i) => (
-              <li key={d.id}>
-                <Link
-                  href={`/deals/${d.id}`}
-                  className="peek block text-ink no-underline"
+            {categories.map((c, i) => {
+              const on = i === active;
+              return (
+                <button
+                  key={c.slug}
+                  ref={(el) => {
+                    tabs.current[i] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`cat-tab-${c.slug}`}
+                  aria-selected={on}
+                  aria-controls="cat-panel"
+                  tabIndex={on ? 0 : -1}
+                  onClick={() => pick(i)}
+                  onKeyDown={(e) => onKey(e, i)}
+                  className={`tab inline-flex min-h-11 items-center gap-2 rounded-full border px-4 font-display text-base font-medium ${
+                    on
+                      ? "border-ink bg-ink text-surface"
+                      : "border-chip-line bg-surface text-muted hover:border-ink"
+                  }`}
                 >
-                  <ProductShot
-                    src={d.image_url}
-                    alt=""
-                    index={i}
-                    sizes="(min-width: 1200px) 220px, 45vw"
-                  />
-                  <span className="mt-2.5 block text-[13px] text-muted">
-                    {d.store.name}
+                  {c.name}
+                  <span className="font-sans text-sm opacity-75 tabular-nums">
+                    {formatCount(c.deal_count)}
                   </span>
-                  <span className="peekname mt-0.5 block text-[15px]/[1.35] font-medium">
-                    {d.name}
-                  </span>
-                  <span className="mt-1 flex items-baseline gap-2">
-                    <span className="font-display text-lg font-semibold tabular-nums">
-                      {formatNpr(d.discounted_price)}
-                    </span>
-                    <s className="text-[13px] text-muted">
-                      {formatNpr(d.original_price)}
-                    </s>
-                  </span>
-                </Link>
-              </li>
-            ))
-          )}
-        </ul>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div
+          role="tabpanel"
+          id="cat-panel"
+          aria-labelledby={`cat-tab-${cur.slug}`}
+          className="mt-12 grid gap-x-12 gap-y-10 border-t-[1.5px] border-ink pt-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,9fr)]"
+        >
+          <div className="min-w-0">
+            <span className="block font-display text-title font-medium">
+              {cur.name}
+            </span>
+            <span className="mt-1.5 block text-muted">{cur.blurb}</span>
+            {cur.avg_discount !== null ? (
+              <p className="mt-8 mb-0">
+                <span className="block font-display text-[clamp(3.5rem,2.5rem+3vw,5.5rem)]/none font-medium tracking-[-0.04em] text-rust tabular-nums">
+                  {Math.round(Number(cur.avg_discount))}%
+                </span>
+                <span className="mt-2 block text-sm text-muted">
+                  average saving in {cur.name}
+                </span>
+              </p>
+            ) : null}
+            <dl className="mt-8 mb-0 grid grid-cols-2 border-t border-line pt-4">
+              <div>
+                <dt className="text-sm text-muted">Offers</dt>
+                <dd className="m-0 font-display text-2xl font-semibold tabular-nums">
+                  {formatCount(count)}
+                </dd>
+              </div>
+              <div className="border-l border-line pl-4">
+                <dt className="text-sm text-muted">Shops</dt>
+                <dd className="m-0 font-display text-2xl font-semibold tabular-nums">
+                  {cur.store_count}
+                </dd>
+              </div>
+            </dl>
+            <Link
+              href={`/deals?category=${cur.slug}`}
+              className="ulink mt-8 inline-block font-display font-semibold text-green-hi no-underline"
+            >
+              See all {cur.name} offers
+            </Link>
+          </div>
+          <div className="min-w-0">
+            {cur.deals.length === 0 ? (
+              <p className="m-0 text-muted">No {cur.name} offers right now.</p>
+            ) : (
+              <ul
+                key={cur.slug}
+                className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-5 p-0"
+              >
+                {cur.deals.slice(0, shown).map((d, i) => (
+                  <DealCard key={d.id} deal={d} index={i} />
+                ))}
+              </ul>
+            )}
+            {shown < cur.deals.length ? (
+              <button
+                type="button"
+                onClick={() => setShown((n) => n + STEP)}
+                className="btn morebtn mt-8 inline-flex min-h-12 items-center rounded-full border-[1.5px] border-ink bg-transparent px-7 font-display text-base font-semibold text-ink"
+              >
+                Show more {cur.name} offers
+              </button>
+            ) : null}
+          </div>
+        </div>
       </div>
     </section>
   );

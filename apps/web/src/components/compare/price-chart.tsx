@@ -93,7 +93,7 @@ export function PriceChart({ points }: { points: Schemas["PricePoint"][] }) {
             cy={yAt(min)}
             r={4.5}
             fill="var(--green)"
-            stroke="#ffffff"
+            stroke="var(--surface)"
             strokeWidth={2}
           />
           <text
@@ -120,7 +120,7 @@ export function PriceChart({ points }: { points: Schemas["PricePoint"][] }) {
                 cy={yAt(prices[hover]!)}
                 r={5}
                 fill="var(--green)"
-                stroke="#ffffff"
+                stroke="var(--surface)"
                 strokeWidth={2}
               />
             </>
@@ -159,7 +159,7 @@ export function PriceChart({ points }: { points: Schemas["PricePoint"][] }) {
         </svg>
         {hover !== null ? (
           <div
-            className="pointer-events-none absolute -top-1.5 -translate-x-1/2 rounded-lg bg-ink px-2.5 py-1.5 text-[13px] whitespace-nowrap text-white"
+            className="pointer-events-none absolute -top-1.5 -translate-x-1/2 rounded-lg bg-ink px-2.5 py-1.5 text-[13px] whitespace-nowrap text-surface"
             style={{ left: `${(xAt(hover) / 360) * 100}%` }}
           >
             <b className="font-semibold">{formatNpr(prices[hover]!)}</b>{" "}

@@ -22,7 +22,7 @@ export const CATEGORIES: Record<CategorySlug, { name: string; blurb: string }> =
     },
     food: {
       name: "Food",
-      blurb: "Pizza, momo, family combos",
+      blurb: "Groceries, snacks, drinks, household",
     },
     electronics: {
       name: "Electronics",
@@ -121,13 +121,12 @@ export async function getCompare(
 export async function pickCompare(
   deals: Schemas["DealResponse"][],
 ): Promise<Schemas["CompareResponse"] | null> {
-  let fallback: Schemas["CompareResponse"] | null = null;
+  // A "comparison" of one shop compares nothing: show the block only once a product is in two.
   for (const d of deals) {
     const c = await getCompare({ product_id: d.id });
     if (c && c.offers.length > 1) return c;
-    fallback ??= c;
   }
-  return fallback;
+  return null;
 }
 
 /** The daily lowest price over the last 30 days. */

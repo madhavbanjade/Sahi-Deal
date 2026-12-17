@@ -31,7 +31,8 @@ CATEGORIES: list[dict[str, Any]] = [
 # in `sahi_deal.ingest.registry`.
 # Goldstar (feed gone, 404), Kapadaa (robots.txt now forbids /shop/) and Mudita (no sale items)
 # were switched off on 2026-12-15. The demo store is inactive too, so the worker never scrapes it;
-# `npm run scrape -- demo-store` still can.
+# `npm run scrape -- demo-store` still can. A store with a `search_url` ({q} = the query) is where
+# the compare pass looks up other shops' picks (`sahi_deal.ingest.compare`).
 STORES: list[dict[str, Any]] = [
     {
         "slug": "demo-store",
@@ -95,6 +96,7 @@ STORES: list[dict[str, Any]] = [
         "website_url": "https://hukut.com",
         "area": None,
         "scraper_key": "hukut",
+        "search_url": "https://hukut.com/search?q={q}",
         "scrape_interval_min": 1440,
         "is_active": True,
         "platform": "browser",
@@ -106,6 +108,7 @@ STORES: list[dict[str, Any]] = [
         "website_url": "https://cgdigital.com.np",
         "area": None,
         "scraper_key": "cg-digital",
+        "search_url": "https://cgdigital.com.np/search/{q}",
         "scrape_interval_min": 1440,
         "is_active": True,
         "platform": "browser",
@@ -128,6 +131,7 @@ STORES: list[dict[str, Any]] = [
         "website_url": "https://smartdoko.com/category/canned-dry-packaged-food",
         "area": None,
         "scraper_key": "smartdoko",
+        "search_url": "https://smartdoko.com/search?category=all&q={q}",
         "scrape_interval_min": 1440,
         "is_active": True,
         "platform": "browser",
@@ -192,6 +196,7 @@ async def seed(session: AsyncSession) -> None:
         {
             **{k: v for k, v in s.items() if k != "category"},
             "platform": s.get("platform"),
+            "search_url": s.get("search_url"),
             "category_id": category_ids[s["category"]] if s.get("category") else None,
         }
         for s in STORES

@@ -22,7 +22,7 @@ export function OfflineBar() {
   return (
     <div
       role="status"
-      className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-[560px] items-center gap-3 rounded-xl bg-ink px-4 py-3.5 text-white"
+      className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-[560px] items-center gap-3 rounded-xl bg-ink px-4 py-3.5 text-surface"
     >
       <svg
         width="22"

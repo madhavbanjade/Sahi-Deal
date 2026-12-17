@@ -68,28 +68,33 @@ export function SavedList({ items: all }: { items: Item[] }) {
 
   return (
     <>
-      <section className="border-b border-sand bg-cream-2">
-        <div className="mx-auto max-w-content px-4 pt-9 sm:px-8">
+      <section className="bg-forest text-on-forest">
+        <div className="mx-auto max-w-content px-4 pt-10 sm:px-8 lg:px-16 lg:pt-14">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <p className="m-0 text-sm text-muted">
-              <Link href="/">Home</Link> <span aria-hidden="true">/</span> Saved
-              offers
-            </p>
+            <nav
+              aria-label="Breadcrumb"
+              className="m-0 text-sm text-on-forest-label"
+            >
+              <Link href="/" className="ulink no-underline">
+                Home
+              </Link>{" "}
+              <span aria-hidden="true">/</span> Saved offers
+            </nav>
             <button
               type="button"
               onClick={signOut}
-              className="chipx min-h-8 rounded-lg border-0 bg-transparent px-2 text-sm font-medium text-muted"
+              className="navlink min-h-9 rounded-lg border-0 bg-transparent px-3 text-sm font-medium text-on-forest-soft"
             >
               Sign out
             </button>
           </div>
-          <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+          <div className="mt-4 grid items-end gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <div>
-              <h1 className="m-0 font-display text-[clamp(40px,4.6vw,56px)]/[1.05] font-medium tracking-[-0.02em]">
+              <h1 className="rise m-0 font-display text-display font-medium">
                 Saved offers
               </h1>
               <p
-                className="mt-2.5 mb-0 text-[17px] text-muted"
+                className="mt-4 mb-0 text-lead text-on-forest-soft"
                 suppressHydrationWarning
               >
                 {items.length
@@ -98,18 +103,20 @@ export function SavedList({ items: all }: { items: Item[] }) {
               </p>
             </div>
             {active.length > 0 ? (
-              <div className="flex gap-7 pb-1">
+              <div className="grid grid-cols-2 pb-2">
                 <div>
-                  <span className="block text-[13px] text-muted">
+                  <span className="block text-sm text-on-forest-label">
                     If you buy all
                   </span>
-                  <span className="font-display text-2xl font-semibold tabular-nums">
+                  <span className="font-display text-[clamp(2rem,1.5rem+1.6vw,3rem)]/none font-semibold tracking-[-0.03em] tabular-nums">
                     {formatNpr(totalNow)}
                   </span>
                 </div>
-                <div>
-                  <span className="block text-[13px] text-muted">You save</span>
-                  <span className="font-display text-2xl font-semibold text-green-hi tabular-nums">
+                <div className="border-l border-forest-rule pl-6">
+                  <span className="block text-sm text-on-forest-label">
+                    You save
+                  </span>
+                  <span className="font-display text-[clamp(2rem,1.5rem+1.6vw,3rem)]/none font-semibold tracking-[-0.03em] text-mustard tabular-nums">
                     {formatNpr(totalSave)}
                   </span>
                 </div>
@@ -118,7 +125,7 @@ export function SavedList({ items: all }: { items: Item[] }) {
           </div>
           <nav
             aria-label="Filter saved offers"
-            className="mt-[26px] flex flex-wrap gap-x-7 gap-y-1"
+            className="mt-10 flex flex-wrap gap-x-7 gap-y-1"
           >
             {TABS.map(([k, label, fn]) => {
               const on = k === tab[0];
@@ -136,14 +143,13 @@ export function SavedList({ items: all }: { items: Item[] }) {
                     })
                   }
                   className={`-mb-px min-h-[46px] border-0 border-b-[3px] bg-transparent p-0 text-base font-medium ${
-                    on ? "border-ink text-ink" : "border-transparent text-muted"
+                    on
+                      ? "border-mustard text-on-forest"
+                      : "border-transparent text-on-forest-label hover:text-on-forest"
                   }`}
                 >
                   {label}{" "}
-                  <span
-                    className="text-[13px] text-muted"
-                    suppressHydrationWarning
-                  >
+                  <span className="text-sm opacity-75" suppressHydrationWarning>
                     {items.filter(fn).length}
                   </span>
                 </button>
@@ -153,7 +159,7 @@ export function SavedList({ items: all }: { items: Item[] }) {
         </div>
       </section>
 
-      <div className="mx-auto max-w-content px-4 pt-2 pb-[88px] sm:px-8">
+      <div className="mx-auto max-w-content px-4 pt-4 pb-24 sm:px-8 lg:px-16">
         <ul className="m-0 list-none p-0">
           {shown.map((s, i) => {
             const o = s.offer;
@@ -173,12 +179,12 @@ export function SavedList({ items: all }: { items: Item[] }) {
                   className="h-[88px] w-[88px] rounded-xl max-[560px]:h-16 max-[560px]:w-16"
                 />
                 <span className="min-w-0">
-                  <span className="block text-[13px] text-muted">
+                  <span className="block text-sm text-muted">
                     {o.store.name}, saved <TimeAgo iso={s.saved_at} />
                   </span>
                   <Link
                     href={`/deals/${o.id}`}
-                    className="mt-0.5 block font-display text-xl/[1.2] font-medium text-ink no-underline"
+                    className="ulink mt-0.5 block font-display text-xl/[1.2] font-medium text-ink no-underline"
                   >
                     {o.name}
                   </Link>
@@ -187,11 +193,11 @@ export function SavedList({ items: all }: { items: Item[] }) {
                       <span className="font-display text-[19px] font-semibold tabular-nums">
                         {formatNpr(o.discounted_price)}
                       </span>{" "}
-                      <s className="text-[13px] text-muted">
+                      <s className="text-sm text-muted">
                         {formatNpr(o.original_price)}
                       </s>
                     </span>
-                    <span className={`text-[13px] font-semibold ${moveTone}`}>
+                    <span className={`text-sm font-semibold ${moveTone}`}>
                       {moveText}
                     </span>
                     {s.is_ended ? (
@@ -216,7 +222,7 @@ export function SavedList({ items: all }: { items: Item[] }) {
                       href={o.product_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn gobtn inline-flex min-h-[42px] items-center rounded-[10px] border border-green bg-green px-4 font-display text-[15px] font-semibold whitespace-nowrap text-white no-underline"
+                      className="btn gobtn inline-flex min-h-[42px] items-center rounded-[10px] border border-green bg-green px-4 font-display text-[15px] font-semibold whitespace-nowrap text-surface no-underline"
                     >
                       Go to store
                       <span className="sr-only">: {o.store.name}</span>
@@ -256,7 +262,7 @@ export function SavedList({ items: all }: { items: Item[] }) {
             </p>
             <Link
               href="/deals"
-              className="btn gobtn mt-[18px] inline-flex min-h-12 items-center rounded-xl bg-green px-[22px] font-display text-base font-semibold text-white no-underline"
+              className="btn gobtn mt-[18px] inline-flex min-h-12 items-center rounded-xl bg-green px-[22px] font-display text-base font-semibold text-surface no-underline"
             >
               Browse all deals
             </Link>
