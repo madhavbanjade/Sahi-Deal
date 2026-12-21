@@ -1,5 +1,6 @@
 """Deal listing and detail, plus the category and store lookups that filter them."""
 
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
@@ -31,9 +32,22 @@ class CompareNotFoundError(NotFoundError):
 HISTORY_DAYS = 30
 
 
+# These always show in the tree, even with no offers. Any other childless, offerless root is hidden.
+_FIXED_ROOTS = frozenset({"clothing", "electronics", "beauty", "food", "other"})
+
+
+@dataclass
+class CategoryNode:
+    slug: str
+    name: str
+    offer_count: int
+    children: list["CategoryNode"]
+
+
 class DealService:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, min_subcategory_offers: int = 10) -> None:
         self._deals = DealRepository(session)
+        self._min_sub = min_subcategory_offers
 
     async def list_deals(
         self,
@@ -46,6 +60,10 @@ class DealService:
         min_discount: Decimal | None,
         ending_within_days: int | None,
         sale: str | None,
+        subcategory: str | None,
+        area: str | None,
+        brand: str | None,
+        new_today: bool,
         sort: DealSort,
         page: int,
         page_size: int,
@@ -64,6 +82,10 @@ class DealService:
             min_discount=min_discount,
             ending_within_days=ending_within_days,
             sale=sale,
+            subcategory=subcategory,
+            area=area,
+            brand=brand,
+            new_today=new_today,
             sort=sort,
             offset=(page - 1) * page_size,
             limit=page_size,
@@ -115,6 +137,42 @@ class DealService:
 
     async def category_stats(self) -> list[tuple[Category, int, int, Decimal | None]]:
         return await self._deals.category_stats()
+
+    async def category_tree(self) -> list[CategoryNode]:
+        """Top-level categories in nav order with their subcategories.
+
+        A subcategory with fewer than `min_subcategory_offers` current offers is hidden; its
+        offers still count in the parent.
+        """
+        rows = await self._deals.category_tree()
+        own: dict[int, int] = {}
+        root_total: dict[int, int] = {}
+        for category_id, sub_id, n in await self._deals.category_offer_counts():
+            root_total[category_id] = root_total.get(category_id, 0) + n
+            if sub_id is not None:
+                own[sub_id] = own.get(sub_id, 0) + n
+        kids: dict[int, list[Category]] = {}
+        for c in rows:
+            if c.parent_id is not None:
+                kids.setdefault(c.parent_id, []).append(c)
+        return [
+            CategoryNode(
+                c.slug,
+                c.name,
+                root_total.get(c.id, 0),
+                [
+                    CategoryNode(k.slug, k.name, own.get(k.id, 0), [])
+                    for k in kids.get(c.id, [])
+                    if own.get(k.id, 0) >= self._min_sub
+                ],
+            )
+            for c in rows
+            if c.parent_id is None
+            and (c.slug in _FIXED_ROOTS or c.id in kids or root_total.get(c.id, 0))
+        ]
+
+    async def list_brands(self, category: str | None) -> list[str]:
+        return await self._deals.list_brands(category)
 
     async def list_stores(self) -> list[tuple[Store, int]]:
         return await self._deals.list_active_stores()

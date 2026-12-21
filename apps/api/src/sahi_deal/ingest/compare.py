@@ -40,7 +40,7 @@ async def compare_picks(session: AsyncSession, store_id: int, search: Search = s
     picks = (
         await session.execute(
             select(Product.id, Product.name, Product.category_id, Category.slug)
-            .join(Category)
+            .join(Product.category)
             .where(
                 Product.store_id == store_id,
                 Product.is_active,

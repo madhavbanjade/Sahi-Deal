@@ -16,6 +16,8 @@ from sahi_deal.services.deals import DealService, DealSort
 router = APIRouter(tags=["deals"])
 
 CategorySlug = Literal["clothing", "food", "electronics", "beauty"]
+# Subcategories are DB rows, so an unknown slug gives an empty page, not a 422.
+Slug = Annotated[str, Query(max_length=40, pattern=r"^[a-z0-9-]+$")]
 # Bounds keep OFFSET and the BIGINT id inside int64, so huge values are a 422, not a 500.
 MAX_PAGE = 1000
 DealId = Annotated[int, Path(ge=1, le=2**63 - 1)]
@@ -27,6 +29,14 @@ class CategoryResponse(BaseModel):
 
     slug: str
     name: str
+
+
+class CategoryChild(CategoryResponse):
+    offer_count: int
+
+
+class CategoryNode(CategoryChild):
+    children: list[CategoryChild]
 
 
 class StoreResponse(BaseModel):
@@ -70,6 +80,8 @@ class DealResponse(BaseModel):
     description: str | None
     details: dict[str, str] | None
     category: CategoryResponse
+    subcategory: CategoryResponse | None
+    brand: str | None
     store: StoreResponse
     is_saved: bool = False
 
@@ -158,6 +170,10 @@ async def list_deals(
     min_discount: Annotated[Decimal | None, Query(ge=0, le=100)] = None,
     ending_within_days: Annotated[int | None, Query(ge=1, le=30)] = None,
     sale: Annotated[str | None, Query(max_length=80)] = None,
+    subcategory: Slug | None = None,
+    area: Annotated[str | None, Query(max_length=80)] = None,
+    brand: Annotated[str | None, Query(max_length=80)] = None,
+    new_today: bool = False,
     sort: DealSort = "discount_desc",
     page: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 24,
@@ -172,6 +188,10 @@ async def list_deals(
         min_discount=min_discount,
         ending_within_days=ending_within_days,
         sale=sale,
+        subcategory=subcategory,
+        area=(area or "").strip() or None,
+        brand=(brand or "").strip() or None,
+        new_today=new_today,
         sort=sort,
         page=page,
         page_size=page_size,
@@ -250,6 +270,25 @@ async def unsave_deal(deal_id: DealId, deals: DealServiceDep, user: CurrentUser)
 )
 async def list_categories(deals: DealServiceDep) -> list[CategoryResponse]:
     return [CategoryResponse.model_validate(c) for c in await deals.list_categories()]
+
+
+@router.get(
+    "/categories/tree",
+    response_model=list[CategoryNode],
+    status_code=200,
+    operation_id="list_category_tree",
+)
+async def list_category_tree(deals: DealServiceDep) -> list[CategoryNode]:
+    """Every top-level category (Other too) with current offer counts and its subcategories."""
+    return [
+        CategoryNode.model_validate(c, from_attributes=True) for c in await deals.category_tree()
+    ]
+
+
+@router.get("/brands", response_model=list[str], status_code=200, operation_id="list_brands")
+async def list_brands(deals: DealServiceDep, category: Slug | None = None) -> list[str]:
+    """Distinct brands of current deals, sorted. Empty until brands are filled in."""
+    return await deals.list_brands(category)
 
 
 @router.get(

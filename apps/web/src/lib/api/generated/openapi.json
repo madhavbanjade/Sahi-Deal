@@ -387,6 +387,68 @@
             }
           },
           {
+            "name": "subcategory",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40,
+                  "pattern": "^[a-z0-9-]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subcategory"
+            }
+          },
+          {
+            "name": "area",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Area"
+            }
+          },
+          {
+            "name": "brand",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Brand"
+            }
+          },
+          {
+            "name": "new_today",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "New Today"
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -685,6 +747,88 @@
                   },
                   "type": "array",
                   "title": "Response List Categories"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/categories/tree": {
+      "get": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "List Category Tree",
+        "description": "Every top-level category (Other too) with current offer counts and its subcategories.",
+        "operationId": "list_category_tree",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryNode"
+                  },
+                  "type": "array",
+                  "title": "Response List Category Tree"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/brands": {
+      "get": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "List Brands",
+        "description": "Distinct brands of current deals, sorted. Empty until brands are filled in.",
+        "operationId": "list_brands",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40,
+                  "pattern": "^[a-z0-9-]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response List Brands"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1170,6 +1314,60 @@
   },
   "components": {
     "schemas": {
+      "CategoryChild": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "offer_count": {
+            "type": "integer",
+            "title": "Offer Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "offer_count"
+        ],
+        "title": "CategoryChild"
+      },
+      "CategoryNode": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "offer_count": {
+            "type": "integer",
+            "title": "Offer Count"
+          },
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryChild"
+            },
+            "type": "array",
+            "title": "Children"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "offer_count",
+          "children"
+        ],
+        "title": "CategoryNode"
+      },
       "CategoryResponse": {
         "properties": {
           "slug": {
@@ -1391,6 +1589,27 @@
           "category": {
             "$ref": "#/components/schemas/CategoryResponse"
           },
+          "subcategory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
           "store": {
             "$ref": "#/components/schemas/StoreResponse"
           },
@@ -1418,6 +1637,8 @@
           "description",
           "details",
           "category",
+          "subcategory",
+          "brand",
           "store"
         ],
         "title": "DealResponse",

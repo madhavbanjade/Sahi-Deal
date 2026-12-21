@@ -205,6 +205,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/categories/tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Category Tree
+         * @description Every top-level category (Other too) with current offer counts and its subcategories.
+         */
+        get: operations["list_category_tree"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Brands
+         * @description Distinct brands of current deals, sorted. Empty until brands are filled in.
+         */
+        get: operations["list_brands"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories/stats": {
         parameters: {
             query?: never;
@@ -409,6 +449,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CategoryChild */
+        CategoryChild: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Offer Count */
+            offer_count: number;
+        };
+        /** CategoryNode */
+        CategoryNode: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Offer Count */
+            offer_count: number;
+            /** Children */
+            children: components["schemas"]["CategoryChild"][];
+        };
         /** CategoryResponse */
         CategoryResponse: {
             /** Slug */
@@ -495,6 +555,9 @@ export interface components {
                 [key: string]: string;
             } | null;
             category: components["schemas"]["CategoryResponse"];
+            subcategory: components["schemas"]["CategoryResponse"] | null;
+            /** Brand */
+            brand: string | null;
             store: components["schemas"]["StoreResponse"];
             /**
              * Is Saved
@@ -813,6 +876,10 @@ export interface operations {
                 min_discount?: number | string | null;
                 ending_within_days?: number | null;
                 sale?: string | null;
+                subcategory?: string | null;
+                area?: string | null;
+                brand?: string | null;
+                new_today?: boolean;
                 sort?: "discount_desc" | "price_asc" | "price_desc" | "newest" | "ending_soon";
                 page?: number;
                 page_size?: number;
@@ -1013,6 +1080,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CategoryResponse"][];
+                };
+            };
+        };
+    };
+    list_category_tree: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryNode"][];
+                };
+            };
+        };
+    };
+    list_brands: {
+        parameters: {
+            query?: {
+                category?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

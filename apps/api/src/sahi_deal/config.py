@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     # The validator below rejects "*" and normalises each origin for exact matching.
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
+    # Subcategories with fewer current offers than this are left out of `GET /categories/tree`.
+    min_subcategory_offers: int = Field(default=10, ge=0)
+
     # Session: a signed JWT in an httpOnly, SameSite=Lax cookie.
     jwt_secret: SecretStr = SecretStr(DEV_JWT_SECRET)
     jwt_algorithm: Literal["HS256"] = "HS256"
