@@ -19,7 +19,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import InstrumentedAttribute, contains_eager, selectinload
+from sqlalchemy.orm import InstrumentedAttribute, aliased, contains_eager, selectinload
 
 from sahi_deal.db.models import (
     Category,
@@ -29,6 +29,7 @@ from sahi_deal.db.models import (
     PriceHistory,
     Product,
     SaleEvent,
+    SaleEventProduct,
     SaleEventStore,
     SavedOffer,
     SearchLog,
@@ -80,18 +81,41 @@ def _deal_conditions() -> tuple[ColumnElement[bool] | InstrumentedAttribute[bool
     )
 
 
-def _running_sale_store_ids(slug: str | None = None, event_id: int | None = None) -> Select[int]:
-    """Store ids in a sale event that has not ended, chosen by slug or id."""
-    stmt = (
+def _in_sale(slug: str | None = None, event_id: int | None = None) -> ColumnElement[bool]:
+    """An offer of a running sale event: from one of its stores, or linked to it by name."""
+    one = [*_RUNNING]
+    if slug is not None:
+        one.append(SaleEvent.slug == slug)
+    if event_id is not None:
+        one.append(SaleEvent.id == event_id)
+    stores = (
         select(SaleEventStore.store_id)
         .join(SaleEvent, SaleEvent.id == SaleEventStore.sale_event_id)
-        .where(SaleEvent.ends_at > func.now())
+        .where(*one)
     )
-    if slug is not None:
-        stmt = stmt.where(SaleEvent.slug == slug)
-    if event_id is not None:
-        stmt = stmt.where(SaleEvent.id == event_id)
-    return stmt
+    linked = (
+        select(SaleEventProduct.product_id)
+        .join(SaleEvent, SaleEvent.id == SaleEventProduct.sale_event_id)
+        .where(*one)
+    )
+    # IN (subquery), so an offer in two events (or an event's store and link) is one row.
+    return or_(Product.store_id.in_(stores), Product.id.in_(linked))
+
+
+# A sale event that has started and not ended.
+_RUNNING = (
+    or_(SaleEvent.starts_at.is_(None), SaleEvent.starts_at <= func.now()),
+    SaleEvent.ends_at > func.now(),
+)
+# The site lists the top-level categories except the fallback `other`.
+_SHOWN_ROOTS = (Category.parent_id.is_(None), Category.slug != "other")
+
+
+def _in_category(slug: str) -> ColumnElement[bool]:
+    """The category as a top-level one or as a subcategory (`other` included)."""
+    match = aliased(Category)  # not `Category`: that would correlate with the query's own join
+    ids = select(match.id).where(match.slug == slug)
+    return or_(Product.category_id.in_(ids), Product.subcategory_id.in_(ids))
 
 
 def _with_store_and_category() -> Select[Product]:
@@ -132,6 +156,10 @@ class DealRepository:
         min_discount: Decimal | None,
         ending_within_days: int | None,
         sale: str | None,
+        subcategory: str | None,
+        area: str | None,
+        brand: str | None,
+        new_today: bool,
         sort: DealSort,
         offset: int,
         limit: int,
@@ -158,10 +186,24 @@ class DealRepository:
             stmt = stmt.where(Product.discounted_price <= max_price)
         if min_discount is not None:
             stmt = stmt.where(Product.discount_pct >= min_discount)
+        if subcategory:
+            stmt = stmt.where(_in_category(subcategory))
+        if area:
+            stmt = stmt.where(func.lower(Store.area) == area.lower())
+        if brand:
+            stmt = stmt.where(func.lower(Product.brand) == brand.lower())
+        if new_today:
+            stmt = stmt.where(Product.first_seen_at > func.now() - _DAY)
         if sale:
-            stmt = stmt.where(Product.store_id.in_(_running_sale_store_ids(sale)))
+            stmt = stmt.where(_in_sale(slug=sale))
         if ending_within_days is not None:
-            stmt = stmt.where(Product.ends_at <= func.now() + ending_within_days * _DAY)
+            # With a sale chosen, "ends within" is about that sale; otherwise the offer's own end.
+            ends = (
+                select(SaleEvent.ends_at).where(SaleEvent.slug == sale).scalar_subquery()
+                if sale
+                else Product.ends_at
+            )
+            stmt = stmt.where(ends <= func.now() + ending_within_days * _DAY)
 
         total = await self._session.scalar(
             stmt.with_only_columns(func.count(), maintain_column_froms=True)
@@ -241,7 +283,11 @@ class DealRepository:
         )
 
     async def list_categories(self) -> list[Category]:
-        return list(await self._session.scalars(select(Category).order_by(Category.name)))
+        return list(
+            await self._session.scalars(
+                select(Category).where(*_SHOWN_ROOTS).order_by(Category.name)
+            )
+        )
 
     async def category_stats(self) -> list[tuple[Category, int, int, Decimal | None]]:
         """Each category with its deal count, store count and average discount (2 dp)."""
@@ -265,9 +311,39 @@ class DealRepository:
                 deals.c.avg,
             )
             .outerjoin(deals, deals.c.category_id == Category.id)
+            .where(*_SHOWN_ROOTS)
             .order_by(Category.name)
         )
         return [(c, n, s, a) for c, n, s, a in rows]
+
+    async def category_offer_counts(self) -> list[tuple[int, int | None, int]]:
+        """Current deal counts per (category id, subcategory id)."""
+        rows = await self._session.execute(
+            select(Product.category_id, Product.subcategory_id, func.count())
+            .join(Product.store)
+            .where(*_deal_conditions())
+            .group_by(Product.category_id, Product.subcategory_id)
+        )
+        return [(c, s, n) for c, s, n in rows]
+
+    async def category_tree(self) -> list[Category]:
+        """Every category in nav order: roots, then children."""
+        return list(
+            await self._session.scalars(select(Category).order_by(Category.position, Category.id))
+        )
+
+    async def list_brands(self, category: str | None) -> list[str]:
+        """Distinct brands of current deals, sorted."""
+        stmt = (
+            select(Product.brand)
+            .join(Product.store)
+            .where(*_deal_conditions(), Product.brand.is_not(None))
+            .distinct()
+            .order_by(Product.brand)
+        )
+        if category:
+            stmt = stmt.where(_in_category(category))
+        return [b for b in await self._session.scalars(stmt) if b]
 
     async def list_active_stores(self) -> list[tuple[Store, int]]:
         """Active stores with their deal counts, by name."""
@@ -360,17 +436,18 @@ class DealRepository:
         events = await self._session.scalars(
             select(SaleEvent)
             .options(selectinload(SaleEvent.stores))
-            .where(SaleEvent.ends_at > func.now())
+            .where(*_RUNNING)
             .order_by(SaleEvent.ends_at, SaleEvent.id)
         )
         result: list[tuple[SaleEvent, int, list[Product]]] = []
         for event in events:
-            stmt = _deals().where(Product.store_id.in_(_running_sale_store_ids(event_id=event.id)))
+            stmt = _deals().where(_in_sale(event_id=event.id))
             count = await self._session.scalar(
                 stmt.with_only_columns(func.count(), maintain_column_froms=True)
             )
             offers = await self._session.scalars(
                 stmt.order_by(*_ORDER_BY["discount_desc"]).limit(top)
             )
-            result.append((event, count or 0, list(offers)))
+            if count:  # a campaign with no offers yet is not a running sale
+                result.append((event, count, list(offers)))
         return result

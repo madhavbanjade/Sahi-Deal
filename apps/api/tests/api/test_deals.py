@@ -18,6 +18,7 @@ from sahi_deal.db.models import (
     PriceHistory,
     Product,
     SaleEvent,
+    SaleEventProduct,
     SearchLog,
     Store,
 )
@@ -700,6 +701,329 @@ async def test_deals_filter_by_sale_event(
 
     assert await _ids(client, sale="winter") == [inside.id]
     assert await _ids(client, sale="ended") == []
+
+
+# Category tree, brands and the subcategory / area / brand / new_today filters
+
+
+async def _sub(db: AsyncSession, root: Category, slug: str, position: int = 0) -> Category:
+    child = Category(slug=slug, name=slug.title(), parent_id=root.id, position=position)
+    db.add(child)
+    await db.flush()
+    return child
+
+
+async def _put_in(
+    db: AsyncSession, deal: Product, sub: Category | None = None, brand: str | None = None
+) -> None:
+    deal.subcategory_id = sub.id if sub else None
+    deal.brand = brand
+    await db.flush()
+    db.expire(deal, ["subcategory"])  # the view-only relationship is not kept in sync
+
+
+async def test_tree_has_all_five_roots_and_hides_other_from_the_old_endpoints(
+    client: httpx2.AsyncClient, categories: dict[str, Category]
+) -> None:
+    tree = (await client.get("/categories/tree")).json()
+
+    assert sorted(n["slug"] for n in tree) == [
+        "beauty",
+        "clothing",
+        "electronics",
+        "food",
+        "other",
+    ]
+    assert all(n["offer_count"] == 0 and n["children"] == [] for n in tree)
+    assert "other" not in [c["slug"] for c in (await client.get("/categories")).json()]
+    stats = (await client.get("/categories/stats")).json()
+    assert "other" not in [c["slug"] for c in stats]
+
+
+async def test_tree_hides_a_leftover_empty_root_but_shows_it_with_offers_or_children(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    db.add(Category(slug="leftover", name="Leftover"))
+    await db.flush()
+
+    assert "leftover" not in [n["slug"] for n in (await client.get("/categories/tree")).json()]
+
+
+@pytest.mark.parametrize(("offers", "shown"), [(9, False), (10, True)])
+async def test_tree_shows_a_subcategory_only_from_ten_offers_and_parent_counts_all(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    make_deal: MakeDeal,
+    categories: dict[str, Category],
+    offers: int,
+    shown: bool,
+) -> None:
+    shirts = await _sub(db, categories["clothing"], "shirts")
+    for i in range(offers):
+        await _put_in(db, await make_deal(f"Shirt {i}"), shirts)
+    await make_deal("Loose")
+    await make_deal("Stale shirt", seen_minutes_ago=500)
+    await make_deal("Expired", ends_in_hours=-1)
+
+    clothing = next(
+        n for n in (await client.get("/categories/tree")).json() if n["slug"] == "clothing"
+    )
+
+    assert clothing["offer_count"] == offers + 1
+    assert clothing["children"] == (
+        [{"slug": "shirts", "name": "Shirts", "offer_count": offers}] if shown else []
+    )
+
+
+async def test_tree_orders_by_position(
+    client: httpx2.AsyncClient, db: AsyncSession, categories: dict[str, Category]
+) -> None:
+    categories["food"].position = 1
+    categories["clothing"].position = 2
+    await db.flush()
+
+    slugs = [n["slug"] for n in (await client.get("/categories/tree")).json()]
+
+    assert slugs.index("food") < slugs.index("clothing")
+
+
+async def test_tree_min_setting_is_configurable(
+    app_factory: Callable[..., Any],
+    db: AsyncSession,
+    make_deal: MakeDeal,
+    categories: dict[str, Category],
+) -> None:
+    from tests.conftest import build_settings
+
+    await _put_in(db, await make_deal("S"), await _sub(db, categories["clothing"], "shirts"))
+    async with httpx2.AsyncClient(
+        transport=httpx2.ASGITransport(app=app_factory(build_settings(min_subcategory_offers=1))),
+        base_url="http://test",
+    ) as c:
+        tree = (await c.get("/categories/tree")).json()
+
+    assert [k["slug"] for n in tree for k in n["children"]] == ["shirts"]
+
+
+async def test_subcategory_filter_matches_children_roots_and_other(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    make_deal: MakeDeal,
+    categories: dict[str, Category],
+) -> None:
+    shirts = await _sub(db, categories["clothing"], "shirts")
+    in_shirts = await make_deal("Shirt")
+    await _put_in(db, in_shirts, shirts)
+    loose = await make_deal("Loose")
+    other = await db.scalar(select(Category).where(Category.slug == "other"))
+    assert other is not None
+    stray = await make_deal("Stray", category="food")
+    stray.category_id = other.id
+    await db.flush()
+
+    assert await _ids(client, subcategory="shirts") == [in_shirts.id]
+    assert sorted(await _ids(client, subcategory="clothing")) == sorted([in_shirts.id, loose.id])
+    assert await _ids(client, subcategory="other") == [stray.id]
+    assert await _ids(client, subcategory="nope") == []
+    assert await _ids(client, subcategory="shirts", category="food") == []
+
+
+@pytest.mark.parametrize("name", ["subcategory", "category_slug"])
+@pytest.mark.parametrize("bad", ["Shirts", "a b", "a_b", "x" * 41, "a%"])
+async def test_malformed_subcategory_is_422(
+    client: httpx2.AsyncClient, name: str, bad: str
+) -> None:
+    path, param = ("/deals", "subcategory") if name == "subcategory" else ("/brands", "category")
+
+    assert (await client.get(path, params={param: bad})).status_code == 422
+
+
+async def test_area_brand_and_new_today_filters(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal, store: Store
+) -> None:
+    store.area = "Patan"
+    other_store = await _store(db, "beta")
+    other_store.area = "Thamel"
+    await db.flush()
+    a = await make_deal("A", first_seen_minutes_ago=60)
+    b = await make_deal("B", in_store=other_store, first_seen_minutes_ago=24 * 60 + 5)
+    await _put_in(db, a, brand="Nike")
+    await _put_in(db, b, brand="Adidas")
+
+    assert await _ids(client, area="patan") == [a.id]
+    assert await _ids(client, area="Thamel") == [b.id]
+    assert await _ids(client, area="Nowhere") == []
+    assert await _ids(client, brand="NIKE") == [a.id]
+    assert await _ids(client, brand="Puma") == []
+    assert await _ids(client, new_today="true") == [a.id]
+    assert sorted(await _ids(client, new_today="false")) == sorted([a.id, b.id])
+    assert await _ids(client, area="patan", brand="nike", new_today="true") == [a.id]
+    assert await _ids(client, area="thamel", brand="nike") == []
+
+
+async def test_brand_and_area_are_matched_literally(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal
+) -> None:
+    await _put_in(db, await make_deal("A"), brand="Nike")
+
+    assert await _ids(client, brand="%") == []
+    assert await _ids(client, brand="N_ke") == []
+    assert await _ids(client, area="' OR 1=1 --") == []
+
+
+async def test_deal_shows_subcategory_and_brand_but_not_review_flags(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    make_deal: MakeDeal,
+    categories: dict[str, Category],
+) -> None:
+    deal = await make_deal("Shirt")
+    await _put_in(db, deal, await _sub(db, categories["clothing"], "shirts"), "Nike")
+
+    body = (await client.get(f"/deals/{deal.id}")).json()
+
+    assert body["subcategory"] == {"slug": "shirts", "name": "Shirts"}
+    assert body["brand"] == "Nike"
+    assert body["category"]["slug"] == "clothing"
+    assert "needs_review" not in body
+    plain = (await client.get(f"/deals/{(await make_deal('Plain')).id}")).json()
+    assert plain["subcategory"] is None and plain["brand"] is None
+
+
+async def test_brands_are_distinct_sorted_current_and_filterable(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    make_deal: MakeDeal,
+    categories: dict[str, Category],
+) -> None:
+    await _put_in(db, await make_deal("1"), brand="Nike")
+    await _put_in(db, await make_deal("2"), brand="Nike")
+    await _put_in(db, await make_deal("3"), brand="Adidas")
+    await _put_in(db, await make_deal("4", category="food"), brand="Dabur")
+    await _put_in(db, await make_deal("5", ends_in_hours=-1), brand="Expired")
+    await _put_in(db, await make_deal("6", is_active=False), brand="Inactive")
+    await _put_in(db, await make_deal("7", discounted="1000"), brand="NotADeal")
+    await make_deal("8")
+
+    assert (await client.get("/brands")).json() == ["Adidas", "Dabur", "Nike"]
+    assert (await client.get("/brands", params={"category": "clothing"})).json() == [
+        "Adidas",
+        "Nike",
+    ]
+    assert (await client.get("/brands", params={"category": "nope"})).json() == []
+
+
+async def test_empty_brands_is_an_empty_list(client: httpx2.AsyncClient) -> None:
+    assert (await client.get("/brands")).json() == []
+
+
+async def test_no_filter_returns_expired_inactive_or_stale_offers(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal, store: Store, now: datetime
+) -> None:
+    live = await make_deal("Live")
+    bad = [
+        await make_deal("Expired", ends_in_hours=-1),
+        await make_deal("Inactive", is_active=False),
+        await make_deal("Stale", seen_minutes_ago=500),
+    ]
+    for d in [live, *bad]:
+        await _put_in(db, d, brand="Nike")
+    event = await _event(db, now, "winter", [store], ends_in_days=2)
+    db.add_all(SaleEventProduct(sale_event_id=event.id, product_id=d.id) for d in bad)
+    await db.flush()
+    filters: list[dict[str, Any]] = [
+        {"subcategory": "clothing"},
+        {"brand": "nike"},
+        {"new_today": "true"},
+        {"sale": "winter"},
+        {"sale": "winter", "ending_within_days": 5},
+        {"ending_within_days": 30},
+        {"sort": "ending_soon"},
+        {"category": "clothing"},
+    ]
+    for f in filters:
+        ids = await _ids(client, **f)
+        assert not {d.id for d in bad} & set(ids), f
+        if "ending_within_days" not in f or "sale" in f:
+            assert live.id in ids, f
+
+
+async def test_sale_filter_matches_linked_offers_and_counts_each_once(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal, store: Store, now: datetime
+) -> None:
+    beta = await _store(db, "beta")
+    gamma = await _store(db, "gamma")
+    from_store = await make_deal("From store")
+    linked = await make_deal("Linked", in_store=beta)
+    both = await make_deal("Both")  # in the sale's store and linked to it, and to a second sale
+    await make_deal("Outside", in_store=gamma)
+    one = await _event(db, now, "one", [store], ends_in_days=2)
+    two = await _event(db, now, "two", [store, beta], ends_in_days=9)
+    db.add_all(
+        SaleEventProduct(sale_event_id=e.id, product_id=p.id)
+        for e, p in [(one, linked), (one, both), (two, both)]
+    )
+    await db.flush()
+
+    ids = await _ids(client, sale="one")
+    assert sorted(ids) == sorted([from_store.id, linked.id, both.id])
+    page = (await client.get("/deals", params={"sale": "one"})).json()
+    events = {e["slug"]: e for e in (await client.get("/sale-events")).json()}
+    assert page["total"] == events["one"]["deal_count"] == 3
+    assert (await client.get("/deals", params={"sale": "two"})).json()["total"] == 3
+    assert events["two"]["deal_count"] == 3
+
+
+async def test_a_linked_offer_of_an_ended_or_upcoming_sale_does_not_match(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal, now: datetime
+) -> None:
+    deal = await make_deal("Linked")
+    ended = await _event(db, now, "ended", [], ends_in_days=-1)
+    soon = await _event(db, now, "soon", [], ends_in_days=5)
+    soon.starts_at = now + timedelta(days=1)
+    db.add_all(SaleEventProduct(sale_event_id=e.id, product_id=deal.id) for e in (ended, soon))
+    await db.flush()
+
+    assert await _ids(client, sale="ended") == []
+    assert await _ids(client, sale="soon") == []
+
+
+async def test_sale_events_hide_a_sale_with_no_offers(
+    client: httpx2.AsyncClient, db: AsyncSession, now: datetime
+) -> None:
+    await _event(db, now, "empty", [], ends_in_days=2)
+
+    assert (await client.get("/sale-events")).json() == []
+
+
+async def test_ending_within_days_uses_the_sales_end_when_a_sale_is_chosen(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal, store: Store, now: datetime
+) -> None:
+    no_end = await make_deal("No end")
+    own_end = await make_deal("Own end", ends_in_hours=5 * 24)
+    await _event(db, now, "soon", [store], ends_in_days=2)
+    await _event(db, now, "later", [store], ends_in_days=20)
+
+    assert sorted(await _ids(client, sale="soon", ending_within_days=3)) == sorted(
+        [no_end.id, own_end.id]
+    )
+    assert await _ids(client, sale="later", ending_within_days=3) == []
+    assert await _ids(client, ending_within_days=3) == []
+    assert await _ids(client, ending_within_days=7) == [own_end.id]
+
+
+async def test_filters_page_with_a_consistent_total(
+    client: httpx2.AsyncClient, db: AsyncSession, make_deal: MakeDeal
+) -> None:
+    for i in range(5):
+        await _put_in(db, await make_deal(f"D{i}"), brand="Nike")
+    await _put_in(db, await make_deal("Other"), brand="Puma")
+
+    page = (await client.get("/deals", params={"brand": "nike", "page": 2, "page_size": 2})).json()
+
+    assert (page["total"], len(page["items"]), page["page"]) == (5, 2, 2)
+    assert (await client.get("/deals", params={"brand": "x" * 81})).status_code == 422
+    assert (await client.get("/deals", params={"new_today": "maybe"})).status_code == 422
 
 
 # --- saved offers -----------------------------------------------------------------------------

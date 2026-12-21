@@ -218,9 +218,11 @@ async def test_trigram_search_finds_misspelled_names(db: AsyncSession) -> None:
 
 async def test_seed_is_idempotent(db: AsyncSession) -> None:
     await seed(db)
+    first = await db.scalar(select(func.count()).select_from(Category))
     await seed(db)
 
-    assert await db.scalar(select(func.count()).select_from(Category)) == len(CATEGORIES)
+    assert await db.scalar(select(func.count()).select_from(Category)) == first
+    assert first == sum(1 + len(c["children"]) for c in CATEGORIES)
     store = await db.scalar(select(Store).where(Store.slug == "demo-store"))
     assert store is not None
     assert store.is_active is False
@@ -228,3 +230,62 @@ async def test_seed_is_idempotent(db: AsyncSession) -> None:
     assert await db.scalar(select(func.count()).select_from(SaleEventStore)) == sum(
         len(e["stores"]) for e in SALE_EVENTS
     )
+
+
+async def _child(db: AsyncSession, parent: Category, slug: str) -> Category:
+    child = Category(slug=slug, name=slug, parent_id=parent.id)
+    db.add(child)
+    await db.flush()
+    return child
+
+
+async def test_subcategory_must_belong_to_the_products_category(db: AsyncSession) -> None:
+    clothing = await _category(db, "clothing")
+    electronics = await _category(db, "electronics")
+    shoes = await _child(db, clothing, "shoes")
+
+    ok = await _product(db, category=clothing)
+    ok.subcategory_id = shoes.id
+    await db.flush()  # a child of the product's own category is accepted
+
+    other = await _product(db, external_id="x2", store=await _store(db, "s2"), category=electronics)
+    other.subcategory_id = shoes.id
+    with pytest.raises(IntegrityError, match="fk_products_subcategory_id_categories"):
+        await db.flush()
+
+
+async def test_sale_event_must_end_after_it_starts(db: AsyncSession) -> None:
+    with pytest.raises(IntegrityError, match="ck_sale_events_ends_after_starts"):
+        await db.execute(
+            text(
+                "INSERT INTO sale_events (slug, name, starts_at, ends_at)"
+                " VALUES ('x', 'X', now(), now())"
+            )
+        )
+
+
+async def test_seed_builds_the_tree_and_keeps_the_roots_the_site_shows(db: AsyncSession) -> None:
+    await seed(db)
+
+    roots = (
+        await db.execute(
+            select(Category.slug, Category.name)
+            .where(Category.parent_id.is_(None))
+            .order_by(Category.position)
+        )
+    ).all()
+    assert [tuple(r) for r in roots] == [
+        ("clothing", "Clothing"),
+        ("electronics", "Electronics"),
+        ("beauty", "Beauty & Cosmetics"),
+        ("food", "Food"),
+        ("other", "Other"),
+    ]
+    assert await db.scalar(select(func.count()).select_from(Store)) == 13
+    daraz = await db.scalar(select(SaleEvent).where(SaleEvent.slug == "daraz-12-12-2026"))
+    assert daraz is not None
+    assert daraz.starts_at is None
+    campaigns = set(
+        await db.scalars(select(SaleEvent.slug).where(SaleEvent.starts_at.is_not(None)))
+    )
+    assert campaigns >= {"black-friday", "dashain", "tihar", "new-year", "11-11"}

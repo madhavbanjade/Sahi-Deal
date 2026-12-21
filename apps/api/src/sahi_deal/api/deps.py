@@ -78,8 +78,9 @@ def get_google_oauth(
 
 def get_deal_service(
     session: Annotated[AsyncSession, Depends(get_session, scope="function")],
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> DealService:
-    return DealService(session)
+    return DealService(session, settings.min_subcategory_offers)
 
 
 async def current_user_optional(

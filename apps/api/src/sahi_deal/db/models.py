@@ -11,6 +11,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     Numeric,
@@ -19,8 +20,9 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
-from sqlalchemy.dialects.postgresql import CITEXT, JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, CITEXT, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from sahi_deal.db.base import Base
@@ -49,11 +51,21 @@ class User(Base):
 
 
 class Category(Base):
+    """Two levels: a root (`parent_id` null) and its children."""
+
     __tablename__ = "categories"
+    # The target of the composite FK that makes a product's subcategory a child of its category.
+    __table_args__ = (UniqueConstraint("id", "parent_id"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     slug: Mapped[str] = mapped_column(String(40), unique=True)
     name: Mapped[str] = mapped_column(String(80))
+    parent_id: Mapped[int | None] = mapped_column(
+        ForeignKey("categories.id", ondelete="RESTRICT"), index=True
+    )
+    position: Mapped[int] = mapped_column(SmallInteger, server_default="0")
+    # Classifier vocabulary (lower case words).
+    keywords: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))
 
 
 class Store(Base):
@@ -93,7 +105,13 @@ class Product(Base):
         CheckConstraint("original_price > 0", name="original_price_positive"),
         CheckConstraint("discounted_price >= 0", name="discounted_price_non_negative"),
         CheckConstraint("review_count >= 0", name="review_count_non_negative"),
+        ForeignKeyConstraint(
+            ["subcategory_id", "category_id"],
+            ["categories.id", "categories.parent_id"],
+            ondelete="RESTRICT",
+        ),
         Index("ix_products_deal_listing", "is_active", "category_id", "discount_pct"),
+        Index("ix_products_active_first_seen", "is_active", "first_seen_at"),
         Index(
             "ix_products_name_trgm",
             "name",
@@ -104,7 +122,9 @@ class Product(Base):
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     store_id: Mapped[int] = mapped_column(ForeignKey("stores.id", ondelete="CASCADE"))
+    # The top-level category. `subcategory_id` is one of its children (composite FK above).
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id", ondelete="RESTRICT"))
+    subcategory_id: Mapped[int | None] = mapped_column(index=True)
     external_id: Mapped[str] = mapped_column(String(255))
     product_url: Mapped[str] = mapped_column(Text)
     name: Mapped[str] = mapped_column(Text)
@@ -137,9 +157,18 @@ class Product(Base):
     description: Mapped[str | None] = mapped_column(Text)
     # Offer facts copied from the shop's page, e.g. {"Size": "M, L"}.
     details: Mapped[dict[str, str] | None] = mapped_column(JSONB)
+    # The classifier was unsure about the category.
+    needs_review: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    brand: Mapped[str | None] = mapped_column(String(80))
 
     store: Mapped[Store] = relationship(back_populates="products")
-    category: Mapped[Category] = relationship()
+    category: Mapped[Category] = relationship(foreign_keys=[category_id])
+    subcategory: Mapped[Category | None] = relationship(
+        primaryjoin="Product.subcategory_id == Category.id",
+        foreign_keys=[subcategory_id],
+        viewonly=True,
+        lazy="selectin",
+    )
     reviews: Mapped[list["Review"]] = relationship(back_populates="product", passive_deletes=True)
 
 
@@ -217,10 +246,15 @@ class SaleEvent(Base):
     """A named sale (e.g. "Year-end sale") that shops run until `ends_at`. Entered by hand."""
 
     __tablename__ = "sale_events"
+    __table_args__ = (
+        CheckConstraint("starts_at IS NULL OR ends_at > starts_at", name="ends_after_starts"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     slug: Mapped[str] = mapped_column(String(80), unique=True)
     name: Mapped[str] = mapped_column(String(120))
+    # Null: already started.
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
     # Lazy: load with selectinload(SaleEvent.stores) under async.
@@ -235,6 +269,19 @@ class SaleEventStore(Base):
     )
     store_id: Mapped[int] = mapped_column(
         ForeignKey("stores.id", ondelete="CASCADE"), primary_key=True
+    )
+
+
+class SaleEventProduct(Base):
+    """One offer in a sale event, besides the offers of the event's stores."""
+
+    __tablename__ = "sale_event_products"
+
+    sale_event_id: Mapped[int] = mapped_column(
+        ForeignKey("sale_events.id", ondelete="CASCADE"), primary_key=True
+    )
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), primary_key=True, index=True
     )
 
 
