@@ -96,6 +96,7 @@ class Store(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, server_default="true")
 
     products: Mapped[list["Product"]] = relationship(back_populates="store", passive_deletes=True)
+    category: Mapped[Category | None] = relationship(foreign_keys=[category_id], lazy="selectin")
 
 
 class Product(Base):
@@ -170,6 +171,16 @@ class Product(Base):
         lazy="selectin",
     )
     reviews: Mapped[list["Review"]] = relationship(back_populates="product", passive_deletes=True)
+
+    @property
+    def display_category(self) -> Category:
+        """The root the site links by: an `other` offer shows its store's own category.
+
+        Falls back to Clothing (the first nav category) for a store with none.
+        """
+        if self.category.slug != "other":
+            return self.category
+        return self.store.category or Category(slug="clothing", name="Clothing")
 
 
 class Review(Base):

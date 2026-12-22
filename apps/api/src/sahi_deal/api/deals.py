@@ -62,7 +62,7 @@ class CategoryStatsResponse(CategoryResponse):
 class DealResponse(BaseModel):
     """A product currently on discount. Money is a decimal string in NPR."""
 
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
     id: int
     name: str
@@ -79,7 +79,8 @@ class DealResponse(BaseModel):
     ends_at: datetime | None
     description: str | None
     details: dict[str, str] | None
-    category: CategoryResponse
+    # Always a root the /deals?category= filter accepts (see Product.display_category).
+    category: CategoryResponse = Field(validation_alias="display_category")
     subcategory: CategoryResponse | None
     brand: str | None
     store: StoreResponse
@@ -383,7 +384,7 @@ async def compare_prices(
     anchor, offers = await deals.compare(product_id=product_id, q=q)
     return CompareResponse(
         name=anchor.name,
-        category=CategoryResponse.model_validate(anchor.category),
+        category=CategoryResponse.model_validate(anchor.display_category),
         offers=[DealResponse.model_validate(o) for o in offers],
     )
 

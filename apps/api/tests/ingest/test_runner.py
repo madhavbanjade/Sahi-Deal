@@ -1,15 +1,24 @@
 from datetime import UTC, date, datetime, timedelta, timezone
 from decimal import Decimal
-from typing import Any
 
 import pytest
 from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sahi_deal.db.models import PriceHistory, Product, ScrapeRun, Store
-from sahi_deal.db.seed import seed
+from sahi_deal.db.models import (
+    Category,
+    PriceHistory,
+    Product,
+    SaleEvent,
+    SaleEventProduct,
+    ScrapeRun,
+)
 from sahi_deal.ingest.runner import TOP_N, run_store
 from sahi_deal.scrapers.base import BaseScraper, ScrapedProduct
+from tests.ingest.helpers import category_by_slug as _cat
+from tests.ingest.helpers import make_product as _p
+from tests.ingest.helpers import make_store as _store
+from tests.ingest.helpers import products_of as _products
 
 LONG_AGO = datetime(2000, 1, 1, tzinfo=UTC)
 KATHMANDU = timezone(timedelta(hours=5, minutes=45))  # no daylight saving
@@ -17,19 +26,6 @@ KATHMANDU = timezone(timedelta(hours=5, minutes=45))  # no daylight saving
 
 def _kathmandu_today() -> date:
     return datetime.now(UTC).astimezone(KATHMANDU).date()
-
-
-def _p(external_id: str, price: str = "80", category: str = "food") -> ScrapedProduct:
-    return ScrapedProduct.model_validate(
-        {
-            "external_id": external_id,
-            "category": category,
-            "name": f"Item {external_id}",
-            "product_url": f"https://shop.example.com/{external_id}",
-            "original_price": "100",
-            "discounted_price": price,
-        }
-    )
 
 
 class FakeScraper(BaseScraper):
@@ -47,25 +43,6 @@ class FakeScraper(BaseScraper):
     def parse(self, html: str) -> list[ScrapedProduct]:
         assert not isinstance(self._products, Exception)
         return self._products
-
-
-async def _store(db: AsyncSession, slug: str = "fake-shop", **kw: Any) -> Store:
-    await seed(db)
-    store = Store(
-        name=slug, slug=slug, website_url="https://shop.example.com", scraper_key=slug, **kw
-    )
-    db.add(store)
-    await db.flush()
-    return store
-
-
-async def _products(db: AsyncSession, store_id: int) -> dict[str, Product]:
-    rows = await db.scalars(
-        select(Product)
-        .where(Product.store_id == store_id)
-        .execution_options(populate_existing=True)
-    )
-    return {p.external_id: p for p in rows}
 
 
 async def test_run_upserts_products_and_records_success(db: AsyncSession) -> None:
@@ -287,3 +264,109 @@ async def test_no_discounts_left_hides_the_store(db: AsyncSession) -> None:
 
     assert (run.status, run.items_upserted) == ("success", 0)
     assert _active(await _products(db, store.id)) == set()
+
+
+async def test_confident_offer_gets_root_and_subcategory(db: AsyncSession) -> None:
+    store = await _store(db)
+
+    await run_store(db, store, FakeScraper([_p("a", category=None, name="Samsung Phone")]))
+
+    a = (await _products(db, store.id))["a"]
+    assert (await db.get(Category, a.category_id)).slug == "electronics"  # type: ignore[union-attr]
+    assert (await db.get(Category, a.subcategory_id)).slug == "mobiles"  # type: ignore[union-attr]
+    assert a.needs_review is False
+
+
+async def test_unsure_offer_goes_to_other_flagged_and_hint_keeps_root(db: AsyncSession) -> None:
+    store = await _store(db)
+
+    await run_store(
+        db,
+        store,
+        FakeScraper([_p("a", category=None, name="Guitar"), _p("b", "70", "food", "Guitar")]),
+    )
+
+    products = await _products(db, store.id)
+    other = await _cat(db, "other")
+    food = await _cat(db, "food")
+    assert (products["a"].category_id, products["a"].subcategory_id) == (other.id, None)
+    assert products["a"].needs_review is True
+    assert (products["b"].category_id, products["b"].subcategory_id) == (food.id, None)
+    assert products["b"].needs_review is True
+
+
+async def test_flagged_row_is_reclassified_but_a_manual_fix_is_kept(db: AsyncSession) -> None:
+    store = await _store(db)
+    await run_store(db, store, FakeScraper([_p("a", category=None, name="Zork")]))
+    assert (await _products(db, store.id))["a"].needs_review is True
+
+    await run_store(db, store, FakeScraper([_p("a", category=None, name="Samsung Phone")]))
+    a = (await _products(db, store.id))["a"]
+    assert (await db.get(Category, a.subcategory_id)).slug == "mobiles"  # type: ignore[union-attr]
+    assert a.needs_review is False
+
+    laptops = await _cat(db, "laptops")
+    await db.execute(update(Product).where(Product.id == a.id).values(subcategory_id=laptops.id))
+    await run_store(db, store, FakeScraper([_p("a", category=None, name="Samsung Phone")]))
+    assert (await _products(db, store.id))["a"].subcategory_id == laptops.id
+
+
+async def test_subcategory_always_belongs_to_the_offers_root(db: AsyncSession) -> None:
+    store = await _store(db)
+    names = ["Men Jacket", "Phone", "Lipstick", "Momo", "Shoes", "Guitar"]
+
+    await run_store(
+        db, store, FakeScraper([_p(str(i), category=None, name=n) for i, n in enumerate(names)])
+    )
+
+    rows = (await _products(db, store.id)).values()
+    assert len(rows) == len(names)
+    for p in rows:
+        if p.subcategory_id is not None:
+            assert (await db.get(Category, p.subcategory_id)).parent_id == p.category_id  # type: ignore[union-attr]
+
+
+async def test_missing_other_gives_an_error_run(db: AsyncSession) -> None:
+    store = await _store(db)
+    other = await _cat(db, "other")
+    await db.delete(other)
+    await db.flush()
+
+    run = await run_store(db, store, FakeScraper([_p("a", category=None)]))
+
+    assert run.status == "error"
+    assert run.error is not None and "other" in run.error
+
+
+async def test_sale_events_are_linked_by_name_idempotently(db: AsyncSession) -> None:
+    store = await _store(db)
+    now = datetime.now(UTC)
+    day = timedelta(days=1)
+
+    def event(slug: str, name: str, starts: datetime | None, ends: datetime) -> SaleEvent:
+        return SaleEvent(slug=slug, name=name, starts_at=starts, ends_at=ends)
+
+    running = event("t-run", "Mega Test Sale", now - day, now + day)
+    open_start = event("t-open", "Open Test Deal", None, now + day)
+    ended = event("t-end", "Ended Test Sale", now - 2 * day, now - day)
+    future = event("t-fut", "Future Test Sale", now + day, now + 2 * day)
+    db.add_all([running, open_start, ended, future])
+    await db.flush()
+    scraped = [
+        _p("a", name="Lamp mega TEST sale special"),
+        _p("b", name="Open test deal shoes"),
+        _p("c", name="Ended test sale item"),
+        _p("d", name="Future test sale item"),
+        _p("e", name="Plain item"),
+    ]
+
+    await run_store(db, store, FakeScraper(scraped))
+    await run_store(db, store, FakeScraper(scraped))
+
+    products = await _products(db, store.id)
+    links = set(
+        (
+            await db.execute(select(SaleEventProduct.sale_event_id, SaleEventProduct.product_id))
+        ).all()
+    )
+    assert links == {(running.id, products["a"].id), (open_start.id, products["b"].id)}
