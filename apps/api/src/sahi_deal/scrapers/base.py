@@ -33,8 +33,10 @@ class ScrapedProduct(BaseModel):
     """One product as read from a store page, validated before it reaches the database."""
 
     external_id: str = Field(min_length=1, max_length=255)
-    category: CategorySlug
-    name: str = Field(min_length=1)
+    # None: the store has no single category; ingest classifies the product by its name.
+    category: CategorySlug | None = None
+    # Over-long names fail validation, so `validated` skips the card instead of the run failing.
+    name: str = Field(min_length=1, max_length=500)
     product_url: HttpUrl
     image_url: HttpUrl | None = None
     original_price: Decimal = Field(gt=0, max_digits=12, decimal_places=2)

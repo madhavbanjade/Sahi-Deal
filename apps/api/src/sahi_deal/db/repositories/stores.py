@@ -37,6 +37,9 @@ class StoreRepository:
         rows = await self._session.execute(select(Category.slug, Category.id))
         return {slug: id_ for slug, id_ in rows}
 
+    async def categories(self) -> list[Category]:
+        return list(await self._session.scalars(select(Category).order_by(Category.id)))
+
     async def start_run(self, store_id: int) -> ScrapeRun:
         run = ScrapeRun(store_id=store_id, status="running")
         self._session.add(run)

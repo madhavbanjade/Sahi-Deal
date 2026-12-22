@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sahi_deal.db.models import Category, ScrapeRun, Store
 from sahi_deal.db.repositories.products import ProductRepository
 from sahi_deal.db.repositories.stores import StoreRepository
+from sahi_deal.ingest.classifier import Node, classify, padded
 from sahi_deal.ingest.registry import get_scraper
 from sahi_deal.scrapers.base import BaseScraper, ScrapedProduct
 
@@ -32,11 +33,16 @@ async def ingest(session: AsyncSession, store_id: int, products: list[ScrapedPro
     products_repo = ProductRepository(session)
     picked = _pick(list(by_id.values()), await products_repo.active_external_ids(store_id))
     if picked:
-        category_ids = await StoreRepository(session).category_ids()
+        nodes = [
+            Node(c.id, c.slug, c.parent_id, list(c.keywords))
+            for c in await StoreRepository(session).categories()
+        ]
         rows = [
             {
                 "external_id": p.external_id,
-                "category_id": category_ids[p.category],
+                "category_id": category_id,
+                "subcategory_id": subcategory_id,
+                "needs_review": needs_review,
                 "product_url": str(p.product_url),
                 "name": p.name,
                 "image_url": str(p.image_url) if p.image_url else None,
@@ -44,9 +50,11 @@ async def ingest(session: AsyncSession, store_id: int, products: list[ScrapedPro
                 "discounted_price": p.discounted_price,
             }
             for p in picked
+            for category_id, subcategory_id, needs_review in [classify(p.name, p.category, nodes)]
         ]
         await products_repo.upsert_scraped(store_id, rows)
     await products_repo.deactivate_missing(store_id, [p.external_id for p in picked])
+    await products_repo.link_sale_events(store_id, padded)
     await products_repo.record_prices(store_id)
     return len(picked)
 

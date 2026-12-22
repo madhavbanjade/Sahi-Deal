@@ -5,17 +5,19 @@ Run with `npm run seed`.
 """
 
 import asyncio
+import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, exists, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sahi_deal.db.models import Category, SaleEvent, SaleEventStore, Store
+from sahi_deal.db.models import Category, Product, SaleEvent, SaleEventStore, Store
 from sahi_deal.db.repositories.stores import StoreRepository
 from sahi_deal.db.session import get_engine, make_sessionmaker
 
+logger = logging.getLogger(__name__)
 KATHMANDU = timezone(timedelta(hours=5, minutes=45))
 
 
@@ -53,7 +55,6 @@ CATEGORIES: list[dict[str, Any]] = [
             "sari",
             "dress",
             "skirt",
-            "top",
             "shorts",
             "leggings",
             "blazer",
@@ -109,7 +110,6 @@ CATEGORIES: list[dict[str, Any]] = [
             "kettle",
             "induction",
             "vacuum",
-            "iron",
             "heater",
             "fan",
             "ssd",
@@ -119,7 +119,7 @@ CATEGORIES: list[dict[str, Any]] = [
             "console",
         ],
         "children": [
-            _leaf("mobiles", "Mobiles", "mobile", "phone", "smartphone", "iphone", "samsung"),
+            _leaf("mobiles", "Mobiles", "mobile", "phone", "smartphone", "iphone"),
             _leaf("laptops", "Laptops", "laptop", "notebook", "macbook", "chromebook"),
             _leaf("audio", "Audio", "earbuds", "headphones", "speaker", "earphones", "soundbar"),
             _leaf("appliances", "Appliances", "fridge", "kettle", "washing", "microwave", "tv"),
@@ -430,16 +430,39 @@ SALE_EVENTS: list[dict[str, Any]] = [
 ]
 
 
+async def _is_root_with_offers(session: AsyncSession, slug: str) -> bool:
+    """A hand-added root of this slug that products or stores point at."""
+    return bool(
+        await session.scalar(
+            select(Category.id).where(
+                Category.slug == slug,
+                Category.parent_id.is_(None),
+                or_(
+                    exists().where(Product.category_id == Category.id),
+                    exists().where(Store.category_id == Category.id),
+                ),
+            )
+        )
+    )
+
+
 async def _upsert_categories(
-    session: AsyncSession, nodes: list[dict[str, Any]], parent_id: int | None
+    session: AsyncSession,
+    nodes: list[dict[str, Any]],
+    parent: tuple[int, str] | None = None,
 ) -> None:
     for position, node in enumerate(nodes):
+        slug = node["slug"]
+        if parent and await _is_root_with_offers(session, slug):
+            # Never re-parent a root that holds offers: the child gets a prefixed slug instead.
+            slug = f"{parent[1]}-{slug}"
+            logger.warning("root %r holds offers; seeding its child as %r", node["slug"], slug)
         values = {
-            "slug": node["slug"],
+            "slug": slug,
             "name": node["name"],
             "position": position,
             "keywords": node.get("keywords", []),
-            "parent_id": parent_id,
+            "parent_id": parent[0] if parent else None,
         }
         stmt = insert(Category).values(values)
         row_id = await session.scalar(
@@ -448,12 +471,13 @@ async def _upsert_categories(
                 set_={k: stmt.excluded[k] for k in values if k != "slug"},
             ).returning(Category.id)
         )
-        await _upsert_categories(session, node.get("children", []), row_id)
+        assert row_id is not None
+        await _upsert_categories(session, node.get("children", []), (row_id, slug))
 
 
 async def seed(session: AsyncSession) -> None:
     """Upsert categories and stores by slug. The caller owns the transaction."""
-    await _upsert_categories(session, CATEGORIES, None)
+    await _upsert_categories(session, CATEGORIES)
     category_ids = await StoreRepository(session).category_ids()
     rows = [
         {

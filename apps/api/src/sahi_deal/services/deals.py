@@ -7,7 +7,7 @@ from decimal import Decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sahi_deal.db.models import Category, Product, SaleEvent, SavedOffer, Store
-from sahi_deal.db.repositories.deals import DealRepository, DealSort
+from sahi_deal.db.repositories.deals import FIXED_ROOTS, DealRepository, DealSort
 from sahi_deal.services.errors import NotFoundError
 
 __all__ = ["DealService", "DealSort"]
@@ -32,8 +32,8 @@ class CompareNotFoundError(NotFoundError):
 HISTORY_DAYS = 30
 
 
-# These always show in the tree, even with no offers. Any other childless, offerless root is hidden.
-_FIXED_ROOTS = frozenset({"clothing", "electronics", "beauty", "food", "other"})
+# FIXED_ROOTS always show in the tree, even with no offers. Any other childless, offerless root
+# is hidden.
 
 
 @dataclass
@@ -168,7 +168,7 @@ class DealService:
             )
             for c in rows
             if c.parent_id is None
-            and (c.slug in _FIXED_ROOTS or c.id in kids or root_total.get(c.id, 0))
+            and (c.slug in FIXED_ROOTS or c.id in kids or root_total.get(c.id, 0))
         ]
 
     async def list_brands(self, category: str | None) -> list[str]:

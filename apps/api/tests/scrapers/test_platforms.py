@@ -10,7 +10,6 @@ from sahi_deal.scrapers.platforms import (
     BrowserScraper,
     ShopifyScraper,
     WooScraper,
-    guess_category,
 )
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
@@ -88,16 +87,13 @@ def test_browser_reads_only_single_product_cards_with_a_crossed_out_price() -> N
     assert (lamp.name, lamp.discounted_price) == ("Desk Lamp", Decimal("800"))
 
 
-def test_a_store_without_category_files_products_by_name_and_skips_the_rest() -> None:
+def test_a_store_without_category_leaves_it_to_ingest() -> None:
     cards = [
         {"name": "Adidas Pureboost 5 Shoes For Men", "url": "https://s.test/1"},
-        {"name": "Lakme Matte Lipstick", "url": "https://s.test/2"},
         {"name": "Kadence Electric Guitar", "url": "https://s.test/3"},
     ]
     body = json.dumps([{**c, "image": None, "price": 90, "original": 100} for c in cards])
 
     products = BrowserScraper("https://s.test", None).parse(body)
 
-    assert [p.category for p in products] == ["clothing", "beauty"]
-    assert guess_category("Gyan Chakki Atta 5kg") == "food"
-    assert guess_category("Dell Latitude 5300 Laptop") == "electronics"
+    assert [p.category for p in products] == [None, None]

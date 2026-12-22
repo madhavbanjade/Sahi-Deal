@@ -6,9 +6,11 @@ from typing import Any, Literal
 
 from sqlalchemy import (
     ColumnElement,
+    DateTime,
     Select,
     UnaryExpression,
     and_,
+    cast,
     delete,
     distinct,
     func,
@@ -36,6 +38,7 @@ from sahi_deal.db.models import (
     Store,
 )
 from sahi_deal.db.repositories.products import KATHMANDU_TODAY
+from sahi_deal.db.seed import CATEGORIES
 
 # Two names this similar (pg_trgm `similarity`) are taken as the same product in another shop.
 COMPARE_THRESHOLD = 0.45
@@ -102,13 +105,17 @@ def _in_sale(slug: str | None = None, event_id: int | None = None) -> ColumnElem
     return or_(Product.store_id.in_(stores), Product.id.in_(linked))
 
 
+# Midnight today (Asia/Kathmandu) as a timestamptz.
+_KATHMANDU_MIDNIGHT = func.timezone("Asia/Kathmandu", cast(KATHMANDU_TODAY, DateTime))
 # A sale event that has started and not ended.
 _RUNNING = (
     or_(SaleEvent.starts_at.is_(None), SaleEvent.starts_at <= func.now()),
     SaleEvent.ends_at > func.now(),
 )
 # The site lists the top-level categories except the fallback `other`.
-_SHOWN_ROOTS = (Category.parent_id.is_(None), Category.slug != "other")
+# Only the seeded roots: a leftover hand-added root (e.g. an old sale category) stays hidden.
+FIXED_ROOTS = frozenset(c["slug"] for c in CATEGORIES)
+_SHOWN_ROOTS = (Category.parent_id.is_(None), Category.slug.in_(FIXED_ROOTS - {"other"}))
 
 
 def _in_category(slug: str) -> ColumnElement[bool]:
@@ -193,7 +200,7 @@ class DealRepository:
         if brand:
             stmt = stmt.where(func.lower(Product.brand) == brand.lower())
         if new_today:
-            stmt = stmt.where(Product.first_seen_at > func.now() - _DAY)
+            stmt = stmt.where(Product.first_seen_at >= _KATHMANDU_MIDNIGHT)
         if sale:
             stmt = stmt.where(_in_sale(slug=sale))
         if ending_within_days is not None:

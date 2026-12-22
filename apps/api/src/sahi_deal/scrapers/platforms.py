@@ -8,7 +8,6 @@ so robots.txt and the user agent still apply.
 
 import asyncio
 import json
-import re
 from decimal import Decimal
 from html import unescape
 from pathlib import Path
@@ -138,177 +137,6 @@ class WooScraper(_PlatformScraper):
         }
 
 
-# Words that place a product from a mixed sale page (a store with no category) in a category,
-# checked in this order. A name that matches none is skipped.
-# shortcut: keyword guessing, wrong for odd names; use the store's own breadcrumbs if that matters.
-_CATEGORY_WORDS: list[tuple[str, re.Pattern[str]]] = [
-    (cat, re.compile(r"\b(?:" + "|".join(words) + r")", re.IGNORECASE))
-    for cat, words in [
-        (
-            "beauty",
-            [
-                "lipstick",
-                "lip ",
-                "mascara",
-                "eyeliner",
-                "kajal",
-                "foundation",
-                "concealer",
-                "serum",
-                "moisturi[sz]er",
-                "sunscreen",
-                "spf",
-                "face ?wash",
-                "cleanser",
-                "toner",
-                "lotion",
-                "shampoo",
-                "conditioner",
-                "hair ?oil",
-                "perfume",
-                "deodorant",
-                "body ?spray",
-                "nail",
-                "makeup",
-                "cosmetic",
-                "skin ?care",
-                "face ?mask",
-                "sheet ?mask",
-                "cream",
-                "trimmer",
-                "shaver",
-            ],
-        ),
-        (
-            "electronics",
-            [
-                "phone",
-                "smartphone",
-                "mobile",
-                "laptop",
-                "notebook",
-                "tablet",
-                "ipad",
-                "tv\\b",
-                "television",
-                "monitor",
-                "speaker",
-                "earbud",
-                "earphone",
-                "headphone",
-                "neckband",
-                "smart ?watch",
-                "charger",
-                "power ?bank",
-                "camera",
-                "printer",
-                "router",
-                "keyboard",
-                "mouse",
-                "refrigerator",
-                "fridge",
-                "washing machine",
-                "air ?conditioner",
-                "microwave",
-                "oven",
-                "air ?fryer",
-                "blender",
-                "mixer",
-                "kettle",
-                "induction",
-                "vacuum",
-                "iron\\b",
-                "heater",
-                "fan\\b",
-                "ssd",
-                "hard ?drive",
-                "usb",
-                "bluetooth",
-                "gaming",
-                "console",
-            ],
-        ),
-        (
-            "clothing",
-            [
-                "shoe",
-                "sneaker",
-                "sandal",
-                "slipper",
-                "boot",
-                "loafer",
-                "heel",
-                "t-?shirt",
-                "shirt",
-                "jeans",
-                "trouser",
-                "pant",
-                "jacket",
-                "hoodie",
-                "sweater",
-                "sweatshirt",
-                "kurta",
-                "saree",
-                "sari",
-                "dress",
-                "skirt",
-                "top\\b",
-                "shorts",
-                "leggings",
-                "blazer",
-                "coat",
-                "cardigan",
-                "socks",
-                "cap\\b",
-                "bag\\b",
-                "backpack",
-            ],
-        ),
-        (
-            "food",
-            [
-                "rice",
-                "atta",
-                "flour",
-                "dal\\b",
-                "oil\\b",
-                "ghee",
-                "sugar",
-                "salt",
-                "tea\\b",
-                "coffee",
-                "milk",
-                "biscuit",
-                "cookie",
-                "chocolate",
-                "noodle",
-                "snack",
-                "juice",
-                "honey",
-                "spice",
-                "masala",
-                "nuts?\\b",
-                "almond",
-                "cashew",
-                "ketchup",
-                "sauce",
-                "cereal",
-                "oats",
-                "pasta",
-                "chips",
-                "drink",
-                "syrup",
-            ],
-        ),
-    ]
-]
-
-
-def guess_category(name: str) -> str | None:
-    """The category a product name points to, or None when no keyword matches."""
-    return next((cat for cat, words in _CATEGORY_WORDS if words.search(name)), None)
-
-
 class BrowserScraper(_PlatformScraper):
     """The discounted cards on the store's page (`website_url`), as headless Chromium renders it.
 
@@ -353,12 +181,9 @@ class BrowserScraper(_PlatformScraper):
         return json.loads(body)
 
     def to_raw(self, item: dict[str, Any]) -> dict[str, object] | None:
-        category = self.category or guess_category(item["name"])
-        if category is None:
-            return None
         return {
             "external_id": item["url"][-255:],
-            "category": category,
+            "category": self.category,
             "name": item["name"],
             "product_url": item["url"],
             "image_url": item.get("image"),
