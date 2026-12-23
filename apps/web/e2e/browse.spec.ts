@@ -79,6 +79,121 @@ test("a category pill shows only that category", async ({ page }) => {
   );
 });
 
+test("a header category link opens that category", async ({ page }) => {
+  await page.goto("/");
+
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Clothing" })
+    .click();
+
+  await expect(page).toHaveURL("/deals?category=clothing");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Clothing." }),
+  ).toBeVisible();
+});
+
+test("a subcategory chip narrows a category and the pill clears it", async ({
+  page,
+}) => {
+  await page.goto("/deals");
+  await page
+    .getByRole("navigation", { name: "Category" })
+    .getByRole("link", { name: /^Food/ })
+    .click();
+  await expect(page).toHaveURL("/deals?category=food");
+
+  await page
+    .getByRole("navigation", { name: "Types of Food" })
+    .getByRole("link", { name: /^Bakery/ })
+    .click();
+
+  await expect(page).toHaveURL("/deals?category=food&subcategory=bakery");
+  const results = page.getByRole("region", { name: "Results" });
+  await expect(results.getByText("E2E Snack Pack").first()).toBeVisible();
+  await expect(results.getByText("Wireless Earbuds")).toHaveCount(0);
+
+  await page
+    .getByRole("navigation", { name: "Category" })
+    .getByRole("link", { name: /^Electronics/ })
+    .click();
+  await expect(page).toHaveURL("/deals?category=electronics");
+});
+
+test("brand and location filters live in the URL and clear together", async ({
+  page,
+}) => {
+  await page.goto("/deals");
+  const filters = page.getByRole("complementary", { name: "Filters" });
+
+  await filters.getByLabel("Brand").selectOption("E2E Foods");
+  await expect(page).toHaveURL("/deals?brand=E2E+Foods");
+  await filters.getByLabel("Location").selectOption("Kathmandu");
+  await expect(page).toHaveURL("/deals?brand=E2E+Foods&area=Kathmandu");
+  await expect(
+    page.getByRole("link", { name: "Remove filter E2E Foods" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Remove filter Kathmandu" }),
+  ).toBeVisible();
+
+  await page.reload();
+  await expect(filters.getByLabel("Brand")).toHaveValue("E2E Foods");
+  await expect(filters.getByLabel("Location")).toHaveValue("Kathmandu");
+
+  await filters.getByRole("button", { name: "Clear all" }).click();
+  await expect(page).toHaveURL("/deals");
+});
+
+test("home shows the offer rails and New today opens a filtered list", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  for (const name of ["Ending soon", "Biggest discounts", "New today"]) {
+    await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+  }
+
+  await page.getByRole("link", { name: "See all new offers" }).click();
+  await expect(page).toHaveURL("/deals?new_today=true&sort=newest");
+  await page.getByRole("link", { name: "Remove filter New today" }).click();
+  await expect(page).toHaveURL("/deals?sort=newest");
+});
+
+test("a sale that is no longer running can be removed", async ({ page }) => {
+  await page.goto("/deals?sale=no-longer-running");
+
+  await expect(
+    page
+      .getByRole("region", { name: "Results" })
+      .getByText("No offers match these filters. Try removing one."),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Remove filter Ended sale" }).click();
+  await expect(page).toHaveURL("/deals");
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 375, height: 800 } });
+
+  test("filters start folded and open with the button", async ({ page }) => {
+    await page.goto("/deals");
+    const filters = page.getByRole("complementary", { name: "Filters" });
+    const radio = filters.getByRole("radio", { name: "40% or more" });
+    await expect(radio).toBeHidden();
+
+    await filters.getByRole("button", { name: "Show filters" }).click();
+    await expect(radio).toBeVisible();
+    await expect(
+      filters.getByRole("button", { name: "Hide filters" }),
+    ).toHaveAttribute("aria-expanded", "true");
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+});
+
 test("a deal card opens the offer with its shop link", async ({ page }) => {
   await page.goto("/deals?q=pashmina");
 

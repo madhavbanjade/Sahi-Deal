@@ -160,26 +160,42 @@ export function CompareBlock({
   );
 }
 
-/** "Ending soon": a rail of offers with the nearest end dates, the next one cut by the edge. */
-export function EndingSoon({ deals }: { deals: Deal[] }) {
+/** A rail of offers, the next one cut by the edge: "Ending soon", "Biggest discounts", "New today". */
+export function OfferRail({
+  id,
+  title,
+  lead,
+  href,
+  link,
+  deals,
+  tinted,
+}: {
+  id: string;
+  title: string;
+  lead: string;
+  href: string;
+  link: string;
+  deals: Deal[];
+  tinted?: boolean;
+}) {
   return (
     <section
-      aria-labelledby="end-title"
-      className="border-y border-line bg-paper-2 py-24"
+      aria-labelledby={id}
+      className={`py-24 ${tinted ? "border-y border-line bg-paper-2" : ""}`}
     >
       <div className={wrap}>
         <SectionHead
-          id="end-title"
-          title="Ending soon"
-          lead="Grab these before the offer runs out."
-          href="/deals?sort=ending_soon"
-          link="See all offers"
+          id={id}
+          title={title}
+          lead={lead}
+          href={href}
+          link={link}
         />
       </div>
       <div className="mx-auto max-w-content">
         <ul
           tabIndex={0}
-          aria-labelledby="end-title"
+          aria-labelledby={id}
           className="m-0 grid snap-x snap-mandatory auto-cols-[minmax(240px,280px)] grid-flow-col gap-5 overflow-x-auto px-4 pt-1 pb-6 sm:px-8 lg:px-16 [&>li]:snap-start"
         >
           {deals.map((d, i) => (
