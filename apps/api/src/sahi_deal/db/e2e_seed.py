@@ -7,7 +7,7 @@ Run by `apps/web/playwright.config.ts` before the e2e API starts.
 """
 
 import asyncio
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import func, select, update
@@ -34,10 +34,18 @@ async def seed_e2e(session: AsyncSession) -> None:
     food_id = (
         await session.execute(select(Category.id).where(Category.slug == "food"))
     ).scalar_one()
+    bakery_id = (
+        await session.execute(select(Category.id).where(Category.slug == "bakery"))
+    ).scalar_one()
+    now = datetime.now(UTC)
     rows = [
         {
             "store_id": store_id,
             "category_id": food_id,
+            "subcategory_id": bakery_id,
+            "brand": "E2E Foods",
+            "ends_at": now + timedelta(days=5),
+            "first_seen_at": now,
             "external_id": f"e2e-{i:03d}",
             "product_url": f"https://example.com/products/e2e-{i:03d}",
             "name": f"E2E Snack Pack {i:03d}",
@@ -50,7 +58,15 @@ async def seed_e2e(session: AsyncSession) -> None:
     await session.execute(
         stmt.on_conflict_do_update(
             index_elements=[Product.store_id, Product.external_id],
-            set_={"is_active": True, "last_seen_at": func.now()},
+            # Refreshed so a rerun on an old database still counts as new today.
+            set_={
+                "is_active": True,
+                "last_seen_at": func.now(),
+                "subcategory_id": stmt.excluded.subcategory_id,
+                "brand": stmt.excluded.brand,
+                "ends_at": stmt.excluded.ends_at,
+                "first_seen_at": stmt.excluded.first_seen_at,
+            },
         )
     )
     await _seed_compare(session, store_id)

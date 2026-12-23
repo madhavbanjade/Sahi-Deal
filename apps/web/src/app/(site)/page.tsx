@@ -5,8 +5,8 @@ import { Hero } from "@/components/home/hero";
 import { SalesRunning } from "@/components/home/sales-running";
 import {
   CompareBlock,
-  EndingSoon,
   HowItWorks,
+  OfferRail,
 } from "@/components/home/sections";
 import {
   CATEGORIES,
@@ -31,14 +31,17 @@ export default function Home() {
 }
 
 async function HomeView() {
-  const [popular, top, stores, stats, ending, sales] = await Promise.all([
-    getPopularSearches(4),
-    getDeals({ sort: "discount_desc", page_size: 6 }),
-    getStores(),
-    getCategoryStats(),
-    getDeals({ sort: "ending_soon", ending_within_days: 30, page_size: 8 }),
-    getSaleEvents(),
-  ]);
+  const [popular, top, stores, stats, ending, sales, fresh] = await Promise.all(
+    [
+      getPopularSearches(4),
+      getDeals({ sort: "discount_desc", page_size: 8 }),
+      getStores(),
+      getCategoryStats(),
+      getDeals({ sort: "ending_soon", ending_within_days: 30, page_size: 8 }),
+      getSaleEvents(),
+      getDeals({ new_today: true, sort: "newest", page_size: 8 }),
+    ],
+  );
   const [explorer, compare] = await Promise.all([
     Promise.all(
       stats.map(async (c) => {
@@ -49,7 +52,7 @@ async function HomeView() {
         return { ...c, blurb: slug ? CATEGORIES[slug].blurb : "", deals };
       }),
     ),
-    pickCompare(top.items),
+    pickCompare(top.items.slice(0, 6)),
   ]);
   // Until people have searched, suggest the categories themselves.
   const chips =
@@ -61,7 +64,38 @@ async function HomeView() {
       <CategoryExplorer categories={explorer} />
       {sales.length > 0 ? <SalesRunning events={sales} /> : null}
       {compare ? <CompareBlock compare={compare} /> : null}
-      {ending.items.length > 0 ? <EndingSoon deals={ending.items} /> : null}
+      {ending.items.length > 0 ? (
+        <OfferRail
+          id="end-title"
+          title="Ending soon"
+          lead="Grab these before the offer runs out."
+          href="/deals?sort=ending_soon"
+          link="See all offers"
+          deals={ending.items}
+          tinted
+        />
+      ) : null}
+      {top.items.length > 0 ? (
+        <OfferRail
+          id="top-title"
+          title="Biggest discounts"
+          lead="The deepest cuts across every shop, right now."
+          href="/deals"
+          link="See all by discount"
+          deals={top.items}
+        />
+      ) : null}
+      {fresh.items.length > 0 ? (
+        <OfferRail
+          id="new-title"
+          title="New today"
+          lead="Offers we first saw today."
+          href="/deals?new_today=true&sort=newest"
+          link="See all new offers"
+          deals={fresh.items}
+          tinted
+        />
+      ) : null}
       <HowItWorks
         term={(chips[0] ?? "running shoes").toLowerCase()}
         offers={compare?.offers ?? top.items.slice(0, 3)}

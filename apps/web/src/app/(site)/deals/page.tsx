@@ -8,7 +8,9 @@ import { DealFilters, SortSelect } from "@/components/deals/deal-filters";
 import { ProductShot } from "@/components/deals/product-shot";
 import {
   DISCOUNTS,
+  getBrands,
   getCategoryStats,
+  getCategoryTree,
   getDeals,
   getSaleEvents,
   getStores,
@@ -40,6 +42,45 @@ function parsePrice(value: string | undefined): string | undefined {
   return value && /^\d{1,9}$/.test(value.trim()) ? value.trim() : undefined;
 }
 
+/** A free-text filter value cut to the API's limit, or nothing. */
+function parseText(value: string | undefined): string | undefined {
+  // Control characters (a NUL makes Postgres reject the query) are dropped.
+  return (
+    value
+      ?.replace(/[\x00-\x1f\x7f]/g, "")
+      .trim()
+      .slice(0, 80) || undefined
+  );
+}
+
+const pill =
+  "pill2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[15px] font-medium no-underline";
+
+function Pill({
+  href,
+  on,
+  name,
+  count,
+}: {
+  href: string;
+  on: boolean;
+  name: string;
+  count: number;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={on ? "page" : undefined}
+      className={`${pill} flex-none border ${on ? "border-mustard bg-mustard text-mustard-ink" : "border-forest-line text-on-forest hover:border-on-forest-soft"}`}
+    >
+      {name}{" "}
+      <span className="text-sm opacity-75 tabular-nums">
+        {formatCount(count)}
+      </span>
+    </Link>
+  );
+}
+
 // Its own boundary, not only loading.tsx: moving from /deals/[id] back here stays in this segment.
 export default function DealsPage({ searchParams }: PageProps<"/deals">) {
   return (
@@ -64,6 +105,12 @@ async function Deals({
   )?.[1];
   const ending = first(raw.ending_within_days) === "3" ? 3 : undefined;
   const sale = first(raw.sale)?.slice(0, 80) || undefined;
+  const rawSub = first(raw.subcategory);
+  const subcategory =
+    rawSub && /^[a-z0-9-]{1,40}$/.test(rawSub) ? rawSub : undefined;
+  const brand = parseText(first(raw.brand));
+  const area = parseText(first(raw.area));
+  const newToday = first(raw.new_today) === "true";
   const sort = parseSort(first(raw.sort)) ?? "discount_desc";
   const pages = Math.min(
     Math.max(Number.parseInt(first(raw.page) ?? "1", 10) || 1, 1),
@@ -79,10 +126,14 @@ async function Deals({
     min_discount: minDiscount,
     ending_within_days: ending,
     sale,
+    subcategory,
+    brand,
+    area,
+    new_today: newToday || undefined,
     sort,
     page_size: PAGE_SIZE,
   };
-  const [results, allStores, stats, sales, feed, everything] =
+  const [results, allStores, stats, sales, feed, everything, tree, brands] =
     await Promise.all([
       Promise.all(
         Array.from({ length: pages }, (_, i) =>
@@ -94,12 +145,21 @@ async function Deals({
       getSaleEvents(),
       getDeals({ sort: "newest", page_size: 8 }),
       getDeals({ page_size: 1 }),
+      getCategoryTree(),
+      getBrands(subcategory ?? category),
     ]);
   // A shop with no live offers (sale over, or not checked lately) is not worth a filter row.
   const stores = allStores.filter((s) => s.deal_count > 0);
   const deals = results.flatMap((r) => r.items);
   const total = results[0]?.total ?? 0;
   const event = sale ? sales.find((s) => s.slug === sale) : undefined;
+  const root = tree.find((c) => c.slug === category);
+  const children = root?.children ?? [];
+  const subName =
+    subcategory &&
+    (tree.flatMap((c) => c.children).find((c) => c.slug === subcategory)
+      ?.name ??
+      subcategory);
   const base = {
     q,
     category,
@@ -109,12 +169,47 @@ async function Deals({
     min_discount: minDiscount,
     ending_within_days: ending ? "3" : undefined,
     sale,
+    subcategory,
+    brand,
+    area,
+    new_today: newToday ? "true" : undefined,
     sort: sort === "discount_desc" ? undefined : sort,
   };
 
   const active = [
-    ...(event
-      ? [{ label: event.name, href: dealsHref({ ...base, sale: undefined }) }]
+    ...(sale
+      ? [
+          {
+            label: event?.name ?? "Ended sale",
+            href: dealsHref({ ...base, sale: undefined }),
+          },
+        ]
+      : []),
+    ...(subName
+      ? [
+          {
+            label: subName,
+            href: dealsHref({
+              ...base,
+              subcategory: undefined,
+              brand: undefined,
+            }),
+          },
+        ]
+      : []),
+    ...(brand
+      ? [{ label: brand, href: dealsHref({ ...base, brand: undefined }) }]
+      : []),
+    ...(area
+      ? [{ label: area, href: dealsHref({ ...base, area: undefined }) }]
+      : []),
+    ...(newToday
+      ? [
+          {
+            label: "New today",
+            href: dealsHref({ ...base, new_today: undefined }),
+          },
+        ]
       : []),
     ...store.map((s) => ({
       label: stores.find((x) => x.slug === s)?.name ?? s,
@@ -149,9 +244,11 @@ async function Deals({
         ]
       : []),
   ];
-  const title = event ? event.name : q ? `Results for “${q}”` : "All deals";
-  const pill =
-    "pill2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[15px] font-medium no-underline";
+  const title = event
+    ? event.name
+    : q
+      ? `Results for “${q}”`
+      : (subName ?? root?.name ?? "All deals");
 
   return (
     <>
@@ -190,6 +287,9 @@ async function Deals({
                 </label>
                 {category ? (
                   <input type="hidden" name="category" value={category} />
+                ) : null}
+                {subcategory ? (
+                  <input type="hidden" name="subcategory" value={subcategory} />
                 ) : null}
                 <span className="flex min-w-0 flex-[1_1_200px] items-center gap-2.5 pl-2.5 text-muted">
                   <svg
@@ -316,33 +416,60 @@ async function Deals({
             {[
               { slug: undefined, name: "All", deal_count: everything.total },
               ...stats,
-            ].map((c) => {
-              const on = (c.slug ?? undefined) === category;
-              return (
-                <Link
-                  key={c.name}
+            ].map((c) => (
+              <Pill
+                key={c.name}
+                href={dealsHref({
+                  ...base,
+                  category: c.slug,
+                  subcategory: undefined,
+                  brand: undefined,
+                  page: undefined,
+                })}
+                on={(c.slug ?? undefined) === category}
+                name={c.name}
+                count={c.deal_count}
+              />
+            ))}
+          </nav>
+          {root && children.length > 0 ? (
+            <nav
+              aria-label={`Types of ${root.name}`}
+              className="mx-auto flex max-w-content gap-2 overflow-x-auto px-4 pb-4 sm:px-8 lg:px-16"
+            >
+              <Pill
+                href={dealsHref({
+                  ...base,
+                  subcategory: undefined,
+                  brand: undefined,
+                  page: undefined,
+                })}
+                on={!subcategory}
+                name={`All ${root.name}`}
+                count={root.offer_count}
+              />
+              {children.map((c) => (
+                <Pill
+                  key={c.slug}
                   href={dealsHref({
                     ...base,
-                    category: c.slug,
+                    subcategory: c.slug,
+                    brand: undefined,
                     page: undefined,
                   })}
-                  aria-current={on ? "page" : undefined}
-                  className={`${pill} flex-none border ${on ? "border-mustard bg-mustard text-mustard-ink" : "border-forest-line text-on-forest hover:border-on-forest-soft"}`}
-                >
-                  {c.name}{" "}
-                  <span className="text-sm opacity-75 tabular-nums">
-                    {formatCount(c.deal_count)}
-                  </span>
-                </Link>
-              );
-            })}
-          </nav>
+                  on={c.slug === subcategory}
+                  name={c.name}
+                  count={c.offer_count}
+                />
+              ))}
+            </nav>
+          ) : null}
         </div>
       </section>
 
       <div className="mx-auto max-w-content px-4 pt-10 pb-24 sm:px-8 lg:px-16">
         <div className="flex flex-wrap items-start gap-x-12 gap-y-8">
-          <DealFilters stores={stores} />
+          <DealFilters stores={stores} brands={brands} />
           <section aria-label="Results" className="min-w-0 flex-[999_1_600px]">
             <div className="mb-[18px] flex flex-wrap items-center justify-between gap-3">
               <p className="m-0 text-[15px] text-muted" aria-live="polite">

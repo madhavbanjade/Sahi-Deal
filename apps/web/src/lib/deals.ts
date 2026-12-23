@@ -80,6 +80,20 @@ export async function getCategories(): Promise<Schemas["CategoryResponse"][]> {
   return unwrap(api.GET("/categories"));
 }
 
+/** Top-level categories with counts and their subcategories (small ones are already dropped by the API). */
+export async function getCategoryTree(): Promise<Schemas["CategoryNode"][]> {
+  "use cache";
+  cacheLife("hours");
+  return unwrap(api.GET("/categories/tree"));
+}
+
+/** Brands of current offers in a category or subcategory; empty until brands are filled in. */
+export async function getBrands(category?: string): Promise<string[]> {
+  "use cache";
+  cacheLife(dealCache);
+  return unwrap(api.GET("/brands", { params: { query: { category } } }));
+}
+
 /** Sales running now, soonest-ending first. The header's hot link is the first one. */
 export async function getSaleEvents(): Promise<Schemas["SaleEventResponse"][]> {
   "use cache";

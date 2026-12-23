@@ -2,17 +2,20 @@ import Link from "next/link";
 
 import { HeartIcon } from "@/components/layout/icons";
 import { Logo } from "@/components/layout/logo";
-import { getSaleEvents } from "@/lib/deals";
+import { getCategories, getSaleEvents } from "@/lib/deals";
 
 const link =
   "navlink inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 font-display text-base font-medium text-on-forest no-underline";
 
 /**
- * The forest slab: the logo with the main sections beside it, and Saved offers at the far edge.
- * Categories live in the Offers filters and the Home explorer, so the bar never grows.
+ * The forest slab: the logo with the main sections and the categories beside it, and Saved offers at
+ * the far edge. The category links are left out between `sm` and `xl`, where the bar would wrap.
  */
 export async function SiteHeader() {
-  const sales = await getSaleEvents();
+  const [sales, categories] = await Promise.all([
+    getSaleEvents(),
+    getCategories(),
+  ]);
   // One running sale opens its offers; several open the Home list to pick from.
   const only = sales.length === 1 ? sales[0] : undefined;
   const salesHref = only ? `/deals?sale=${only.slug}` : "/#sales";
@@ -45,6 +48,16 @@ export async function SiteHeader() {
               </Link>
             </li>
           ) : null}
+          {categories.map((c) => (
+            <li key={c.slug} className="sm:max-xl:hidden">
+              <Link
+                href={`/deals?category=${c.slug}`}
+                className={`${link} whitespace-nowrap`}
+              >
+                {c.name}
+              </Link>
+            </li>
+          ))}
         </ul>
         <Link
           href="/saved"
